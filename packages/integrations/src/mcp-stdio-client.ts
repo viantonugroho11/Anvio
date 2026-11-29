@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import type { McpServerSpec } from '@anvio/core';
+import { buildChildEnv, type McpServerSpec } from '@anvio/core';
 
 export interface McpStdioToolDescriptor {
   name: string;
@@ -38,12 +38,13 @@ export function resolvePlaceholders(value: string): string {
   return value.replace(/\$\{(\w+)\}/g, (_, name: string) => process.env[name] ?? '');
 }
 
-function resolveEnv(env: Record<string, string>): Record<string, string> {
-  const out: Record<string, string> = { ...process.env } as Record<string, string>;
+/** Safe base env plus the server's own `env` block; the host env is not inherited (T-047). */
+export function resolveEnv(env: Record<string, string> = {}): Record<string, string> {
+  const extra: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) {
-    out[key] = resolvePlaceholders(value);
+    extra[key] = resolvePlaceholders(value);
   }
-  return out;
+  return buildChildEnv(extra);
 }
 
 /** Minimal MCP client over stdio (JSON-RPC + Content-Length framing). */
