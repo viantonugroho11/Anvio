@@ -140,3 +140,40 @@ function matches(name: string, pattern: string): boolean {
 function escapeRegex(s: string): string {
   return s.replace(/[.+^${}()|[\]\\]/g, '\\$&');
 }
+
+/**
+ * Built-in tools that only read: no file, process, network-write or state
+ * change. Consecutive calls to these may run concurrently within one tool round
+ * (T-029). Deliberately conservative: `http_request` can POST, `browser_*`
+ * shares one page, MCP tools are opaque — all stay sequential.
+ */
+export const READ_ONLY_BUILTIN_TOOLS: ReadonlySet<string> = new Set([
+  'web_fetch',
+  'web_search',
+  'web_extract',
+  'file_read',
+  'glob_files',
+  'grep_search',
+  'search_files',
+  'list_dir',
+  'path_exists',
+  'json_parse',
+  'datetime_now',
+  'memory_recall',
+  'session_search',
+  'skills_list',
+  'skill_view',
+  'kanban_list',
+  'kanban_show',
+  'ha_list_entities',
+  'ha_get_state',
+  'ha_list_services',
+  'x_search',
+  'spotify_search',
+  'feishu_doc_read',
+]);
+
+export function isReadOnlyTool(toolName: string): boolean {
+  if (!toolName.startsWith('anvio_tools__')) return false;
+  return READ_ONLY_BUILTIN_TOOLS.has(toolName.slice('anvio_tools__'.length));
+}

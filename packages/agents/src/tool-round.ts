@@ -1,9 +1,10 @@
-import type {
-  BuiltinToolResult,
-  ChatMessage,
-  ModelToolCall,
-  RuntimeToolContext,
-  RuntimeToolPort,
+import {
+  isReadOnlyTool,
+  type BuiltinToolResult,
+  type ChatMessage,
+  type ModelToolCall,
+  type RuntimeToolContext,
+  type RuntimeToolPort,
 } from '@anvio/core';
 import { formatToolResultMessage } from '@anvio/tools';
 
@@ -16,6 +17,42 @@ export function resolveMaxToolOutputChars(): number {
   if (raw === undefined) return DEFAULT_MAX_TOOL_OUTPUT_CHARS;
   const parsed = Number.parseInt(raw, 10);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_MAX_TOOL_OUTPUT_CHARS;
+}
+
+const DEFAULT_MAX_PARALLEL_TOOLS = 4;
+
+/**
+ * Upper bound on read-only tool calls run at once (T-029). `1` restores fully
+ * sequential rounds.
+ */
+export function resolveMaxParallelTools(): number {
+  const parsed = Number.parseInt(process.env.ANVIO_MAX_PARALLEL_TOOLS ?? '', 10);
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : DEFAULT_MAX_PARALLEL_TOOLS;
+}
+
+/**
+ * Split calls into ordered batches: a run of consecutive read-only calls (up to
+ * `maxParallel`) forms one batch; every other call is a batch of its own. Order
+ * between batches is preserved, so a write still sees every read before it.
+ */
+export function batchToolCalls(calls: ModelToolCall[], maxParallel: number): ModelToolCall[][] {
+  const batches: ModelToolCall[][] = [];
+  let current: ModelToolCall[] = [];
+  const flush = () => {
+    if (current.length) batches.push(current);
+    current = [];
+  };
+  for (const call of calls) {
+    if (!isReadOnlyTool(call.name)) {
+      flush();
+      batches.push([call]);
+      continue;
+    }
+    current.push(call);
+    if (current.length >= maxParallel) flush();
+  }
+  flush();
+  return batches;
 }
 
 export interface PendingToolApproval {
@@ -48,7 +85,8 @@ export interface ToolRoundResult {
 export type ToolRoundEvent = { type: 'progress'; phase: string };
 
 /**
- * Run one round of tool calls sequentially.
+ * Run one round of tool calls: side-effecting calls one at a time in order,
+ * consecutive read-only built-ins concurrently (T-029).
  *
  * When a call needs human approval the round stops there, but every call still
  * gets a result message: the ones that ran keep their real results, the one
@@ -68,52 +106,64 @@ export async function* executeToolRound(
       ? { role: 'tool', name: call.name, toolCallId: call.id, content }
       : { role: 'user', content };
 
-  for (let index = 0; index < calls.length; index++) {
-    const call = calls[index]!;
+  const batches = batchToolCalls(calls, resolveMaxParallelTools());
+  let index = 0;
+  for (const batch of batches) {
     signal?.throwIfAborted();
-    yield { type: 'progress', phase: `Running ${call.name}` };
-    const result = await abortable(
-      toolPort.call({ name: call.name, arguments: call.arguments }, { ...ctx, signal }),
-      signal,
+    yield { type: 'progress', phase: `Running ${batch.map((c) => c.name).join(', ')}` };
+    // Read-only batches run concurrently; results are still consumed in call
+    // order so messages, approval handling and skips match the sequential loop.
+    const results = await Promise.all(
+      batch.map((call) =>
+        abortable(
+          toolPort.call({ name: call.name, arguments: call.arguments }, { ...ctx, signal }),
+          signal,
+        ),
+      ),
     );
 
-    if (result.status === 'pending_approval') {
-      const pendingApproval: PendingToolApproval = {
-        requestId: result.approvalRequestId || call.id,
-        toolName: call.name,
-        summary: approvalSummary(call, result),
-      };
-      toolMessages.push(
-        message(
-          call,
-          formatToolResultMessage(
-            call.name,
-            null,
-            `Not executed yet: awaiting human approval (${pendingApproval.summary}).`,
-          ),
-        ),
-      );
-      for (const skipped of calls.slice(index + 1)) {
+    for (let offset = 0; offset < batch.length; offset++, index++) {
+      const call = batch[offset]!;
+      const result = results[offset]!;
+
+      if (result.status === 'pending_approval') {
+        const pendingApproval: PendingToolApproval = {
+          requestId: result.approvalRequestId || call.id,
+          toolName: call.name,
+          summary: approvalSummary(call, result),
+        };
         toolMessages.push(
           message(
-            skipped,
+            call,
             formatToolResultMessage(
-              skipped.name,
+              call.name,
               null,
-              `Not executed: ${call.name} in the same batch is awaiting human approval.`,
+              `Not executed yet: awaiting human approval (${pendingApproval.summary}).`,
             ),
           ),
         );
+        for (const skipped of calls.slice(index + 1)) {
+          toolMessages.push(
+            message(
+              skipped,
+              formatToolResultMessage(
+                skipped.name,
+                null,
+                `Not executed: ${call.name} in the same batch is awaiting human approval.`,
+              ),
+            ),
+          );
+        }
+        return { toolMessages, pendingApproval };
       }
-      return { toolMessages, pendingApproval };
-    }
 
-    toolMessages.push(
-      message(
-        call,
-        formatToolResultMessage(call.name, result.output, result.error, { maxOutputChars }),
-      ),
-    );
+      toolMessages.push(
+        message(
+          call,
+          formatToolResultMessage(call.name, result.output, result.error, { maxOutputChars }),
+        ),
+      );
+    }
   }
 
   return { toolMessages };
