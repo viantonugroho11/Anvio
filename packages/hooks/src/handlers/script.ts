@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { buildChildEnv } from '@anvio/core';
 
 export interface ScriptHandlerResult {
   exitCode: number;
@@ -24,7 +25,7 @@ export async function runScriptHandler(
     const child = spawn(absPath, [], {
       cwd: workspaceRoot,
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: process.env,
+      env: buildChildEnv(),
     });
 
     let stdout = '';

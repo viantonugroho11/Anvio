@@ -28,12 +28,8 @@ const SAFE_ENV_KEYS = [
   'PATHEXT',
 ];
 
-export function buildSandboxEnv(
-  extra: Record<string, string>,
-  networkEnabled: boolean,
-  hostEnv: NodeJS.ProcessEnv = process.env,
-): Record<string, string> {
-  const passthrough = (hostEnv.ANVIO_SANDBOX_ENV_PASSTHROUGH ?? '')
+function pickEnv(hostEnv: NodeJS.ProcessEnv, passthroughVar: string): Record<string, string> {
+  const passthrough = (hostEnv[passthroughVar] ?? '')
     .split(',')
     .map((name) => name.trim())
     .filter(Boolean);
@@ -42,5 +38,30 @@ export function buildSandboxEnv(
     const value = hostEnv[key];
     if (value !== undefined) env[key] = value;
   }
-  return { ...env, ...extra, ANVIO_NETWORK: networkEnabled ? '1' : '0' };
+  return env;
+}
+
+export function buildSandboxEnv(
+  extra: Record<string, string>,
+  networkEnabled: boolean,
+  hostEnv: NodeJS.ProcessEnv = process.env,
+): Record<string, string> {
+  return {
+    ...pickEnv(hostEnv, 'ANVIO_SANDBOX_ENV_PASSTHROUGH'),
+    ...extra,
+    ANVIO_NETWORK: networkEnabled ? '1' : '0',
+  };
+}
+
+/**
+ * Environment for operator-configured child processes (MCP stdio servers, hook
+ * scripts). Same safe base as the sandbox; secrets reach the child only when named
+ * explicitly — in the server's own `env` block (e.g. `GITHUB_TOKEN: ${GITHUB_TOKEN}`)
+ * or via `ANVIO_CHILD_ENV_PASSTHROUGH=NAME1,NAME2` (audit T-047).
+ */
+export function buildChildEnv(
+  extra: Record<string, string> = {},
+  hostEnv: NodeJS.ProcessEnv = process.env,
+): Record<string, string> {
+  return { ...pickEnv(hostEnv, 'ANVIO_CHILD_ENV_PASSTHROUGH'), ...extra };
 }
