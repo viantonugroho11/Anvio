@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-11-29
+
+**Security hardening release: secrets no longer leak to child processes, and A2A is secure by default on both server and client.**
+
+### ⚠️ Breaking changes
+
+- **MCP stdio servers and hook scripts no longer inherit the host environment.** A server that relied on an inherited variable (e.g. `GITHUB_TOKEN`) must declare it in its `env` block (`GITHUB_TOKEN: ${GITHUB_TOKEN}`) or be listed in `ANVIO_CHILD_ENV_PASSTHROUGH=NAME1,NAME2`.
+- **A2A server auth is on by default.** `a2a.auth.enabled` now defaults to `true`; with no `a2a.auth.apiKeys` every request is rejected (a warning is logged). Add a key or set `a2a.auth.enabled: false` explicitly.
+- **A2A push notifications are off by default.** `a2a.pushNotifications` now defaults to `false`; opt in explicitly.
+
+### Security
+
+- **Child-process env allow-list (T-047)** — new `buildChildEnv` in `@anvio/core` (same safe base as the code sandbox) is used for MCP stdio servers and hook `script` handlers, which previously received every API key in `process.env`.
+- **A2A secure by default (T-052)** — the Agent Card now advertises `apiKey` (`X-API-Key` header) and `bearer` `securitySchemes` when auth is on; `capabilities.pushNotifications` follows config instead of always `true`.
+
+### Fixed
+
+- **A2A client sends credentials and honours timeouts (T-048)** — remotes' `apiKey` / `bearerToken` are now sent as `X-API-Key` / `Authorization: Bearer` on card, JSON-RPC and REST requests, and `timeoutMs` aborts non-streaming calls (SSE streams are not cut off).
+
+### Known limitations
+
+- `a2a.auth.jwt` settings are accepted but not yet enforced; only API keys authenticate.
+- `${VAR}` placeholders in MCP HTTP headers can still send any host secret to the configured URL.
+
 ## [2.11.1] - 2026-11-08
 
 **Dependency security release and a documentation site.**
@@ -1487,7 +1511,8 @@ Carried forward, recorded rather than fixed:
 
 4. GitHub Actions **Release** workflow validates the build and publishes a GitHub Release with notes extracted from this file.
 
-[Unreleased]: https://github.com/viantonugroho11/Anvio/compare/v2.11.1...HEAD
+[Unreleased]: https://github.com/viantonugroho11/Anvio/compare/v2.12.0...HEAD
+[2.12.0]: https://github.com/viantonugroho11/Anvio/compare/v2.11.1...v2.12.0
 [2.11.1]: https://github.com/viantonugroho11/Anvio/compare/v2.11.0...v2.11.1
 [2.11.0]: https://github.com/viantonugroho11/Anvio/compare/v2.10.0...v2.11.0
 [2.10.0]: https://github.com/viantonugroho11/Anvio/compare/v2.9.0...v2.10.0
