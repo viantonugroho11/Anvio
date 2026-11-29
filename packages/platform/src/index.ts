@@ -18,7 +18,8 @@ import {
   type WhatsAppChannel,
 } from '@anvio/channels';
 import { createAuthProvider } from '@anvio/auth';
-import { parseAutomationDefinition } from '@anvio/core';
+import { agentToolPolicy, parseAutomationDefinition } from '@anvio/core';
+import { createPolicyEnforcingToolPort } from './tool-policy-port.js';
 import type {
   ChannelHubPort,
   AgentInbox,
@@ -432,6 +433,18 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     mcpToolDefinitions: mcpCatalog.definitions,
   });
   toolPort = mcpToolPort;
+  // Outermost: one policy decision per call, whatever the tool kind (T-006).
+  toolPort = createPolicyEnforcingToolPort(toolPort, {
+    async resolve(agentId) {
+      try {
+        const agent = await workspace.loader.loadAgent(agentId);
+        return agentToolPolicy(agent.spec.tools);
+      } catch {
+        // No agent file means no declared policy (ad-hoc and delegated ids).
+        return undefined;
+      }
+    },
+  });
   const reloadMcpCatalog = async () => {
     const servers = (await integrationRegistry.listEnabled()).map((entry) => ({
       id: entry.id,

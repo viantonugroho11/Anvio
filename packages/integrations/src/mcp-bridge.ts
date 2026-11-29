@@ -73,6 +73,18 @@ export class McpBridge {
         error: 'Integration disabled',
       };
     }
+    // allowedTools used to filter only the model-facing catalog; blueprint and
+    // workflow steps call the bridge directly and could reach any tool (T-006).
+    const allowedTools = entry.server.allowedTools;
+    if (allowedTools && allowedTools.length > 0 && !allowedTools.includes(call.toolName)) {
+      return {
+        serverId: call.serverId,
+        toolName: call.toolName,
+        output: null,
+        status: 'failed',
+        error: `Tool ${call.toolName} is not in allowedTools for MCP server ${call.serverId}`,
+      };
+    }
 
     const stdioResult = await this.tryCallStdioTool(entry, call);
     if (stdioResult) return stdioResult;
@@ -92,7 +104,9 @@ export class McpBridge {
     };
   }
 
-  async testServer(serverId: string): Promise<{ ok: boolean; tools: McpToolDescriptor[]; message: string }> {
+  async testServer(
+    serverId: string,
+  ): Promise<{ ok: boolean; tools: McpToolDescriptor[]; message: string }> {
     const entry = await this.registry.get(serverId);
     if (!entry) {
       return { ok: false, tools: [], message: `Server not configured: ${serverId}` };
@@ -102,7 +116,11 @@ export class McpBridge {
     }
     const tools = await this.listTools(serverId);
     const transport = liveTransport(entry) ?? 'stub';
-    return { ok: true, tools, message: `Server ${serverId} ready (${tools.length} tools, ${transport})` };
+    return {
+      ok: true,
+      tools,
+      message: `Server ${serverId} ready (${tools.length} tools, ${transport})`,
+    };
   }
 
   async close(): Promise<void> {
@@ -161,7 +179,9 @@ export class McpBridge {
       // A stub `ping` stands in for a broken stdio server (existing behaviour);
       // for a remote server that would advertise a tool that cannot exist.
       if (transport === 'http') {
-        console.error(`[mcp-http] ${entry.id}: ${error instanceof Error ? error.message : String(error)}`);
+        console.error(
+          `[mcp-http] ${entry.id}: ${error instanceof Error ? error.message : String(error)}`,
+        );
         return [];
       }
       return null;

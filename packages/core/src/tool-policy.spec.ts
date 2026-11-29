@@ -4,9 +4,9 @@ import {
   mergeToolPolicies,
   toolPolicySchema,
   type LayeredPolicy,
-} from './policy.js';
+} from './tool-policy.js';
 
-function p(overrides: Partial<import('./policy.js').ToolPolicy> = {}) {
+function p(overrides: Partial<import('./tool-policy.js').ToolPolicy> = {}) {
   return toolPolicySchema.parse({
     denied: [],
     requireApproval: [],
@@ -86,9 +86,15 @@ describe('decideToolCall', () => {
 
   it('glob patterns match via *', () => {
     const policy = p({ allowed: ['fs_read_*'], denied: ['fs_read_secret'] });
-    expect(decideToolCall(policy, 'fs_read_config')).toEqual({ allowed: true, requiresApproval: false });
+    expect(decideToolCall(policy, 'fs_read_config')).toEqual({
+      allowed: true,
+      requiresApproval: false,
+    });
     expect(decideToolCall(policy, 'fs_read_secret')).toEqual({ allowed: false, reason: 'blocked' });
-    expect(decideToolCall(policy, 'fs_write')).toEqual({ allowed: false, reason: 'notInAllowList' });
+    expect(decideToolCall(policy, 'fs_write')).toEqual({
+      allowed: false,
+      reason: 'notInAllowList',
+    });
   });
 });
 

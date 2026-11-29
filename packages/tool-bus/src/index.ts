@@ -1,3 +1,4 @@
+// The policy layer moved to @anvio/core (T-006); re-exported for compatibility.
 export {
   toolPolicySchema,
   mergeToolPolicies,
@@ -7,4 +8,4 @@ export {
   type PolicyLayer,
   type LayeredPolicy,
   type PolicyDecision,
-} from './policy.js';
+} from '@anvio/core';

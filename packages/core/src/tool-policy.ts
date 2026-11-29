@@ -7,12 +7,10 @@ import { z } from 'zod';
  * Policies compose in a fixed precedence chain: **default → tenant → project → agent**.
  * Later layers override earlier ones per-key; `mergeToolPolicies` implements this.
  *
- * Status: **not wired in**. No runtime or gateway imports this package yet, so
- * none of these policies are enforced today — tool access is controlled only by
- * the enable flags in `tools/gateway.yaml` (audit CQ-024). The intended use: the
- * runtime resolves the effective policy once per session, then consults
- * `isToolAllowed(policy, toolName)` at every tool call; denials produce a typed
- * rejection reason (`allowedIsExhaustive`, `blocked`, `patternMismatch`).
+ * This is the single tool-policy port (T-006). The platform resolves the
+ * effective policy per agent (`ToolPolicyResolver`) and the tool port wrapper in
+ * `@anvio/platform` consults `decideToolCall` before every runtime tool call.
+ * Moved here from `@anvio/tool-bus`, which re-exports it for compatibility.
  */
 
 export const toolPolicySchema = z
@@ -94,17 +92,42 @@ export type PolicyDecision =
   | { allowed: true; requiresApproval: boolean }
   | { allowed: false; reason: 'blocked' | 'notInAllowList' };
 
+/**
+ * A tool name matches a pattern under its full runtime name
+ * (`anvio_tools__read_file`) or, for built-ins, its short name (`read_file`), so
+ * agent files can list either form.
+ */
+function matchesTool(toolName: string, pattern: string): boolean {
+  if (matches(toolName, pattern)) return true;
+  const short = toolName.startsWith('anvio_tools__') ? toolName.slice('anvio_tools__'.length) : '';
+  return short !== '' && matches(short, pattern);
+}
+
 export function decideToolCall(policy: ToolPolicy, toolName: string): PolicyDecision {
-  if (policy.denied.some((p) => matches(toolName, p))) {
+  if (policy.denied.some((p) => matchesTool(toolName, p))) {
     return { allowed: false, reason: 'blocked' };
   }
-  if (policy.allowed && !policy.allowed.some((p) => matches(toolName, p))) {
+  if (policy.allowed && !policy.allowed.some((p) => matchesTool(toolName, p))) {
     return { allowed: false, reason: 'notInAllowList' };
   }
   return {
     allowed: true,
-    requiresApproval: policy.requireApproval.some((p) => matches(toolName, p)),
+    requiresApproval: policy.requireApproval.some((p) => matchesTool(toolName, p)),
   };
+}
+
+/** Resolves the effective policy for an agent; `undefined` means no restriction. */
+export interface ToolPolicyResolver {
+  resolve(agentId: string): Promise<ToolPolicy | undefined>;
+}
+
+/**
+ * The agent-layer policy declared by an agent's `tools` frontmatter. An empty
+ * list declares nothing, so existing agents keep every tool.
+ */
+export function agentToolPolicy(tools: readonly string[]): ToolPolicy | undefined {
+  if (tools.length === 0) return undefined;
+  return { allowed: [...tools], denied: [], requireApproval: [], argumentOverrides: {} };
 }
 
 /** Glob-lite: `*` matches any run of chars. Case-sensitive, no `?` or char classes. */

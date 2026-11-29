@@ -7,6 +7,7 @@ export * from './fs-paths.js';
 export * from './fs-atomic.js';
 export * from './sandbox-env.js';
 export * from './concurrency.js';
+export * from './tool-policy.js';
 export * from './types/channel.js';
 export * from './types/channel-health.js';
 export * from './types/model-tools.js';
