@@ -1011,6 +1011,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
           apiKey: remote.apiKey,
           bearerToken: remote.bearerToken,
           description: remote.description,
+          timeoutMs: remote.timeoutMs,
         }),
       );
     }

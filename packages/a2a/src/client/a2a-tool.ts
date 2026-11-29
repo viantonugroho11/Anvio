@@ -7,6 +7,7 @@ export interface A2AToolConfig {
   apiKey?: string;
   bearerToken?: string;
   description?: string;
+  timeoutMs?: number;
 }
 
 export interface A2AToolResult {
@@ -31,6 +32,7 @@ export class A2ATool {
       baseUrl: config.url,
       apiKey: config.apiKey,
       bearerToken: config.bearerToken,
+      timeoutMs: config.timeoutMs,
     });
   }
 
