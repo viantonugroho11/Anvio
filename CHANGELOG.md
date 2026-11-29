@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-11-30
+
+**One-command install: `npm install -g anvio`, then `anvio <args>` from any directory. Faster tool rounds.**
+
+### Added
+
+- **Published `anvio` npm package.** The CLI is bundled into a single file (`scripts/bundle-cli.mjs`, `pnpm cli:bundle`); third-party packages are regular dependencies, and `better-sqlite3`, `playwright`, `postgres`, `drizzle-orm`, `nats` and `@openai/codex` are optional. Install with `npm install -g anvio` — no git, pnpm or build.
+- **Zero-config first run.** The first command creates `~/.anvio/workspace` with a starter `assistant` agent and persona. `anvio init <path>` creates the same starter agent.
+- `anvio --version`.
+- Release workflow bundles and smoke-tests the CLI, attaches `anvio-<version>.tgz` to the GitHub Release and publishes to npm with provenance.
+
+### Changed
+
+- **`scripts/install.sh` installs the prebuilt package** under `~/.anvio` (no sudo) and links `~/.local/bin/anvio`, falling back to the release tarball, then to a source build. New flags: `--version X.Y.Z`, `--from-source`.
+- **Workspace lookup:** `ANVIO_WORKSPACE`, then `./workspace` when the current directory has one, then `~/.anvio/workspace`. Previously the fallback was always `./workspace`; `anvio init` without a path now targets `~/.anvio/workspace`.
+
+### Performance
+
+- **Read-only tool calls run concurrently (T-029, R-04).** Consecutive calls to side-effect-free built-ins (`file_read`, `grep_search`, `list_dir`, `web_fetch`, `memory_recall`, …) run in parallel, up to `ANVIO_MAX_PARALLEL_TOOLS` (default 4; `1` restores sequential). Writes, `http_request`, `browser_*` and MCP tools stay sequential and keep their position in call order.
+
 ## [2.12.1] - 2026-11-30
 
 **Reliability and policy follow-up: shutdown no longer loses agent turns, and tool access goes through one policy port.**
@@ -1535,7 +1555,8 @@ Carried forward, recorded rather than fixed:
 
 4. GitHub Actions **Release** workflow validates the build and publishes a GitHub Release with notes extracted from this file.
 
-[Unreleased]: https://github.com/viantonugroho11/Anvio/compare/v2.12.1...HEAD
+[Unreleased]: https://github.com/viantonugroho11/Anvio/compare/v2.13.0...HEAD
+[2.13.0]: https://github.com/viantonugroho11/Anvio/compare/v2.12.1...v2.13.0
 [2.12.1]: https://github.com/viantonugroho11/Anvio/compare/v2.12.0...v2.12.1
 [2.12.0]: https://github.com/viantonugroho11/Anvio/compare/v2.11.1...v2.12.0
 [2.11.1]: https://github.com/viantonugroho11/Anvio/compare/v2.11.0...v2.11.1
