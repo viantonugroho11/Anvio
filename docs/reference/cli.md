@@ -2,11 +2,14 @@
 
 The `anvio` CLI (`apps/cli`) is the primary entry point; the platform is fully operable from it alone. This page mirrors `anvio --help`. Run `anvio <command> --help` for the flags of one command.
 
-| How you installed                           | Invoke as           |
-| ------------------------------------------- | ------------------- |
-| Repository clone, after `pnpm build`        | `pnpm anvio <args>` |
-| Repository clone, no build (dev, via `tsx`) | `pnpm cli <args>`   |
-| Install script (`scripts/install.sh`)       | `anvio <args>`      |
+| How you installed                                       | Invoke as           |
+| ------------------------------------------------------- | ------------------- |
+| `npm install -g anvio`                                  | `anvio <args>`      |
+| Install script (`scripts/install.sh`, prebuilt package) | `anvio <args>`      |
+| Repository clone, after `pnpm build`                    | `pnpm anvio <args>` |
+| Repository clone, no build (dev, via `tsx`)             | `pnpm cli <args>`   |
+
+Without `ANVIO_WORKSPACE`, the CLI uses `./workspace` when the current directory has one, else `~/.anvio/workspace`, which the first command creates with a starter `assistant` agent.
 
 ## Core
 

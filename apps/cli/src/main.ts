@@ -36,6 +36,22 @@ import {
   cmdStop,
 } from './commands/sessions.js';
 import { cmdKb, cmdLearning, cmdSkill, cmdTools, cmdVoice } from './commands/skills.js';
+import { ensureDefaultWorkspace, resolveWorkspacePath } from './cli-context.js';
+
+/** Replaced at bundle time by scripts/bundle-cli.mjs; undefined in a repo build. */
+declare const __ANVIO_VERSION__: string | undefined;
+const VERSION = typeof __ANVIO_VERSION__ !== 'undefined' ? __ANVIO_VERSION__ : 'dev';
+
+/** Commands that must not create a workspace as a side effect. */
+const NO_WORKSPACE_COMMANDS = new Set([
+  'init',
+  'help',
+  '--help',
+  '-h',
+  'version',
+  '--version',
+  '-v',
+]);
 
 const args = process.argv.slice(2);
 
@@ -43,7 +59,13 @@ const command = args[0] ?? 'help';
 
 async function main() {
   installProcessErrorGuards('cli');
+  if (!NO_WORKSPACE_COMMANDS.has(command)) await ensureDefaultWorkspace(resolveWorkspacePath());
   switch (command) {
+    case 'version':
+    case '--version':
+    case '-v':
+      console.log(VERSION);
+      break;
     case 'init':
       await cmdInit(args[1]);
       break;
@@ -179,7 +201,8 @@ function printHelp() {
   console.log(`Anvio — Local-First AI Agent Operating System
 
 Core
-  anvio init [path]                    Initialize workspace scaffold
+  anvio init [path]                    Create a workspace with a starter agent (default ~/.anvio/workspace)
+  anvio --version                      Print the CLI version
   anvio agents list                    List configured agents
   anvio chat [--agent NAME]            Interactive chat session
   anvio run <agent> [message]          Run task (--detach for background)

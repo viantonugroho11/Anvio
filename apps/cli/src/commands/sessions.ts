@@ -12,13 +12,26 @@ import {
 import { Workspace } from '@anvio/workspace';
 import path from 'node:path';
 import readline from 'node:readline';
-import { getPlatform, resolveWorkspacePath } from '../cli-context.js';
+import {
+  defaultWorkspacePath,
+  getPlatform,
+  resolveWorkspacePath,
+  writeStarterAgent,
+} from '../cli-context.js';
 
 export async function cmdInit(targetPath?: string) {
-  const root = path.resolve(targetPath ?? './workspace');
+  const root = path.resolve(targetPath ?? defaultWorkspacePath());
   await Workspace.init(root);
+  const starter = await writeStarterAgent(root);
   console.log(`Workspace initialized at ${root}`);
-  console.log('Edit agents/, personas/, skills/ — then run: anvio run architect');
+  if (starter)
+    console.log('Created starter agent: agents/assistant.md (persona: personas/assistant.md)');
+  if (root !== defaultWorkspacePath() && !process.env.ANVIO_WORKSPACE) {
+    console.log(`Use it with: export ANVIO_WORKSPACE=${root}`);
+  }
+  console.log(
+    'Next: anvio chat --agent assistant   (set ANTHROPIC_API_KEY or another provider key; without one replies come from a mock model)',
+  );
 }
 
 export async function cmdAgents(sub: string[]) {

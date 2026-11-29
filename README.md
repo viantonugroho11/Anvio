@@ -22,13 +22,13 @@ Anvio runs and manages your agents, delegates work to sub-agents, external A2A a
 <br />
 
 ```console
-$ pnpm anvio workspace validate
-Workspace OK: ...
-$ pnpm anvio agents list
+$ npm install -g anvio
+$ anvio agents list
+[anvio] Created workspace at ~/.anvio/workspace with a starter agent "assistant".
 assistant — General-purpose assistant
-$ pnpm anvio run assistant "Say hello"
+$ anvio run assistant "Say hello"
 [Mock — set a model API key] You said: Say hello
-$ pnpm anvio gateway start --foreground   # channels + HTTP API + WebSocket + A2A on 127.0.0.1:3001
+$ anvio gateway start --foreground   # channels + HTTP API + WebSocket + A2A on 127.0.0.1:3001
 ```
 
 <sub>Output shown is the documented behaviour of a fresh workspace without a model key (see [Quick Start](#quick-start)). No screenshots of the web dashboard are published yet.</sub>
@@ -253,62 +253,37 @@ The dependency rule is `apps → platform → packages → core`. See [docs/02-a
 
 ## Quick Start
 
-### Prerequisites
-
-- Node.js 20 or newer, and pnpm 9 or newer
-- git
-- Optional: a model API key. Without one, agents answer with a mock provider, which is useful for trying the flow.
-
 ### Install
 
+Requires Node.js 20 or newer. No pnpm, git or build step:
+
 ```bash
-git clone https://github.com/viantonugroho11/Anvio.git
-cd Anvio
-pnpm install
-pnpm build
+npm install -g anvio
 ```
 
-Or install the CLI globally with the install script. It clones to `~/.anvio/app` and links `~/.local/bin/anvio`:
+Or with the install script, which needs no sudo (it installs under `~/.anvio` and links `~/.local/bin/anvio`):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/viantonugroho11/Anvio/main/scripts/install.sh | bash
-source ~/.anvio/env
 ```
 
-The commands below use `pnpm anvio` from a clone. With the global install, use `anvio`.
+### First run
 
-### Create a workspace and a first agent
-
-`anvio init` creates the workspace structure but no agents. Add one agent and the persona it uses:
+The first `anvio` command creates `~/.anvio/workspace` with a starter `assistant` agent, so it works from any directory:
 
 ```bash
-pnpm anvio init ~/my-agents
-export ANVIO_WORKSPACE=~/my-agents
-
-cat > ~/my-agents/personas/assistant.md <<'EOF'
----
-name: assistant
-description: Concise general-purpose assistant
-version: "1.0.0"
----
-
-You are a concise, helpful assistant.
-EOF
-
-cat > ~/my-agents/agents/assistant.md <<'EOF'
----
-persona: assistant
-description: General-purpose assistant
-model:
-  provider: anthropic
-  model: claude-sonnet-4-20250514
----
-
-General-purpose assistant.
-EOF
+anvio agents list                    # → assistant — General-purpose assistant
+anvio chat --agent assistant
 ```
 
-The persona body is the system prompt. The agent body is used as its description. To try a ready-made workspace instead, point `ANVIO_WORKSPACE` at the repository's sample `./workspace`, which contains an `architect` agent.
+Workspace lookup: `ANVIO_WORKSPACE` if set, else `./workspace` when the current directory has one, else `~/.anvio/workspace`. For a project-specific workspace:
+
+```bash
+anvio init ~/my-agents               # scaffold + starter agent
+export ANVIO_WORKSPACE=~/my-agents
+```
+
+Agents are Markdown files: `agents/<name>.md` (frontmatter `persona`, `model`, `skills`, `runtime`, `soul`) and `personas/<name>.md`, whose body is the system prompt.
 
 ### Configure a model (optional)
 
@@ -321,11 +296,11 @@ Copy [`.env.example`](.env.example) to `.env` for the full list. To run an agent
 ### Run and verify
 
 ```bash
-pnpm anvio workspace validate        # → Workspace OK: ...
-pnpm anvio agents list               # → assistant — General-purpose assistant
-pnpm anvio run assistant "Say hello"
-pnpm anvio chat --agent assistant    # interactive
-pnpm anvio sessions list
+anvio workspace validate             # → Workspace OK: ...
+anvio agents list                    # → assistant — General-purpose assistant
+anvio run assistant "Say hello"
+anvio chat --agent assistant         # interactive
+anvio sessions list
 ```
 
 Without an API key, `run` prints `[Mock — set a model API key] You said: Say hello`.
@@ -333,7 +308,7 @@ Without an API key, `run` prints `[Mock — set a model API key] You said: Say h
 ### Start the gateway (channels + HTTP API + WebSocket)
 
 ```bash
-pnpm anvio gateway start --foreground     # listens on 127.0.0.1:3001 (ANVIO_GATEWAY_PORT)
+anvio gateway start --foreground          # listens on 127.0.0.1:3001 (ANVIO_GATEWAY_PORT)
 curl http://127.0.0.1:3001/health         # → {"status":"ok",...}
 ```
 
@@ -546,7 +521,11 @@ ANTHROPIC_API_KEY=test-key pnpm test         # unit + integration (vitest)
 pnpm test:integration          # tests/integration only
 npx vitest run tests/integration/e2e         # end-to-end suite (scripted model)
 pnpm cli <args>                # run the CLI from source (tsx)
+pnpm anvio <args>              # run the built CLI (apps/cli/dist)
+pnpm cli:bundle                # bundle the publishable `anvio` package into dist-cli/
 ```
+
+To try the packaged CLI locally: `pnpm build && pnpm cli:bundle && (cd dist-cli && npm pack)`, then `npm install -g ./anvio-<version>.tgz`. Tagged releases publish the same bundle to npm and attach the tarball to the GitHub Release.
 
 Unit tests sit next to the source as `*.spec.ts`. Integration and E2E tests live in `tests/integration/`. CI runs lint, build and typecheck, tests on Node 22 and 24, and a dependency audit. See [docs/21-development-guide.md](docs/21-development-guide.md).
 

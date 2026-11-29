@@ -4,6 +4,8 @@ node_modules/
 
 # Build
 dist/
+dist-cli/
+anvio-*.tgz
 build/
 .next/
 .turbo/

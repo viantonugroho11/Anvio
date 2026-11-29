@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Anvio installer — local-first AI Agent OS
+# Anvio installer — installs the prebuilt `anvio` CLI (falls back to a source build)
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/viantonugroho11/Anvio/main/scripts/install.sh | bash
 #   ./scripts/install.sh
@@ -13,6 +13,9 @@ ANVIO_BIN_DIR="${ANVIO_BIN_DIR:-$HOME/.local/bin}"
 ANVIO_WORKSPACE_DIR="${ANVIO_WORKSPACE:-$ANVIO_HOME/workspace}"
 ANVIO_BRANCH="${ANVIO_BRANCH:-main}"
 SKIP_BUILD=0
+FROM_SOURCE=0
+ANVIO_VERSION="${ANVIO_VERSION:-latest}"
+ANVIO_GH_REPO="${ANVIO_GH_REPO:-viantonugroho11/Anvio}"
 
 log() { printf '\033[1;34m[anvio]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[anvio]\033[0m %s\n' "$*"; }
@@ -31,7 +34,9 @@ Options:
   --bin-dir PATH     Binary symlink dir (default: ~/.local/bin)
   --repo URL         Git repo URL (default: GitHub Anvio)
   --branch NAME      Git branch (default: main)
-  --skip-build       Skip pnpm build (if already built)
+  --version X.Y.Z    Install a specific release (default: latest)
+  --from-source      Clone and build with pnpm instead of the prebuilt package
+  --skip-build       Skip pnpm build (source installs, if already built)
   -h, --help         Show help
 
 Environment:
@@ -51,6 +56,8 @@ while [[ $# -gt 0 ]]; do
     --repo) ANVIO_REPO="$2"; shift 2 ;;
     --branch) ANVIO_BRANCH="$2"; shift 2 ;;
     --skip-build) SKIP_BUILD=1; shift ;;
+    --from-source) FROM_SOURCE=1; shift ;;
+    --version) ANVIO_VERSION="${2#v}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) err "Unknown option: $1"; usage; exit 1 ;;
   esac
@@ -170,6 +177,30 @@ EOF
   log "Installed CLI: $wrapper"
 }
 
+# Prebuilt install: the bundled `anvio` npm package (no git, no pnpm, no build).
+# Installed under $ANVIO_HOME so no sudo is needed, then linked into the bin dir.
+install_prebuilt() {
+  need_cmd npm
+  # ANVIO_PACKAGE: any npm spec (a tarball path or URL, a mirror) — mainly for testing.
+  local spec="${ANVIO_PACKAGE:-anvio@${ANVIO_VERSION}}"
+  log "Installing $spec from npm ..."
+  if ! npm install -g --prefix "$ANVIO_HOME" "$spec" >/dev/null 2>&1; then
+    warn "npm registry install failed; trying the GitHub release tarball ..."
+    local version="$ANVIO_VERSION"
+    if [[ "$version" == "latest" ]]; then
+      need_cmd curl
+      version="$(curl -fsSL "https://api.github.com/repos/$ANVIO_GH_REPO/releases/latest" \
+        | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -1)"
+    fi
+    [[ -n "$version" ]] || return 1
+    local url="https://github.com/$ANVIO_GH_REPO/releases/download/v$version/anvio-$version.tgz"
+    npm install -g --prefix "$ANVIO_HOME" "$url" >/dev/null 2>&1 || return 1
+  fi
+  mkdir -p "$ANVIO_BIN_DIR"
+  ln -sfn "$ANVIO_HOME/bin/anvio" "$ANVIO_BIN_DIR/anvio"
+  log "Installed anvio $("$ANVIO_HOME/bin/anvio" --version) → $ANVIO_BIN_DIR/anvio"
+}
+
 ensure_path() {
   if echo ":$PATH:" | grep -q ":$ANVIO_BIN_DIR:"; then
     return
@@ -216,21 +247,29 @@ $(log "Installation complete")
   Workspace:  $ANVIO_WORKSPACE_DIR
   CLI:        $ANVIO_BIN_DIR/anvio
 
-Quick start:
-  export PATH="$ANVIO_BIN_DIR:\$PATH"
-  export ANTHROPIC_API_KEY=your-key   # optional — mock mode without it
-  anvio chat --agent architect
+Quick start (open a new terminal first if \`anvio\` is not found):
+  export ANTHROPIC_API_KEY=your-key   # optional — mock replies without it
+  anvio chat --agent assistant
   anvio agents list
-  anvio init ~/my-workspace
 
-Docs: $ANVIO_HOME/app/README.md (after clone) or https://github.com/viantonugroho11/Anvio
+Docs: https://github.com/viantonugroho11/Anvio
 
 EOF
 }
 
 main() {
-  log "Anvio installer (local-first, no Docker required)"
+  log "Anvio installer (no Docker required)"
   check_node
+
+  if [[ "$FROM_SOURCE" -eq 0 ]] && install_prebuilt; then
+    # The CLI creates ~/.anvio/workspace with a starter agent on first run.
+    ensure_path
+    write_env_hint
+    print_done
+    return
+  fi
+  [[ "$FROM_SOURCE" -eq 1 ]] || warn "Prebuilt install unavailable; building from source ..."
+
   ensure_pnpm
 
   local install_dir

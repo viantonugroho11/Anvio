@@ -7,8 +7,7 @@ From zero to a running agent in about five minutes. Every command here is checke
 | Requirement   | Version                 | Notes                                                           |
 | ------------- | ----------------------- | --------------------------------------------------------------- |
 | Node.js       | 20+ (CI runs 22 and 24) | Slack/Discord adapters need the global `WebSocket` from Node 22 |
-| pnpm          | 9+                      | The repo pins `pnpm@9.15.9`                                     |
-| git           | any                     |                                                                 |
+| pnpm, git     | source installs only    | The repo pins `pnpm@9.15.9`                                     |
 | Model API key | optional                | Without one, agents answer with a mock provider                 |
 
 Docker, PostgreSQL, Redis and NATS are **not** needed for the default tier.
@@ -16,6 +15,17 @@ Docker, PostgreSQL, Redis and NATS are **not** needed for the default tier.
 ## 1. Install
 
 ::: code-group
+
+```bash [npm]
+npm install -g anvio
+# use: anvio <args>
+```
+
+```bash [Install script]
+curl -fsSL https://raw.githubusercontent.com/viantonugroho11/Anvio/main/scripts/install.sh | bash
+# installs under ~/.anvio (no sudo), links ~/.local/bin/anvio
+# use: anvio <args>
+```
 
 ```bash [From source]
 git clone https://github.com/viantonugroho11/Anvio.git
@@ -25,47 +35,27 @@ pnpm build
 # use: pnpm anvio <args>
 ```
 
-```bash [Install script]
-curl -fsSL https://raw.githubusercontent.com/viantonugroho11/Anvio/main/scripts/install.sh | bash
-source ~/.anvio/env
-# use: anvio <args>
-```
-
 :::
 
-## 2. Create a workspace and a first agent
+## 2. First run
 
-`anvio init` creates the folder structure but **no agents**. An agent needs a persona; the persona body is the system prompt.
+The first command creates `~/.anvio/workspace` with a starter `assistant` agent and persona, so `anvio` works from any directory:
 
 ```bash
-pnpm anvio init ~/my-agents
-export ANVIO_WORKSPACE=~/my-agents
-
-cat > ~/my-agents/personas/assistant.md <<'EOF'
----
-name: assistant
-description: Concise general-purpose assistant
-version: "1.0.0"
----
-
-You are a concise, helpful assistant.
-EOF
-
-cat > ~/my-agents/agents/assistant.md <<'EOF'
----
-persona: assistant
-description: General-purpose assistant
-model:
-  provider: anthropic
-  model: claude-sonnet-4-20250514
----
-
-General-purpose assistant.
-EOF
+anvio agents list        # → assistant — General-purpose assistant
 ```
 
+For a separate workspace, `anvio init <path>` scaffolds one with the same starter agent:
+
+```bash
+anvio init ~/my-agents
+export ANVIO_WORKSPACE=~/my-agents
+```
+
+Lookup order: `ANVIO_WORKSPACE`, then `./workspace` when the current directory has one, then `~/.anvio/workspace`. An agent is `agents/<name>.md` (frontmatter `persona`, `model`, …); its persona `personas/<name>.md` holds the system prompt.
+
 ::: tip Sample workspace
-The repository's `./workspace` already contains an `architect` agent. Point `ANVIO_WORKSPACE` at it to skip this step.
+The repository's `./workspace` contains an `architect` agent; running `anvio …` from a clone picks it up automatically.
 :::
 
 ## 3. Configure a model (optional)
@@ -77,7 +67,7 @@ export ANTHROPIC_API_KEY=...   # or OPENAI_API_KEY, DEEPSEEK_API_KEY, OPENROUTER
 ```
 
 ```bash [Vendor subscription (OAuth)]
-pnpm anvio setup-token --claude   # or --cursor, --codex, --antigravity
+anvio setup-token --claude   # or --cursor, --codex, --antigravity
 # then set `runtime.provider: claude-code` in the agent frontmatter
 ```
 
@@ -90,11 +80,11 @@ Do not combine both for Claude: `ANTHROPIC_API_KEY` shadows the Claude Code OAut
 ## 4. Run and verify
 
 ```bash
-pnpm anvio workspace validate        # → Workspace OK: ...
-pnpm anvio agents list               # → assistant — General-purpose assistant
-pnpm anvio run assistant "Say hello"
-pnpm anvio chat --agent assistant    # interactive
-pnpm anvio sessions list
+anvio workspace validate        # → Workspace OK: ...
+anvio agents list               # → assistant — General-purpose assistant
+anvio run assistant "Say hello"
+anvio chat --agent assistant    # interactive
+anvio sessions list
 ```
 
 Without an API key, `run` prints `[Mock — set a model API key] You said: Say hello`.
@@ -104,7 +94,7 @@ Without an API key, `run` prints `[Mock — set a model API key] You said: Say h
 One daemon for channels, HTTP API, WebSocket and A2A routes:
 
 ```bash
-pnpm anvio gateway start --foreground     # 127.0.0.1:3001 (ANVIO_GATEWAY_PORT)
+anvio gateway start --foreground     # 127.0.0.1:3001 (ANVIO_GATEWAY_PORT)
 curl http://127.0.0.1:3001/health         # → {"status":"ok",...}
 ```
 
