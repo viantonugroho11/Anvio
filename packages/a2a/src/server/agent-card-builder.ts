@@ -5,6 +5,34 @@ import { A2A_PROTOCOL_VERSION } from '@a2a-js/sdk';
 export interface AgentCardBuilderOptions {
   baseUrl: string;
   provider?: { organization: string; url: string };
+  /** Advertise X-API-Key / Bearer security schemes (T-052). */
+  authEnabled?: boolean;
+  pushNotifications?: boolean;
+}
+
+function securityFor(authEnabled: boolean): Pick<AgentCard, 'securitySchemes' | 'securityRequirements'> {
+  if (!authEnabled) return { securitySchemes: {}, securityRequirements: [] };
+  return {
+    securitySchemes: {
+      apiKey: {
+        scheme: {
+          $case: 'apiKeySecurityScheme',
+          value: { description: 'Anvio A2A API key', location: 'header', name: 'X-API-Key' },
+        },
+      },
+      bearer: {
+        scheme: {
+          $case: 'httpAuthSecurityScheme',
+          value: { description: 'Anvio A2A API key as Bearer token', scheme: 'Bearer', bearerFormat: '' },
+        },
+      },
+    },
+    // Either scheme satisfies the requirement (OR semantics across entries).
+    securityRequirements: [
+      { schemes: { apiKey: { list: [] } } },
+      { schemes: { bearer: { list: [] } } },
+    ],
+  };
 }
 
 /**
@@ -16,6 +44,7 @@ export function buildAgentCard(
   options: AgentCardBuilderOptions,
 ): AgentCard {
   const baseUrl = options.baseUrl.replace(/\/$/, '');
+  const security = securityFor(options.authEnabled ?? false);
 
   return {
     name: agent.metadata.name,
@@ -41,7 +70,7 @@ export function buildAgentCard(
     ],
     capabilities: {
       streaming: true,
-      pushNotifications: true,
+      pushNotifications: options.pushNotifications ?? false,
       extensions: [],
       extendedAgentCard: false,
     },
@@ -55,8 +84,7 @@ export function buildAgentCard(
       outputModes: ['text'],
       securityRequirements: [],
     })),
-    securitySchemes: {},
-    securityRequirements: [],
+    ...security,
     defaultInputModes: ['text'],
     defaultOutputModes: ['text'],
     documentationUrl: '',

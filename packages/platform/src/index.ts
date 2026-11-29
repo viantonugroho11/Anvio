@@ -974,6 +974,11 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
   // A2A protocol server (ADR-0028)
   let a2aServer: PlatformContext['a2aServer'];
   if (spec.a2a.enabled) {
+    if (spec.a2a.auth.enabled && spec.a2a.auth.apiKeys.length === 0) {
+      console.warn(
+        '[platform] a2a.auth is enabled but no a2a.auth.apiKeys are configured; every A2A request will be rejected. Add a key or set a2a.auth.enabled: false explicitly.',
+      );
+    }
     try {
       const gatewayPort = process.env.ANVIO_GATEWAY_PORT ?? '3000';
       const gatewayHost = process.env.ANVIO_GATEWAY_HOST ?? 'http://localhost';
@@ -982,7 +987,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
         workspace,
         runtime,
         gatewayBaseUrl: `${gatewayHost}:${gatewayPort}`,
-        userBuilder: spec.a2a.auth?.enabled ? createAnvioUserBuilder(spec.a2a.auth) : undefined,
+        userBuilder: createAnvioUserBuilder(spec.a2a.auth),
       });
     } catch (error) {
       // Non-fatal for the rest of the platform, but `a2a.enabled: true` with no

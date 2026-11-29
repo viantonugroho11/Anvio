@@ -125,6 +125,24 @@ const a2aServer = new A2AServer({
 platformContext.a2aServer = a2aServer;
 ```
 
+### Authentication (secure by default)
+
+Since T-052, `a2a.auth.enabled` defaults to `true` and `a2a.pushNotifications` defaults to `false`. With auth on, clients must send a configured key as `X-API-Key: <key>` or `Authorization: Bearer <key>`; with no `apiKeys` configured every request is rejected and the platform logs a warning. The Agent Card advertises both schemes in `securitySchemes`.
+
+```yaml
+# workspace/anvio.yaml
+spec:
+  a2a:
+    enabled: true
+    auth:
+      apiKeys:
+        - name: partner-agent
+          key: ${A2A_PARTNER_KEY}
+    pushNotifications: false # opt in explicitly; push POSTs to caller-supplied URLs
+```
+
+To run without auth (local experiments only), set `a2a.auth.enabled: false` explicitly.
+
 ### Agent Card Generation
 
 Agent Cards are automatically built from Anvio `AgentDefinition` frontmatter:
@@ -153,7 +171,7 @@ This generates an Agent Card at `/.well-known/agent.json`:
   "version": "1.0.0",
   "capabilities": {
     "streaming": true,
-    "pushNotifications": true,
+    "pushNotifications": false,
     "multiTurn": true
   },
   "skills": [

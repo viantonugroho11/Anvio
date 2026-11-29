@@ -118,6 +118,8 @@ export async function bootstrapA2A(options: A2ABootstrapOptions): Promise<A2ASer
     cardOptions: {
       baseUrl: gatewayBaseUrl,
       provider: config.provider,
+      authEnabled: config.auth?.enabled ?? true,
+      pushNotifications: config.pushNotifications,
     },
     onMessage,
     enablePushNotifications: config.pushNotifications,

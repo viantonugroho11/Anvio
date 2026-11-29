@@ -173,7 +173,8 @@ export const a2aApiKeySchema = z.object({
 });
 
 export const a2aAuthConfigSchema = z.object({
-  enabled: z.boolean().default(false),
+  // Secure by default (T-052): with no apiKeys configured every request is rejected.
+  enabled: z.boolean().default(true),
   apiKeys: z.array(a2aApiKeySchema).default([]),
   jwt: z.object({
     issuer: z.string().optional(),
@@ -186,14 +187,15 @@ export const a2aConfigSchema = z.object({
   enabled: z.boolean().default(false),
   agents: z.union([z.literal('*'), z.array(z.string())]).default('*'),
   remotes: z.array(a2aRemoteSchema).default([]),
-  auth: a2aAuthConfigSchema.prefault({ enabled: false }),
+  auth: a2aAuthConfigSchema.prefault({ enabled: true }),
   provider: z
     .object({
       organization: z.string().default('Anvio'),
       url: z.string().default(''),
     })
     .optional(),
-  pushNotifications: z.boolean().default(true),
+  // Off by default (T-052): push makes the server POST to caller-supplied URLs.
+  pushNotifications: z.boolean().default(false),
 });
 
 export const worktreesConfigSchema = z.object({
