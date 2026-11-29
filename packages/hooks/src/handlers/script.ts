@@ -15,9 +15,7 @@ export async function runScriptHandler(
   payload: Record<string, unknown>,
   timeoutMs: number,
 ): Promise<ScriptHandlerResult> {
-  const absPath = path.isAbsolute(scriptPath)
-    ? scriptPath
-    : path.join(workspaceRoot, scriptPath);
+  const absPath = path.isAbsolute(scriptPath) ? scriptPath : path.join(workspaceRoot, scriptPath);
 
   await fs.access(absPath);
 
@@ -52,6 +50,9 @@ export async function runScriptHandler(
       resolve({ exitCode: code ?? 1, stdout, stderr });
     });
 
+    // A script that exits without reading stdin closes the pipe; the write
+    // then fails with EPIPE, which used to surface as an unhandled error.
+    child.stdin.on('error', () => undefined);
     child.stdin.write(JSON.stringify(payload));
     child.stdin.end();
   });
