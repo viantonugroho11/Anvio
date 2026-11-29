@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.12.1] - 2026-11-30
+
+**Reliability and policy follow-up: shutdown no longer loses agent turns, and tool access goes through one policy port.**
+
+### ⚠️ Behaviour changes
+
+- **An agent's `tools` frontmatter is now enforced as an allow-list.** Agents that leave `tools` empty (the default) are unaffected. An agent that lists tools can now call only those (full name, short name or glob, e.g. `read_file`, `anvio_mcp__github__*`); other calls return a failed result. Channel output tools (`anvio_channel__*`) are always allowed.
+- **MCP `allowedTools` is enforced on every call**, including blueprint and workflow `mcp` steps, which previously reached any tool on the server.
+
+### Fixed
+
+- **Graceful shutdown drains agent turns (R-01, T-067).** The gateway and worker stop accepting turns, wait up to `ANVIO_SHUTDOWN_DRAIN_MS` (default 8000) for running and queued turns, then abort the rest via `runtime.stop`. Turns refused, aborted or never started are marked failed with a "please resend" notice instead of being lost.
+- **Single tool policy port (T-006).** `ToolPolicy` / `decideToolCall` moved to `@anvio/core` (`@anvio/tool-bus` re-exports them) and are applied to every runtime tool call by `createPolicyEnforcingToolPort`.
+
+### Added
+
+- `GET /readyz` (and `/api/readyz`) on the unified gateway: `200 ready`, or `503 draining` once shutdown starts.
+
+### Known limitations
+
+- `approvals.requiredFor` and skill `permissions` are still not enforced; Claude Code SDK built-ins and Cursor/Codex native tools are outside the policy port.
+- The HTTP server stops accepting new connections before the drain, so `/readyz` 503 is seen only on existing keep-alive connections.
+- Queued turns are drained in-process only; they are not persisted across a crash.
+
 ## [2.12.0] - 2026-11-29
 
 **Security hardening release: secrets no longer leak to child processes, and A2A is secure by default on both server and client.**
@@ -1511,7 +1535,8 @@ Carried forward, recorded rather than fixed:
 
 4. GitHub Actions **Release** workflow validates the build and publishes a GitHub Release with notes extracted from this file.
 
-[Unreleased]: https://github.com/viantonugroho11/Anvio/compare/v2.12.0...HEAD
+[Unreleased]: https://github.com/viantonugroho11/Anvio/compare/v2.12.1...HEAD
+[2.12.1]: https://github.com/viantonugroho11/Anvio/compare/v2.12.0...v2.12.1
 [2.12.0]: https://github.com/viantonugroho11/Anvio/compare/v2.11.1...v2.12.0
 [2.11.1]: https://github.com/viantonugroho11/Anvio/compare/v2.11.0...v2.11.1
 [2.11.0]: https://github.com/viantonugroho11/Anvio/compare/v2.10.0...v2.11.0
