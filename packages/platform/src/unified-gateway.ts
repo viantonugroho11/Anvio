@@ -4,7 +4,8 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { EventSubjects, type AgentRunChunkData, type AgentRunCompletedData } from '@anvio/events';
 import { WebChatChannel } from '@anvio/channels';
 import { initObservability, shutdownObservability } from '@anvio/observability';
-import { runShutdownSteps } from './process-guards.js';
+import { DEFAULT_SHUTDOWN_TIMEOUT_MS, runShutdownSteps } from './process-guards.js';
+import { resolveDrainTimeoutMs } from './run-drain.js';
 import type { AddressInfo } from 'node:net';
 import { createPlatform, type PlatformOptions } from './index.js';
 import { registerGatewayWorker } from './gateway-worker.js';
@@ -54,7 +55,7 @@ export async function startUnifiedGateway(
     anthropicApiKey: options.anthropicApiKey ?? process.env.ANTHROPIC_API_KEY,
   });
 
-  await registerGatewayWorker(platform);
+  const worker = await registerGatewayWorker(platform);
 
   const webChat = new WebChatChannel();
   await webChat.start();
@@ -183,10 +184,11 @@ export async function startUnifiedGateway(
   );
   console.log(`  REST API   /api/*`);
   console.log(`  WebSocket  /ws?sessionId=<id>`);
-  console.log(`  Health     /health`);
+  console.log(`  Health     /health · /readyz`);
   console.log(`  Sessions   ${storage} store · Channel Hub active · Cron/automation running`);
 
-  // Stop taking requests, stop producers, close the bus, then flush telemetry.
+  // Stop taking requests, drain agent turns, stop producers, close the bus,
+  // then flush telemetry.
   // The old order closed the event bus before the hook and automation engines
   // that publish to it, and one failing step skipped every step after it.
   const shutdown = async () => {
@@ -194,12 +196,20 @@ export async function startUnifiedGateway(
       server.close((err) => (err ? reject(err) : resolve()));
     });
     server.closeIdleConnections?.();
-    await runShutdownSteps('gateway', [
-      { name: 'web chat', run: () => webChat.stop() },
-      { name: 'platform', run: () => platform.shutdown() },
-      { name: 'http server', run: () => serverClosed },
-      { name: 'observability', run: () => shutdownObservability() },
-    ]);
+    const drainMs = resolveDrainTimeoutMs();
+    await runShutdownSteps(
+      'gateway',
+      [
+        // Drain first: running turns still deliver through web chat and the
+        // channels that platform.shutdown() stops (R-01).
+        { name: 'drain runs', run: () => worker.drain(drainMs) },
+        { name: 'web chat', run: () => webChat.stop() },
+        { name: 'platform', run: () => platform.shutdown() },
+        { name: 'http server', run: () => serverClosed },
+        { name: 'observability', run: () => shutdownObservability() },
+      ],
+      drainMs + DEFAULT_SHUTDOWN_TIMEOUT_MS,
+    );
   };
 
   return { port: boundPort, shutdown };

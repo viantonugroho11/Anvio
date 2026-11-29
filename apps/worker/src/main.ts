@@ -1,6 +1,8 @@
 import { initObservability, shutdownObservability } from '@anvio/observability';
 import {
   createPlatform,
+  DEFAULT_SHUTDOWN_TIMEOUT_MS,
+  resolveDrainTimeoutMs,
   exitOnShutdownSignals,
   installProcessErrorGuards,
   registerGatewayWorker,
@@ -19,14 +21,21 @@ async function main() {
     anthropicApiKey: process.env.ANTHROPIC_API_KEY,
   });
 
-  await registerGatewayWorker(platform);
+  const worker = await registerGatewayWorker(platform);
   console.log('Worker ready — use `anvio gateway start` for unified Hermes-style daemon');
 
+  const drainMs = resolveDrainTimeoutMs();
   exitOnShutdownSignals('worker', () =>
-    runShutdownSteps('worker', [
-      { name: 'platform', run: () => platform.shutdown() },
-      { name: 'observability', run: () => shutdownObservability() },
-    ]),
+    runShutdownSteps(
+      'worker',
+      [
+        // Let running and queued turns finish before the channels stop (R-01).
+        { name: 'drain runs', run: () => worker.drain(drainMs) },
+        { name: 'platform', run: () => platform.shutdown() },
+        { name: 'observability', run: () => shutdownObservability() },
+      ],
+      drainMs + DEFAULT_SHUTDOWN_TIMEOUT_MS,
+    ),
   );
 }
 

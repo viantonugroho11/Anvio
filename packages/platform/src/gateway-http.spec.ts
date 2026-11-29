@@ -187,3 +187,32 @@ describe('gateway channel webhooks', () => {
     expect(captured.status).toBe(401);
   });
 });
+
+describe('GET /readyz (T-067)', () => {
+  it('is ready when no drain is in progress', async () => {
+    const { res, captured } = response();
+    await handleGatewayHttp(
+      platformWith(),
+      request({ method: 'GET', url: '/readyz' }),
+      res,
+      '/readyz',
+    );
+    expect(captured.status).toBe(200);
+    expect(JSON.parse(captured.body)).toMatchObject({ status: 'ready' });
+  });
+
+  it('returns 503 once shutdown starts draining', async () => {
+    const { RunDrain } = await import('./run-drain.js');
+    const runDrain = new RunDrain();
+    void runDrain.drain(0, () => undefined);
+    const { res, captured } = response();
+    await handleGatewayHttp(
+      platformWith({ runDrain }),
+      request({ method: 'GET', url: '/readyz' }),
+      res,
+      '/readyz',
+    );
+    expect(captured.status).toBe(503);
+    expect(JSON.parse(captured.body)).toMatchObject({ status: 'draining' });
+  });
+});

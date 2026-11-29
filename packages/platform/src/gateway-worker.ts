@@ -15,6 +15,20 @@ import { createLogger, withSpan, type Logger } from '@anvio/observability';
 import { finalizeAgentRun } from './agent-run.js';
 import { loadAgent, storedSessionToRuntime } from './session-runtime.js';
 import type { PlatformContext } from './platform-context.js';
+import { RunDrain, resolveDrainTimeoutMs, type DrainResult } from './run-drain.js';
+
+export interface GatewayWorkerHandle {
+  /**
+   * Stop accepting turns, let running and queued ones finish within the drain
+   * deadline (`ANVIO_SHUTDOWN_DRAIN_MS`), then abort the rest. Call before
+   * `platform.shutdown()`: turns deliver through the channels it stops.
+   */
+  drain(timeoutMs?: number): Promise<DrainResult>;
+  readonly runDrain: RunDrain;
+}
+
+const SHUTDOWN_NOTICE =
+  'The agent service is restarting and could not finish this request. Please send it again.';
 
 /**
  * Channels where the user is watching messages arrive in real time — the
@@ -72,8 +86,33 @@ function resolveMaxConcurrentRuns(): number {
 }
 
 /** Agent run consumer — Hermes GatewayRunner agent dispatch equivalent. */
-export async function registerGatewayWorker(platform: PlatformContext): Promise<void> {
+export async function registerGatewayWorker(
+  platform: PlatformContext,
+): Promise<GatewayWorkerHandle> {
   const { runtime, eventBus, workspace, channelHub, inbox, harness, mcpFirstCallGate } = platform;
+  const runDrain = new RunDrain();
+  platform.runDrain = runDrain;
+
+  /** A turn that will not run because of shutdown must end visibly, never vanish. */
+  const failForShutdown = async (sessionId: string, channel: string): Promise<void> => {
+    try {
+      const stored = await workspace.sessions.get(sessionId);
+      await workspace.sessions.update(sessionId, {
+        status: 'failed',
+        metadata: { ...stored?.metadata, interruptedAt: new Date().toISOString() },
+      });
+    } catch (err) {
+      workerLog.error({ err, sessionId }, 'could not mark session failed during shutdown');
+    }
+    await deliver(workerLog, 'shutdown notice', sessionId, channel, () =>
+      channelHub.sendNotification(channel as ChannelType, sessionId, {
+        sessionId,
+        type: 'task_failed',
+        title: 'Task Interrupted',
+        body: SHUTDOWN_NOTICE,
+      }),
+    );
+  };
 
   await repairInterruptedSessions(platform);
 
@@ -167,9 +206,32 @@ export async function registerGatewayWorker(platform: PlatformContext): Promise<
   // discarded the first turn (audit CQ-007).
   const runQueue = new KeyedSerialQueue();
   const runSlots = new Semaphore(resolveMaxConcurrentRuns());
-  const runSerialized = async (sessionId: string, task: () => Promise<void>): Promise<void> => {
+  const runSerialized = async (
+    sessionId: string,
+    channel: string,
+    task: () => Promise<void>,
+  ): Promise<void> => {
+    if (!runDrain.accepting) {
+      workerLog.warn({ sessionId }, 'run refused: worker is shutting down');
+      await failForShutdown(sessionId, channel);
+      return;
+    }
     const queuedBehindAnotherTurn = runQueue.isBusy(sessionId);
-    const job = runQueue.run(sessionId, () => runSlots.use(task));
+    // Tracked from acceptance, not from start: a turn waiting behind the
+    // concurrency cap is exactly the one shutdown used to lose (R-01).
+    const job = runDrain.track(sessionId, (markStarted) =>
+      runQueue.run(sessionId, () =>
+        runSlots.use(async () => {
+          if (runDrain.closed) {
+            // The drain deadline passed while this turn was still queued.
+            await failForShutdown(sessionId, channel);
+            return;
+          }
+          markStarted();
+          await task();
+        }),
+      ),
+    );
     if (queuedBehindAnotherTurn) {
       // Do not block the publisher on the turn ahead of it: it may be the very
       // turn that is waiting for this publisher (an approval answered mid-turn).
@@ -186,7 +248,7 @@ export async function registerGatewayWorker(platform: PlatformContext): Promise<
     EventSubjects.AGENT_RUN_REQUESTED,
     'anvio-gateway-worker',
     (event) =>
-      runSerialized(event.data.sessionId, async () => {
+      runSerialized(event.data.sessionId, event.data.channel, async () => {
         // One id per turn, on every log line and the span, so a failure can be traced
         // from the channel message through the run to its tool calls (audit CQ-018).
         const runId = randomUUID();
@@ -471,6 +533,32 @@ export async function registerGatewayWorker(platform: PlatformContext): Promise<
         );
       }),
   );
+
+  return {
+    runDrain,
+    async drain(timeoutMs = resolveDrainTimeoutMs()) {
+      const result = await runDrain.drain(timeoutMs, async (sessionId) => {
+        await runtime.stop?.(sessionId);
+      });
+      if (!result.drained) {
+        workerLog.warn(
+          { aborted: result.aborted, notStarted: result.notStarted },
+          'drain deadline reached; aborted running turns',
+        );
+        const stored = await Promise.all(
+          [...result.aborted, ...result.notStarted].map((id) => workspace.sessions.get(id)),
+        );
+        // Not-started turns are failed when they reach a slot (runDrain.closed);
+        // aborted turns may not produce an error chunk, so fail them here.
+        await Promise.allSettled(
+          stored
+            .filter((s): s is NonNullable<typeof s> => Boolean(s) && s!.status === 'calling_model')
+            .map((s) => failForShutdown(s.id, s.channel)),
+        );
+      }
+      return result;
+    },
+  };
 }
 
 /**

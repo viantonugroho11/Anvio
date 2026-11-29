@@ -69,4 +69,9 @@ export interface PlatformContext {
    * by a timeout.
    */
   shutdown: () => Promise<void>;
+  /**
+   * Turn tracker set by `registerGatewayWorker`. While it is draining the
+   * gateway reports not-ready on `/readyz` (R-01 / T-067).
+   */
+  runDrain?: import('./run-drain.js').RunDrain;
 }

@@ -1105,7 +1105,13 @@ export {
   withDelegationDepth,
 } from './delegation-depth.js';
 export { loadAgent, storedSessionToRuntime } from './session-runtime.js';
-export { registerGatewayWorker } from './gateway-worker.js';
+export { registerGatewayWorker, type GatewayWorkerHandle } from './gateway-worker.js';
+export {
+  RunDrain,
+  resolveDrainTimeoutMs,
+  DEFAULT_SHUTDOWN_DRAIN_MS,
+  type DrainResult,
+} from './run-drain.js';
 export {
   installProcessErrorGuards,
   runShutdownSteps,

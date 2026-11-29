@@ -166,6 +166,17 @@ async function routeGatewayHttp(
     return true;
   }
 
+  // Liveness stays /health; readiness flips to 503 as soon as shutdown begins so
+  // a load balancer stops routing here before turns are drained (T-067).
+  if (method === 'GET' && (pathname === '/readyz' || pathname === '/api/readyz')) {
+    const draining = platform.runDrain?.isDraining ?? false;
+    json(res, draining ? 503 : 200, {
+      status: draining ? 'draining' : 'ready',
+      pendingRuns: platform.runDrain?.pending ?? 0,
+    });
+    return true;
+  }
+
   if (method === 'POST' && pathname === '/api/sessions') {
     const ctx = await resolveAuth(platform, req.headers.authorization);
     if (!ctx) {
