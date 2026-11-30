@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.13.1] - 2026-11-30
+
+**First npm release of the `anvio` package.** v2.13.0 was tagged but its release workflow failed validation, so it was never published to npm; this release ships the same features.
+
+### Fixed
+
+- **Hook scripts that exit without reading stdin no longer raise an unhandled `EPIPE`.** The payload write to the script's stdin now ignores a closed pipe; the script's exit status still decides the result.
+- **Release workflow validates on Node 22** (was Node 20, which has no global `WebSocket`, so the gateway e2e tests failed and the v2.12.1 and v2.13.0 releases never published).
+
 ## [2.13.0] - 2026-11-30
 
 **One-command install: `npm install -g anvio`, then `anvio <args>` from any directory. Faster tool rounds.**
@@ -1555,7 +1564,8 @@ Carried forward, recorded rather than fixed:
 
 4. GitHub Actions **Release** workflow validates the build and publishes a GitHub Release with notes extracted from this file.
 
-[Unreleased]: https://github.com/viantonugroho11/Anvio/compare/v2.13.0...HEAD
+[Unreleased]: https://github.com/viantonugroho11/Anvio/compare/v2.13.1...HEAD
+[2.13.1]: https://github.com/viantonugroho11/Anvio/compare/v2.13.0...v2.13.1
 [2.13.0]: https://github.com/viantonugroho11/Anvio/compare/v2.12.1...v2.13.0
 [2.12.1]: https://github.com/viantonugroho11/Anvio/compare/v2.12.0...v2.12.1
 [2.12.0]: https://github.com/viantonugroho11/Anvio/compare/v2.11.1...v2.12.0
