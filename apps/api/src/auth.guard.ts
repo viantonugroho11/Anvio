@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  Inject,
   Injectable,
   SetMetadata,
   UnauthorizedException,
@@ -55,8 +56,8 @@ function bearerToken(header: string | string[] | undefined): string | undefined 
 @Injectable()
 export class AnvioAuthGuard implements CanActivate {
   constructor(
-    private readonly reflector: Reflector,
-    private readonly appService: AppService,
+    @Inject(Reflector) private readonly reflector: Reflector,
+    @Inject(AppService) private readonly appService: AppService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

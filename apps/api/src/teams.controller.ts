@@ -1,5 +1,5 @@
 import { Public } from './auth.guard.js';
-import { Controller, Post, Body, Req, Res, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, Req, Res, HttpStatus, Inject } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AppService } from './app.service.js';
 import { TeamsChannel } from '@anvio/channels';
@@ -24,7 +24,7 @@ const botFrameworkJwks: JwksSource = createBotFrameworkJwks();
 @Public()
 @Controller('channels/teams')
 export class TeamsController {
-  constructor(private readonly appService: AppService) {}
+  constructor(@Inject(AppService) private readonly appService: AppService) {}
 
   @Post('webhook')
   async receive(@Body() body: unknown, @Req() req: Request, @Res() res: Response): Promise<void> {

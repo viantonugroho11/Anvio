@@ -9,6 +9,7 @@ import {
   Res,
   HttpStatus,
   type RawBodyRequest,
+  Inject,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AppService } from './app.service.js';
@@ -24,7 +25,7 @@ import {
 @Public()
 @Controller('channels/whatsapp')
 export class WhatsAppController {
-  constructor(private readonly appService: AppService) {}
+  constructor(@Inject(AppService) private readonly appService: AppService) {}
 
   @Get('webhook')
   verify(

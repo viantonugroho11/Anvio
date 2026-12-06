@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Inject } from '@nestjs/common';
 import type { AuthContext } from '@anvio/core';
 import { Auth } from './auth.guard.js';
 import type { ChannelType } from '@anvio/core';
@@ -7,7 +7,7 @@ import { AppService } from './app.service.js';
 
 @Controller('sessions')
 export class SessionsController {
-  constructor(private readonly appService: AppService) {}
+  constructor(@Inject(AppService) private readonly appService: AppService) {}
 
   @Post()
   async create(

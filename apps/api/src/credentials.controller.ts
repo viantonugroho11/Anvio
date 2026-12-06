@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   ServiceUnavailableException,
+  Inject,
 } from '@nestjs/common';
 import type { AuthContext, CredentialPoolManager } from '@anvio/core';
 import { AppService } from './app.service.js';
@@ -27,7 +28,7 @@ interface PoolView {
 
 @Controller('credentials')
 export class CredentialsController {
-  constructor(private readonly appService: AppService) {}
+  constructor(@Inject(AppService) private readonly appService: AppService) {}
 
   /**
    * Credential pools are opt-in: without ANVIO_CREDENTIALS_PASSPHRASE the platform

@@ -1,5 +1,5 @@
 import { Public } from './auth.guard.js';
-import { Controller, Post, Body, Query, Req, Res, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, Query, Req, Res, HttpStatus, Inject } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AppService } from './app.service.js';
 import { MatrixChannel } from '@anvio/channels';
@@ -15,7 +15,7 @@ import {
 @Public()
 @Controller('channels/matrix')
 export class MatrixController {
-  constructor(private readonly appService: AppService) {}
+  constructor(@Inject(AppService) private readonly appService: AppService) {}
 
   @Post('webhook')
   async receive(
