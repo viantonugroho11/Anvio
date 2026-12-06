@@ -586,6 +586,18 @@ export class FilesystemArtifactStore implements ArtifactStore {
 
 export { createWorktreeManager, GitWorktreeManager } from './git-worktree-manager.js';
 export {
+  readWorkspaceConfigSource,
+  validateWorkspaceConfigSource,
+  writeWorkspaceConfigSource,
+  workspaceConfigPath,
+  WorkspaceConfigConflictError,
+  WorkspaceConfigInvalidError,
+  type WorkspaceConfigSource,
+  type ConfigIssue,
+  type ConfigValidation,
+  type WriteWorkspaceConfigOptions,
+} from './workspace-config.js';
+export {
   SqliteSessionStore,
   openSqliteSessionStore,
   resolveSessionDbPath,

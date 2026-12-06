@@ -13,6 +13,7 @@ import { MetricsController } from './metrics.controller.js';
 import { ToolsController } from './tools.controller.js';
 import { OverviewController } from './overview.controller.js';
 import { CredentialsController } from './credentials.controller.js';
+import { ConfigController } from './config.controller.js';
 
 @Module({
   controllers: [
@@ -23,6 +24,7 @@ import { CredentialsController } from './credentials.controller.js';
     ToolsController,
     OverviewController,
     CredentialsController,
+    ConfigController,
     WhatsAppController,
     TeamsController,
     MatrixController,

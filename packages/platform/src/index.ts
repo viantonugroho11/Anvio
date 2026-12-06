@@ -1198,3 +1198,14 @@ export {
   type SimulationStep,
   type SimulationResult,
 } from './simulation.js';
+// Config editor surface (dashboard): text in, validated text out. Re-exported so
+// apps keep depending on platform alone.
+export {
+  readWorkspaceConfigSource,
+  validateWorkspaceConfigSource,
+  writeWorkspaceConfigSource,
+  WorkspaceConfigConflictError,
+  WorkspaceConfigInvalidError,
+  type WorkspaceConfigSource,
+  type ConfigIssue,
+} from '@anvio/workspace';

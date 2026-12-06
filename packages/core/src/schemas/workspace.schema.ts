@@ -246,3 +246,18 @@ export type A2AApiKey = z.infer<typeof a2aApiKeySchema>;
 export function parseWorkspaceDefinition(input: unknown): WorkspaceDefinition {
   return workspaceDefinitionSchema.parse(input);
 }
+
+/**
+ * JSON Schema of `spec` as an author writes it (input side: defaults are optional).
+ *
+ * For the dashboard's config editor, which lists each section's fields from this
+ * rather than a hand-kept copy that drifts from the zod source. Anything zod cannot
+ * express in JSON Schema degrades to "any" instead of throwing — the outline is a
+ * reference, and validation still runs through {@link parseWorkspaceDefinition}.
+ */
+export function workspaceSpecJsonSchema(): Record<string, unknown> {
+  return z.toJSONSchema(workspaceSpecSchema, { io: 'input', unrepresentable: 'any' }) as Record<
+    string,
+    unknown
+  >;
+}

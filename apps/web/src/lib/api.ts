@@ -88,3 +88,30 @@ export interface CredentialPoolView {
   strategy: string;
   credentials: Array<{ id: string; status: string; rateLimitedUntil?: string }>;
 }
+
+export interface ConfigIssue {
+  path: string;
+  message: string;
+}
+
+/** JSON Schema node, only the parts the config outline reads. */
+export interface JsonSchemaNode {
+  type?: string | string[];
+  description?: string;
+  default?: unknown;
+  enum?: unknown[];
+  const?: unknown;
+  properties?: Record<string, JsonSchemaNode>;
+  items?: JsonSchemaNode;
+  anyOf?: JsonSchemaNode[];
+  oneOf?: JsonSchemaNode[];
+  additionalProperties?: boolean | JsonSchemaNode;
+}
+
+export interface WorkspaceConfigView {
+  path: string;
+  exists: boolean;
+  source: string;
+  hash: string;
+  schema: JsonSchemaNode;
+}

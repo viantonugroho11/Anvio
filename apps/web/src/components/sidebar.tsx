@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
-import { LayoutDashboard, MessageSquare, Bot, Wrench, BarChart3, KeyRound } from 'lucide-react';
+import { LayoutDashboard, MessageSquare, Bot, Wrench, BarChart3, KeyRound, FileCog } from 'lucide-react';
 
 const nav = [
   { href: '/', label: 'Overview', icon: LayoutDashboard },
@@ -12,6 +12,7 @@ const nav = [
   { href: '/tools', label: 'Tools', icon: Wrench },
   { href: '/metrics', label: 'Metrics', icon: BarChart3 },
   { href: '/settings/providers', label: 'Providers', icon: KeyRound },
+  { href: '/settings/config', label: 'Config', icon: FileCog },
 ];
 
 export function Sidebar() {
