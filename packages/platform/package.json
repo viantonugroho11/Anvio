@@ -50,7 +50,7 @@
     "@anvio/tools": "workspace:*",
     "@anvio/workflows": "workspace:*",
     "@anvio/workspace": "workspace:*",
-    "ws": "^8.18.2",
+    "ws": "^8.23.0",
     "yaml": "^2.8.0"
   },
   "devDependencies": {
