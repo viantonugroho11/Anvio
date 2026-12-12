@@ -5,7 +5,12 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "clean": "rm -rf dist",
@@ -18,7 +23,10 @@
     "@anvio/core": "workspace:*",
     "@anvio/events": "workspace:*",
     "@anvio/storage": "workspace:*",
-    "yaml": "^2.8.0"
+    "yaml": "^2.9.1"
   },
-  "devDependencies": { "typescript": "^5.8.3", "vitest": "^4.1.12" }
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
 }

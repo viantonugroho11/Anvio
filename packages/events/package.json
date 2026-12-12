@@ -21,11 +21,11 @@
   "dependencies": {
     "@anvio/core": "workspace:*",
     "nats": "^2.29.3",
-    "uuid": "^14.0.0"
+    "uuid": "^14.0.3"
   },
   "devDependencies": {
-    "@types/uuid": "^10.0.0",
-    "typescript": "^5.8.3",
-    "vitest": "^4.1.12"
+    "@types/uuid": "^11.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

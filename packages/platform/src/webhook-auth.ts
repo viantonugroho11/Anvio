@@ -192,7 +192,7 @@ export async function verifyTeamsJwt(input: TeamsJwtInput): Promise<WebhookVerdi
   }
   if (!jwk) return deny('signing key not published');
 
-  let verified = false;
+  let verified: boolean;
   try {
     const key = createPublicKey({ key: jwk as never, format: 'jwk' });
     verified = verifySignature('RSA-SHA256', signed, key, signature);

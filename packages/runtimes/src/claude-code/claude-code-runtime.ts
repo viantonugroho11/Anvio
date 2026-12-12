@@ -426,7 +426,6 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
         vendorSessionId = message.session_id;
         usage = mapUsage(message.usage);
         if (message.subtype !== 'success') {
-          emitted = true;
           yield {
             type: 'error',
             error: message.errors.join('\n') || 'Claude Code execution failed',

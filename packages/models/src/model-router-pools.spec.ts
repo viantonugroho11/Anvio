@@ -86,13 +86,15 @@ const ASK = { messages: [{ role: 'user', content: 'hi' }] } as ChatRequest;
 const fetchMock = vi.fn();
 const originalFetch = globalThis.fetch;
 
-/** Every `x-api-key` the Anthropic SDK actually put on the wire. */
+/** Every API key the Anthropic SDK actually put on the wire (`x-api-key` on 0.x, `Authorization: Bearer` on 1.x). */
 function sentKeys(): string[] {
   return fetchMock.mock.calls.map(([, init]) => {
-    const headers = (init as RequestInit).headers as Record<string, string> | Headers;
-    return headers instanceof Headers
-      ? (headers.get('x-api-key') ?? '')
-      : (headers['x-api-key'] ?? headers['X-Api-Key'] ?? '');
+    const raw = (init as RequestInit).headers as Record<string, string> | Headers;
+    const get = (name: string): string | undefined =>
+      raw instanceof Headers
+        ? (raw.get(name) ?? undefined)
+        : (raw[name] ?? raw[name.replace(/(^|-)(\w)/g, (_m, a, c) => a + c.toUpperCase())]);
+    return get('x-api-key') ?? get('authorization')?.replace(/^Bearer\s+/i, '') ?? '';
   });
 }
 
