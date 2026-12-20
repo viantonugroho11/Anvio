@@ -171,7 +171,8 @@ spec:
   channels:
     telegram:
       enabled: true
-      defaultAgent: architect
+      botToken: "123456789:AA..."   # or env TELEGRAM_BOT_TOKEN (recommended)
+      defaultAgent: assistant       # must name an agent that exists
 ```
 
 Set `TELEGRAM_BOT_TOKEN` in environment (recommended) or `botToken` in config.
@@ -181,6 +182,14 @@ Features:
 - Long-polling via Telegram Bot API (no webhook required)
 - Forum topic support via `message_thread_id`
 - Inline Approve/Reject buttons for tool approvals
+
+> **Bot answers `/commands` but never replies to plain DMs?** The harness
+> engagement profile decides this. `anvio init` scaffolds
+> `harness/channel-profiles.yaml` with the Telegram profile at
+> `engageOn: mention`; a 1:1 chat has no @-mention, so every direct message is
+> dropped by the gate. Set the Telegram profile to `engageOn: always`. See the
+> end-to-end [73 — Self-hosted Telegram bot guide](./73-telegram-bot-guide.md),
+> which also covers running on a Claude subscription (runtime OAuth).
 
 ## Discord Setup
 

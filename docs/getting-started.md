@@ -67,14 +67,27 @@ export ANTHROPIC_API_KEY=...   # or OPENAI_API_KEY, DEEPSEEK_API_KEY, OPENROUTER
 ```
 
 ```bash [Vendor subscription (OAuth)]
+# Connections are stored encrypted — set a key first, or setup-token aborts with
+# "Set ANVIO_CONNECTION_ENCRYPTION_KEY to use contextual connections":
+export ANVIO_CONNECTION_ENCRYPTION_KEY="$(head -c32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+
 anvio setup-token --claude   # or --cursor, --codex, --antigravity
-# then set `runtime.provider: claude-code` in the agent frontmatter
+# then set `runtime` (an object) in the agent frontmatter:
+#   runtime:
+#     provider: claude-code
 ```
 
 :::
 
 ::: warning
 Do not combine both for Claude: `ANTHROPIC_API_KEY` shadows the Claude Code OAuth login and bills API credits. See [environment variables](./reference/environment-variables.md).
+:::
+
+::: tip `setup-token --claude` hangs?
+It spawns the official `claude setup-token` with stdin ignored, so the paste-code
+step cannot complete. Run `claude setup-token` directly (real TTY) to get an
+`sk-ant-oat01-…` token, then store it with `anvio setup-token --claude --token <TOKEN>`.
+For a full Telegram-bot walkthrough see [73 — Self-hosted Telegram bot guide](./73-telegram-bot-guide.md).
 :::
 
 ## 4. Run and verify

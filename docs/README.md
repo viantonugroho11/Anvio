@@ -15,6 +15,7 @@ Document numbers (`NN-*.md`) are stable identifiers that code, ADRs and other do
 | [Getting started](getting-started.md)                   | Install, create a first agent, run it |
 | [21 — Development guide](21-development-guide.md)       | Build, test and local development     |
 | [71 — MCP setup guide](71-mcp-setup-guide.md)           | Connect an MCP server                 |
+| [73 — Self-hosted Telegram bot](73-telegram-bot-guide.md) | End-to-end Telegram bot on a Claude subscription (OAuth) |
 | [20 — Troubleshooting](20-troubleshooting.md) _(brief)_ | Common problems                       |
 | [19 — Runbooks](19-runbooks.md) _(brief)_               | Operational procedures                |
 

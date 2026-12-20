@@ -21,13 +21,13 @@
   "dependencies": {
     "@anvio/core": "workspace:*",
     "@anvio/voice": "workspace:*",
-    "yaml": "^2.8.0"
+    "yaml": "^2.9.1"
   },
   "optionalDependencies": {
-    "playwright": "^1.52.0"
+    "playwright": "^1.66.0"
   },
   "devDependencies": {
-    "typescript": "^5.8.3",
-    "vitest": "^4.1.12"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

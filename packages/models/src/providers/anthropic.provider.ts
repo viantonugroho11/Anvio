@@ -106,7 +106,10 @@ export class AnthropicProvider implements ModelProvider {
           {
             model: request.model ?? this.defaultModel,
             max_tokens: request.maxTokens ?? 8192,
-            temperature: request.temperature,
+            // SDK 1.x dropped `temperature` from its param types; keep sending it when set.
+            ...(request.temperature !== undefined
+              ? ({ temperature: request.temperature } as object)
+              : {}),
             system: buildSystem(request.systemPrompt, this.promptCaching),
             messages: toAnthropicMessages(request.messages),
             tools: buildTools(request.tools, this.promptCaching),
@@ -143,7 +146,10 @@ export class AnthropicProvider implements ModelProvider {
         {
           model: request.model ?? this.defaultModel,
           max_tokens: request.maxTokens ?? 8192,
-          temperature: request.temperature,
+          // SDK 1.x dropped `temperature` from its param types; keep sending it when set.
+          ...(request.temperature !== undefined
+            ? ({ temperature: request.temperature } as object)
+            : {}),
           system: buildSystem(request.systemPrompt, this.promptCaching),
           messages: toAnthropicMessages(request.messages),
           tools: buildTools(request.tools, this.promptCaching),
@@ -184,10 +190,7 @@ export class AnthropicProvider implements ModelProvider {
           currentToolName = '';
           toolInputJson = '';
         }
-        if (
-          event.type === 'content_block_delta' &&
-          event.delta.type === 'text_delta'
-        ) {
+        if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
           yield { type: 'text_delta', delta: event.delta.text };
         }
       }

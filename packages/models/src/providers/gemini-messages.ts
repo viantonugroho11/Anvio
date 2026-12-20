@@ -39,7 +39,7 @@ export function toGeminiContents(messages: ChatMessage[]): GeminiContent[] {
         break;
       }
       case 'tool': {
-        let responsePayload: unknown = message.content;
+        let responsePayload: unknown;
         try {
           responsePayload = JSON.parse(message.content);
         } catch {

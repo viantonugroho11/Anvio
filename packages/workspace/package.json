@@ -21,14 +21,14 @@
   "dependencies": {
     "@anvio/core": "workspace:*",
     "@anvio/storage": "workspace:*",
-    "better-sqlite3": "^12.11.1",
-    "uuid": "^14.0.0",
-    "yaml": "^2.8.0"
+    "better-sqlite3": "^13.2.0",
+    "uuid": "^14.0.3",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.12",
-    "@types/uuid": "^10.0.0",
-    "typescript": "^5.8.3",
-    "vitest": "^4.1.12"
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/uuid": "^11.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

@@ -20,11 +20,11 @@
   },
   "dependencies": {
     "@anvio/core": "workspace:*",
-    "ws": "^8.18.2"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
-    "@types/ws": "^8.18.1",
-    "typescript": "^5.8.3",
-    "vitest": "^4.1.12"
+    "@types/ws": "^8.18.2",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }
