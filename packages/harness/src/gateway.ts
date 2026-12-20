@@ -26,7 +26,7 @@ import {
   createHarnessToolHandlers,
   type OutputPortDeps,
 } from './output-port.js';
-import { isAuthorizedApprover } from './approver-matcher.js';
+import { isAuthorizedApprover, resolveApproversForSummary } from './approver-matcher.js';
 import { SessionResumeTracker } from './session-resume.js';
 import type { HarnessChannelProfile } from '@anvio/core';
 import type { ConnectionBroker } from './connect/broker.js';
@@ -292,6 +292,23 @@ export class HarnessGateway implements HarnessGatewayPort {
     toolName: string,
     input: Record<string, unknown> = {},
   ): Promise<boolean> {
+    // No one can approve this → posting an inline button would just hang the
+    // run until timeout (fail closed, silently). Tell the channel why and deny
+    // immediately instead, so the user can configure an approver. See #69.
+    if (resolveApproversForSummary(this.policy.approvers, channel, summary).length === 0) {
+      await this.channelHub.sendMessage(channel, sessionId, {
+        sessionId,
+        type: 'message',
+        content: formatForChannel(
+          channel,
+          `⚠️ Approval needed for \`${toolName}\`, but no approver is configured, so it cannot be granted. ` +
+            `Add an \`## Approvers\` entry to the agent's soul (e.g. \`telegram:<your-id>: anything ; catchall\`) ` +
+            `and set \`spec.defaultSoul\`. Denying for now.`,
+        ),
+      });
+      return false;
+    }
+
     // Mint the id up front and persist the awaiting state BEFORE the
     // prompt reaches the channel: a human who answers instantly would
     // otherwise race the write, and the session would be left marked
