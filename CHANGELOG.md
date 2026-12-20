@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-12-21
+
+**Approval prompts now tell the user what happened, and never hang when no approver is configured.**
+
+### Added
+
+- **Clear approval feedback on every channel.** After an Approve/Reject tap, button channels (Telegram, Slack, Discord, Mattermost, Teams, WhatsApp) keep their inline prompt; Telegram surfaces the outcome as a native ephemeral alert (✅ Approved / 🚫 Rejected / ⛔ not an approver / ⏰ expired). Every other channel (web, CLI, REST, email, SMS, …) gets the same reason posted to the thread through the shared `createApprovalHandler`. `CHANNELS_WITH_NATIVE_APPROVAL_FEEDBACK` skips channels that self-report so feedback never shows twice.
+
+### Fixed
+
+- **Approval no longer deadlocks when no approver is configured.** A self-gating runtime (`claude-code`, etc.) routing a tool through `requestApprovalAndWait` used to post a button and block; with no eligible approver every tap returned `not_authorized` and the run hung until timeout. The gateway now checks for an eligible approver first and, finding none, posts a short "no approver configured — add an `## Approvers` entry to the soul and set `spec.defaultSoul`" message and denies immediately.
+
+### Documentation
+
+- **Clearer install + Telegram bot setup guide** (`docs/73-telegram-bot-guide.md`), covering the `engageOn` DM gotcha and one-command install.
+
 ## [2.13.1] - 2026-11-30
 
 **First npm release of the `anvio` package.** v2.13.0 was tagged but its release workflow failed validation, so it was never published to npm; this release ships the same features.
