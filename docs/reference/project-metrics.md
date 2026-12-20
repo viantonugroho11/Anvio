@@ -26,7 +26,7 @@ Channels: `WebChat`, `Cli`, `RestApi`, `Telegram`, `Discord`, `Slack`, `WhatsApp
 | Latest release | **2.13.1** | `CHANGELOG.md` |
 | Workspace packages | **35** | `packages/*/package.json` |
 | Apps | **5** | `apps/*/package.json` |
-| Unit spec files | **148** | `**/*.spec.ts` in `packages/` and `apps/` |
+| Unit spec files | **150** | `**/*.spec.ts` in `packages/` and `apps/` |
 | Integration spec files | **36** | `tests/integration/*.integration.spec.ts` |
 | Architecture decision records | **39** | `docs/adr/NNNN-*.md` |
 | Top-level docs pages | **59** | `docs/*.md` |

@@ -154,6 +154,81 @@ export interface CreateChannelHubOptions {
   }) => ChannelAdapter[];
 }
 
+/**
+ * Channels that surface the approval outcome themselves with a richer, native
+ * affordance (e.g. Telegram's ephemeral per-user alert), so the central thread
+ * fallback must NOT also fire for them — otherwise the user sees it twice.
+ * Everything else gets the thread message below.
+ */
+export const CHANNELS_WITH_NATIVE_APPROVAL_FEEDBACK = new Set<ChannelType>(['telegram']);
+
+/**
+ * Human-readable reason posted back to the channel when an approval tap cannot
+ * be applied, for channels without a native affordance. Centralising it means
+ * Slack, Discord, Mattermost, Teams, WhatsApp, web, CLI, … all tell the user
+ * why nothing happened instead of leaving a dead button. `resolved` is absent:
+ * a successful decision continues the run and needs no extra chatter.
+ */
+export const APPROVAL_OUTCOME_MESSAGE: Record<string, string | undefined> = {
+  not_authorized: '⛔ Approval not applied — you are not an approver for this action.',
+  not_found: 'This approval is no longer pending.',
+  already_resolved: 'This approval has already been decided.',
+  expired: '⏰ This approval has expired.',
+};
+
+/**
+ * Default approval resolver shared by every registered adapter. It resolves the
+ * tap through the harness approver policy, posts a human-readable reason to the
+ * originating channel for any non-resolved outcome, and publishes
+ * APPROVAL_DECIDED on success. Adapters only acknowledge their own control
+ * (e.g. Telegram's callback spinner); they do not reinvent this feedback.
+ */
+export function createApprovalHandler(deps: {
+  harness?: HarnessGatewayPort;
+  sessions: SessionStore;
+  hub: ChannelHub;
+  eventBus: EventBusLike;
+}): (
+  sessionId: string,
+  requestId: string,
+  approved: boolean,
+  userId?: string,
+) => Promise<import('@anvio/core').ApprovalResolveOutcome> {
+  const notify = async (sessionId: string, status: string): Promise<void> => {
+    const content = APPROVAL_OUTCOME_MESSAGE[status];
+    if (!content) return;
+    const session = await deps.sessions.get(sessionId);
+    if (!session) return;
+    const channel = session.channel as ChannelType;
+    // Button channels with their own native feedback (Telegram) already told
+    // the user; don't double up with a thread message.
+    if (CHANNELS_WITH_NATIVE_APPROVAL_FEEDBACK.has(channel)) return;
+    await deps.hub.sendMessage(channel, sessionId, {
+      sessionId,
+      type: 'message',
+      content,
+    });
+  };
+
+  return async (sessionId, requestId, approved, userId) => {
+    if (deps.harness?.enabled && userId) {
+      const outcome = await deps.harness.resolveApproval(sessionId, requestId, userId, approved);
+      if (outcome.status !== 'resolved') {
+        await notify(sessionId, outcome.status);
+        return outcome;
+      }
+    } else {
+      await deps.sessions.update(sessionId, { pendingApproval: undefined });
+    }
+    await deps.eventBus.publish(EventSubjects.APPROVAL_DECIDED, 'anvio.approval.decided', {
+      sessionId,
+      requestId,
+      approved,
+    });
+    return { status: 'resolved' };
+  };
+}
+
 export function createChannelHub(options: CreateChannelHubOptions): ChannelHubBundle {
   const hub = options.hub ?? new ChannelHub();
   let whatsapp: WhatsAppChannel | undefined;
@@ -173,19 +248,11 @@ export function createChannelHub(options: CreateChannelHubOptions): ChannelHubBu
   );
   const onApproval =
     options.onApproval ??
-    (async (sessionId: string, requestId: string, approved: boolean, userId?: string): Promise<import('@anvio/core').ApprovalResolveOutcome> => {
-      if (options.harness?.enabled && userId) {
-        const outcome = await options.harness.resolveApproval(sessionId, requestId, userId, approved);
-        if (outcome.status !== 'resolved') return outcome;
-      } else {
-        await options.sessions.update(sessionId, { pendingApproval: undefined });
-      }
-      await options.eventBus.publish(EventSubjects.APPROVAL_DECIDED, 'anvio.approval.decided', {
-        sessionId,
-        requestId,
-        approved,
-      });
-      return { status: 'resolved' };
+    createApprovalHandler({
+      harness: options.harness,
+      sessions: options.sessions,
+      hub,
+      eventBus: options.eventBus,
     });
 
   const voicePipeline = resolveVoicePipeline(options.channels);
