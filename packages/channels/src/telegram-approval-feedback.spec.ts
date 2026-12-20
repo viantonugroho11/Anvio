@@ -39,31 +39,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('Telegram approval feedback (#81)', () => {
-  it('shows no toast on successful resolve', async () => {
-    const { channel, calls } = makeChannel({ status: 'resolved' });
+describe('Telegram approval callback native toast (#81)', () => {
+  // Telegram surfaces the outcome as an ephemeral per-user alert — the clearest
+  // UX for an inline button — instead of a thread message.
+  it('confirms a successful approval', async () => {
+    const { channel, calls, onApproval } = makeChannel({ status: 'resolved' });
 
     await (channel as never as { handleUpdate(u: unknown): Promise<void> }).handleUpdate({
       update_id: 1,
-      callback_query: {
-        id: 'cb-1', data: 'approve:r1',
-        message: { chat: { id: 42 } }, from: { id: 7 },
-      },
+      callback_query: { id: 'cb', data: 'approve:r1', message: { chat: { id: 42 } }, from: { id: 7 } },
     });
 
+    expect(onApproval).toHaveBeenCalledWith('s1', 'r1', true, 'telegram:7');
     const answer = calls.find((c) => c.method === 'answerCallbackQuery');
-    expect(answer?.body.text).toBeUndefined();
+    expect(answer?.body.text).toMatch(/approved/i);
+    expect(answer?.body.show_alert).toBe(true);
   });
 
-  it('shows alert toast when user is not authorized', async () => {
+  it('alerts when the tapper is not an approver', async () => {
     const { channel, calls } = makeChannel({ status: 'not_authorized' });
 
     await (channel as never as { handleUpdate(u: unknown): Promise<void> }).handleUpdate({
       update_id: 1,
-      callback_query: {
-        id: 'cb-2', data: 'approve:r1',
-        message: { chat: { id: 42 } }, from: { id: 7 },
-      },
+      callback_query: { id: 'cb', data: 'approve:r1', message: { chat: { id: 42 } }, from: { id: 7 } },
     });
 
     const answer = calls.find((c) => c.method === 'answerCallbackQuery');
@@ -71,15 +69,12 @@ describe('Telegram approval feedback (#81)', () => {
     expect(answer?.body.show_alert).toBe(true);
   });
 
-  it('shows toast when approval is already resolved', async () => {
+  it('alerts when the approval was already decided', async () => {
     const { channel, calls } = makeChannel({ status: 'already_resolved' });
 
     await (channel as never as { handleUpdate(u: unknown): Promise<void> }).handleUpdate({
       update_id: 1,
-      callback_query: {
-        id: 'cb-3', data: 'reject:r1',
-        message: { chat: { id: 42 } }, from: { id: 7 },
-      },
+      callback_query: { id: 'cb', data: 'reject:r1', message: { chat: { id: 42 } }, from: { id: 7 } },
     });
 
     const answer = calls.find((c) => c.method === 'answerCallbackQuery');

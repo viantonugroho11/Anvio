@@ -359,11 +359,15 @@ export class TelegramChannel extends BaseChannelAdapter {
     if (normalized === 'approve' || normalized === 'reject') {
       const pending = session.pendingApproval;
       if (pending && this.options.onApproval) {
-        const outcome = await this.options.onApproval(session.id, pending.id, normalized === 'approve', userId);
-        if (outcome.status === 'not_authorized') {
-          await this.sendText({ chatId: msg.chat.id, messageThreadId: msg.message_thread_id }, 'You are not an approver for this action.');
-        } else if (outcome.status !== 'resolved') {
-          await this.sendText({ chatId: msg.chat.id, messageThreadId: msg.message_thread_id }, 'This approval is no longer pending.');
+        const approved = normalized === 'approve';
+        const outcome = await this.options.onApproval(session.id, pending.id, approved, userId);
+        const target = { chatId: msg.chat.id, messageThreadId: msg.message_thread_id };
+        if (outcome.status === 'resolved') {
+          await this.sendText(target, approved ? '✅ Approved — running the action now.' : '🚫 Rejected.');
+        } else if (outcome.status === 'not_authorized') {
+          await this.sendText(target, '⛔ You are not an approver for this action.');
+        } else {
+          await this.sendText(target, 'This approval is no longer pending.');
         }
         return;
       }
@@ -476,14 +480,20 @@ export class TelegramChannel extends BaseChannelAdapter {
     const tgUser = cq.from?.id ? `telegram:${cq.from.id}` : undefined;
     const outcome = await this.options.onApproval(session.id, requestId, approved, tgUser);
 
+    // Telegram supports an ephemeral, per-user alert — the clearest UX for an
+    // inline button — so surface the outcome natively here rather than spamming
+    // the thread. Channels without this affordance fall back to a thread
+    // message from create-channels `notifyApprovalOutcome`.
     const TOAST: Record<string, string | undefined> = {
-      resolved: undefined,
-      not_authorized: 'You are not an approver for this action.',
+      resolved: '✅ Approved — running the action now.',
+      rejected: '🚫 Rejected.',
+      not_authorized: '⛔ You are not an approver for this action.',
       not_found: 'This approval is no longer pending.',
       already_resolved: 'This approval has already been decided.',
-      expired: 'This approval has expired.',
+      expired: '⏰ This approval has expired.',
     };
-    const toast = TOAST[outcome.status];
+    const toast =
+      outcome.status === 'resolved' ? TOAST[approved ? 'resolved' : 'rejected'] : TOAST[outcome.status];
 
     await this.api('answerCallbackQuery', {
       callback_query_id: cq.id,
