@@ -62,7 +62,7 @@ interface TelegramUpdate {
   callback_query?: {
     id: string;
     data?: string;
-    message?: { chat: { id: number }; message_thread_id?: number };
+    message?: { chat: { id: number }; message_thread_id?: number; message_id?: number; text?: string };
     from?: { id: number };
   };
 }
@@ -499,6 +499,37 @@ export class TelegramChannel extends BaseChannelAdapter {
       callback_query_id: cq.id,
       ...(toast ? { text: toast, show_alert: true } : {}),
     });
+
+    // A spent prompt must not keep its Approve/Reject buttons: edit the message
+    // to record the outcome and drop the inline keyboard. `not_authorized` is
+    // the one case we leave intact — a real approver can still act on it.
+    const RESULT_LINE: Record<string, string | undefined> = {
+      resolved: approved
+        ? `✅ Approved${tgUser ? ` by ${tgUser}` : ''}`
+        : `🚫 Rejected${tgUser ? ` by ${tgUser}` : ''}`,
+      not_found: '⚠️ No longer pending.',
+      already_resolved: '☑️ Already decided.',
+      expired: '⏰ Expired.',
+    };
+    const resultLine = RESULT_LINE[outcome.status];
+    if (resultLine && cq.message.message_id !== undefined) {
+      const original = (cq.message.text ?? 'Approval required').trim();
+      try {
+        await this.api('editMessageText', {
+          chat_id: chatId,
+          message_id: cq.message.message_id,
+          text: `${original}\n\n${resultLine}`,
+          reply_markup: { inline_keyboard: [] },
+        });
+      } catch (error) {
+        // "message is not modified" / "message to edit not found" are benign —
+        // the toast already told the user; the stale keyboard is the only cost.
+        console.warn(
+          '[Telegram] could not edit approval message:',
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+    }
   }
 }
 
