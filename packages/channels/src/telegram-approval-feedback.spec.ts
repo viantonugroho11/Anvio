@@ -81,4 +81,40 @@ describe('Telegram approval callback native toast (#81)', () => {
     expect(answer?.body.text).toMatch(/already been decided/i);
     expect(answer?.body.show_alert).toBe(true);
   });
+
+  // A spent prompt must not keep live Approve/Reject buttons.
+  it('edits the message to record the outcome and drop the keyboard on resolve', async () => {
+    const { channel, calls } = makeChannel({ status: 'resolved' });
+
+    await (channel as never as { handleUpdate(u: unknown): Promise<void> }).handleUpdate({
+      update_id: 1,
+      callback_query: {
+        id: 'cb',
+        data: 'approve:r1',
+        message: { chat: { id: 42 }, message_id: 99, text: '⚠️ Approval required\nTool: WebSearch' },
+        from: { id: 7 },
+      },
+    });
+
+    const edit = calls.find((c) => c.method === 'editMessageText');
+    expect(edit?.body.message_id).toBe(99);
+    expect(edit?.body.text).toMatch(/Approval required[\s\S]*✅ Approved/);
+    expect(edit?.body.reply_markup).toEqual({ inline_keyboard: [] });
+  });
+
+  it('keeps the buttons (no edit) when the tapper is not an approver', async () => {
+    const { channel, calls } = makeChannel({ status: 'not_authorized' });
+
+    await (channel as never as { handleUpdate(u: unknown): Promise<void> }).handleUpdate({
+      update_id: 1,
+      callback_query: {
+        id: 'cb',
+        data: 'approve:r1',
+        message: { chat: { id: 42 }, message_id: 99, text: '⚠️ Approval required' },
+        from: { id: 7 },
+      },
+    });
+
+    expect(calls.find((c) => c.method === 'editMessageText')).toBeUndefined();
+  });
 });

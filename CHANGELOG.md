@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.14.2] - 2026-12-21
+## [2.14.3] - 2026-12-21
+
+### Fixed
+
+- **A tapped Telegram approval now updates its message.** Approve/Reject only popped an ephemeral alert; the message kept its live buttons, so the prompt looked unanswered. The handler now edits the message to append the outcome (`✅ Approved by …` / `🚫 Rejected …` / `☑️ Already decided` / `⏰ Expired`) and removes the inline keyboard. `not_authorized` is left intact so a real approver can still act.
 
 ### Fixed
 
