@@ -8,8 +8,11 @@ describe('Harness channel format snapshots', () => {
     expect(formatForChannel('slack', sample)).toMatchSnapshot();
   });
 
-  it('snapshots telegram HTML formatting', () => {
-    expect(formatForChannel('telegram', sample)).toMatchSnapshot();
+  it('snapshots telegram Markdown formatting', () => {
+    // Telegram adapter sends parse_mode: Markdown, so this is Markdown, not HTML.
+    const out = formatForChannel('telegram', sample);
+    expect(out).not.toMatch(/<\/?(b|i|code)>/);
+    expect(out).toMatchSnapshot();
   });
 
   it('snapshots discord plain formatting', () => {

@@ -8,4 +8,4 @@ exports[`Harness channel format snapshots > snapshots slack mrkdwn formatting 1`
 
 exports[`Harness channel format snapshots > snapshots teams plain formatting 1`] = `"Hello code link"`;
 
-exports[`Harness channel format snapshots > snapshots telegram HTML formatting 1`] = `"<b>Hello</b> <code>code</code> [link](https://example.com)"`;
+exports[`Harness channel format snapshots > snapshots telegram Markdown formatting 1`] = `"*Hello* \`code\` [link](https://example.com)"`;

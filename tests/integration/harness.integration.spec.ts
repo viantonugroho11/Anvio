@@ -131,7 +131,10 @@ spec:
   it('formats markdown per channel', () => {
     const md = '**bold** and `code`';
     expect(formatForChannel('slack', md)).toContain('*bold*');
-    expect(formatForChannel('telegram', md)).toContain('<b>bold</b>');
+    // Telegram adapter sends parse_mode: Markdown, so this must be Markdown,
+    // not HTML (see #130 / the formatForChannel audit).
+    expect(formatForChannel('telegram', md)).toContain('*bold*');
+    expect(formatForChannel('telegram', md)).not.toContain('<b>');
     expect(formatForChannel('cli', md)).toContain('bold');
   });
 

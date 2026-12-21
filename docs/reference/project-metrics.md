@@ -23,10 +23,10 @@ Channels: `WebChat`, `Cli`, `RestApi`, `Telegram`, `Discord`, `Slack`, `WhatsApp
 
 | Metric | Value | Counted from |
 | --- | --- | --- |
-| Latest release | **2.13.1** | `CHANGELOG.md` |
+| Latest release | **2.14.2** | `CHANGELOG.md` |
 | Workspace packages | **35** | `packages/*/package.json` |
 | Apps | **5** | `apps/*/package.json` |
-| Unit spec files | **150** | `**/*.spec.ts` in `packages/` and `apps/` |
+| Unit spec files | **151** | `**/*.spec.ts` in `packages/` and `apps/` |
 | Integration spec files | **36** | `tests/integration/*.integration.spec.ts` |
 | Architecture decision records | **39** | `docs/adr/NNNN-*.md` |
 | Top-level docs pages | **59** | `docs/*.md` |
