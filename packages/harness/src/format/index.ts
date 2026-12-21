@@ -14,14 +14,21 @@ export function markdownToSlackMrkdwn(text: string): string {
     .replace(/^#{1,6}\s+(.+)$/gm, '*$1*');
 }
 
-export function markdownToTelegramHtml(text: string): string {
+/**
+ * Telegram legacy-Markdown (`parse_mode: 'Markdown'`), which is what the
+ * Telegram adapter sends with. Its syntax matches Slack mrkdwn: `*bold*`,
+ * `_italic_`, `` `code` ``, and `[text](url)` links pass through untouched.
+ *
+ * It must NOT emit HTML — the adapter does not use `parse_mode: 'HTML'`, so
+ * tags like `<code>` would render as literal text (see #130). Unbalanced
+ * markers in arbitrary text are caught by the adapter's resend-as-plain
+ * fallback, so this stays deliberately simple.
+ */
+export function markdownToTelegramMarkdown(text: string): string {
   return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-    .replace(/\*(.+?)\*/g, '<i>$1</i>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>');
+    .replace(/\*\*(.+?)\*\*/g, '*$1*')
+    .replace(/`([^`]+)`/g, '`$1`')
+    .replace(/^#{1,6}\s+(.+)$/gm, '*$1*');
 }
 
 export function markdownToDiscord(text: string): string {
@@ -33,7 +40,7 @@ export function formatForChannel(channel: string, markdown: string): string {
     case 'slack':
       return markdownToSlackMrkdwn(markdown);
     case 'telegram':
-      return markdownToTelegramHtml(markdown);
+      return markdownToTelegramMarkdown(markdown);
     case 'discord':
       return markdownToDiscord(markdown);
     default:

@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.14.1] - 2026-12-21
+## [2.14.2] - 2026-12-21
+
+### Fixed
+
+- **Telegram message formatting no longer renders raw tags.** `formatForChannel('telegram')` emitted HTML (`<b>`, `<code>`), but the Telegram adapter sends with `parse_mode: Markdown`, so every bold/code span in an agent reply showed its tags as literal text. It now emits Telegram legacy Markdown (`*bold*`, `` `code` ``), matching the adapter; 2.14.1 fixed only the one no-approver message, this covers all replies. Slack (mrkdwn) and the plain-text channels were already consistent.
 
 ### Fixed
 
