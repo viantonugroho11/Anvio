@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.14.1] - 2026-12-21
+
+### Fixed
+
+- **"No approver configured" message now renders correctly on Telegram.** The gateway built it with `formatForChannel()` (Telegram HTML), but the Telegram adapter sends with `parse_mode: Markdown`, so the `<code>` tags showed up as literal text. The message is now channel-native markdown.
+
 ## [2.14.0] - 2026-12-21
 
 **Approval prompts now tell the user what happened, and never hang when no approver is configured.**

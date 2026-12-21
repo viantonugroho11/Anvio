@@ -36,6 +36,9 @@ describe('requestApprovalAndWait with no configured approver', () => {
     const [, sessionId, message] = sendMessage.mock.calls[0]!;
     expect(sessionId).toBe('s1');
     expect(message.content).toMatch(/no approver/i);
+    // Channel-native markdown, not formatForChannel() HTML (Telegram sends with
+    // parse_mode Markdown, so HTML tags would render raw).
+    expect(message.content).not.toContain('<code>');
   });
 
   it('posts the inline button (not the deny message) when an eligible approver exists', async () => {
