@@ -296,15 +296,15 @@ export class HarnessGateway implements HarnessGatewayPort {
     // run until timeout (fail closed, silently). Tell the channel why and deny
     // immediately instead, so the user can configure an approver. See #69.
     if (resolveApproversForSummary(this.policy.approvers, channel, summary).length === 0) {
+      // Pass channel-native markdown, not formatForChannel() HTML: the Telegram
+      // adapter sends with parse_mode Markdown, so HTML tags would show raw.
       await this.channelHub.sendMessage(channel, sessionId, {
         sessionId,
         type: 'message',
-        content: formatForChannel(
-          channel,
-          `⚠️ Approval needed for \`${toolName}\`, but no approver is configured, so it cannot be granted. ` +
-            `Add an \`## Approvers\` entry to the agent's soul (e.g. \`telegram:<your-id>: anything ; catchall\`) ` +
-            `and set \`spec.defaultSoul\`. Denying for now.`,
-        ),
+        content:
+          `⚠️ \`${toolName}\` needs approval, but no approver is set up — so it can't be granted and is denied for now.\n\n` +
+          `To allow approvals, add an "Approvers" section to the agent's soul (e.g. \`telegram:YOUR_ID: anything ; catchall\`) ` +
+          `and point \`spec.defaultSoul\` at that soul.`,
       });
       return false;
     }
