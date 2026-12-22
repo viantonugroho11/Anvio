@@ -1,0 +1,408 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 2397" width="2000" height="2397" font-family="Helvetica, Arial, Inter, sans-serif" role="img" aria-label="Anvio architecture"><title>Anvio architecture</title><defs><marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#60a5fa"/></marker><marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#4ade80"/></marker><marker id="purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#a78bfa"/></marker><marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#fb923c"/></marker><marker id="lime" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#a3e635"/></marker><filter id="glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="2"/><feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1430"/><stop offset=".5" stop-color="#090e1c"/><stop offset="1" stop-color="#120a26"/></linearGradient><radialGradient id="halo" cx=".85" cy="0" r=".5"><stop offset="0" stop-color="#7c3aed" stop-opacity=".35"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient><linearGradient id="logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs><rect width="2000" height="2397" fill="url(#bg)"/><rect width="2000" height="2397" fill="url(#halo)"/><path d="M52 92 L80 30 L108 92 L94 92 L80 58 L66 92 Z" fill="url(#logo)"/><path d="M72 76 h16" stroke="url(#logo)" stroke-width="6"/><text x="128" y="78" font-size="44" fill="#f8fafc" text-anchor="start" font-weight="700">ANVIO</text><path d="M300 40 V92" stroke="#334155" stroke-width="2"/><text x="324" y="64" font-size="30" fill="#f8fafc" text-anchor="start" font-weight="700">How Anvio works</text><text x="324" y="90" font-size="14" fill="#94a3b8" text-anchor="start">an AI agent platform you run from one folder — every chat thread becomes a conversation that remembers</text><rect x="1626" y="44" width="294" height="34" rx="17" fill="#0b1220" stroke="#334155"/><circle cx="1646" cy="61" r="5" fill="#4ade80"/><text x="1660" y="66" font-size="13" fill="#f8fafc" text-anchor="start" font-weight="700">v2.14</text><text x="1712" y="66" font-size="12" fill="#94a3b8" text-anchor="start">local-first · extensible · open</text><text x="40" y="136" font-size="12" fill="#fbbf24" font-weight="700" letter-spacing="1.5">THE JOURNEY OF ONE MESSAGE  ·  follow the yellow numbers in the diagram</text>
+<rect x="40.0" y="150" width="306.6666666666667" height="64" rx="32" fill="#0f172a" stroke="#fbbf24" stroke-opacity=".35" filter="url(#glow)"/>
+<rect x="362.6666666666667" y="150" width="306.6666666666667" height="64" rx="32" fill="#0f172a" stroke="#fbbf24" stroke-opacity=".35" filter="url(#glow)"/>
+<rect x="685.3333333333334" y="150" width="306.6666666666667" height="64" rx="32" fill="#0f172a" stroke="#fbbf24" stroke-opacity=".35" filter="url(#glow)"/>
+<rect x="1008.0" y="150" width="306.6666666666667" height="64" rx="32" fill="#0f172a" stroke="#fbbf24" stroke-opacity=".35" filter="url(#glow)"/>
+<rect x="1330.6666666666667" y="150" width="306.6666666666667" height="64" rx="32" fill="#0f172a" stroke="#fbbf24" stroke-opacity=".35" filter="url(#glow)"/>
+<rect x="1653.3333333333335" y="150" width="306.6666666666667" height="64" rx="32" fill="#0f172a" stroke="#fbbf24" stroke-opacity=".35" filter="url(#glow)"/>
+<rect x="40" y="246" width="1920" height="137" rx="14" fill="#38bdf8" fill-opacity=".05" stroke="#38bdf8" stroke-opacity=".28"/><rect x="40" y="260" width="4" height="109" rx="2" fill="#38bdf8"/>
+<rect x="40" y="427" width="1920" height="171" rx="14" fill="#94a3b8" fill-opacity=".05" stroke="#94a3b8" stroke-opacity=".28"/><rect x="40" y="441" width="4" height="143" rx="2" fill="#94a3b8"/>
+<rect x="40" y="642" width="1920" height="188" rx="14" fill="#f472b6" fill-opacity=".05" stroke="#f472b6" stroke-opacity=".28"/><rect x="40" y="656" width="4" height="160" rx="2" fill="#f472b6"/>
+<rect x="40" y="874" width="1920" height="188" rx="14" fill="#2dd4bf" fill-opacity=".05" stroke="#2dd4bf" stroke-opacity=".28"/><rect x="40" y="888" width="4" height="160" rx="2" fill="#2dd4bf"/>
+<rect x="40" y="1106" width="1920" height="205" rx="14" fill="#a78bfa" fill-opacity=".05" stroke="#a78bfa" stroke-opacity=".28"/><rect x="40" y="1120" width="4" height="177" rx="2" fill="#a78bfa"/>
+<rect x="40" y="1355" width="1920" height="188" rx="14" fill="#fb923c" fill-opacity=".05" stroke="#fb923c" stroke-opacity=".28"/><rect x="40" y="1369" width="4" height="160" rx="2" fill="#fb923c"/>
+<rect x="40" y="1587" width="1920" height="188" rx="14" fill="#facc15" fill-opacity=".05" stroke="#facc15" stroke-opacity=".28"/><rect x="40" y="1601" width="4" height="160" rx="2" fill="#facc15"/>
+<rect x="40" y="1819" width="1920" height="171" rx="14" fill="#4ade80" fill-opacity=".05" stroke="#4ade80" stroke-opacity=".28"/><rect x="40" y="1833" width="4" height="143" rx="2" fill="#4ade80"/>
+<rect x="40" y="2034" width="1920" height="137" rx="14" fill="#fbbf24" fill-opacity=".05" stroke="#fbbf24" stroke-opacity=".28"/><rect x="40" y="2048" width="4" height="109" rx="2" fill="#fbbf24"/>
+<path d="M264.0 368 L264.0 457" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path d="M632.0 368 L632.0 457" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path d="M1010 368 L1010 457" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path d="M1290 457 L1290 368" fill="none" stroke="#4ade80" stroke-width="2" stroke-linejoin="round" marker-end="url(#green)"/>
+<path d="M1736.0 368 L1736.0 405 L1480 405 L1480 457" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path d="M960 583 L960 620 L264.0 620 L264.0 672" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path d="M1736.0 672 L1736.0 620 L1420 620 L1420 583" fill="none" stroke="#4ade80" stroke-width="2" stroke-linejoin="round" marker-end="url(#green)"/>
+<path d="M428 743.5 L468 743.5" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path d="M836 743.5 L796 743.5" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M1164 743.5 L1204 743.5" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M1572 743.5 L1532 743.5" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M264.0 904 L264.0 815" fill="none" stroke="#4ade80" stroke-width="2" stroke-linejoin="round" marker-end="url(#green)"/>
+<path d="M580 815 L580 904" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path d="M1368.0 815 L1368.0 852 L720 852 L720 904" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M468 975.5 L428 975.5" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path d="M796 975.5 L836 975.5" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M190 1047 L190 1136" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path d="M1000.0 1047 L1000.0 1089" stroke="#a78bfa" stroke-width="2" stroke-dasharray="7 4" fill="none"/>
+<path d="M1368.0 1047 L1368.0 1089" stroke="#a78bfa" stroke-width="2" stroke-dasharray="7 4" fill="none"/>
+<path d="M1736.0 1047 L1736.0 1089" stroke="#a78bfa" stroke-width="2" stroke-dasharray="7 4" fill="none"/>
+<path d="M1736.0 1089 L340 1089 L340 1136" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M100 520.0 L66 520.0 L66 1216.0 L100 1216.0" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path d="M428 1216.0 L468 1216.0" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path d="M1532 1200.0 L1572 1200.0" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M1572 1236.0 L1532 1236.0" fill="none" stroke="#fb923c" stroke-width="2" stroke-linejoin="round" marker-end="url(#orange)"/>
+<path d="M490 1296 L490 1322 L66 1322 L66 1565 L1000.0 1565 L1000.0 1617" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M264.0 1565 L264.0 1617" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M632.0 1565 L632.0 1617" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M620 1296 L620 1342 L264.0 1342 L264.0 1385" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M1000.0 1385 L1000.0 1333 L1932 1333 L1932 743.5 L1900 743.5" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M428 1456.5 L468 1456.5" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M796 1456.5 L836 1456.5" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M1164 1456.5 L1204 1456.5" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M1532 1456.5 L1572 1456.5" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#purple)"/>
+<path d="M1368.0 1528 L1368.0 1617" fill="none" stroke="#fb923c" stroke-width="2" stroke-linejoin="round" marker-end="url(#orange)"/>
+<path d="M1204 1688.5 L1164 1688.5" fill="none" stroke="#a3e635" stroke-width="2" stroke-linejoin="round" marker-end="url(#lime)"/>
+<path d="M632.0 1760 L632.0 1797" stroke="#a3e635" stroke-width="2" fill="none"/>
+<path d="M1000.0 1760 L1000.0 1797" stroke="#a3e635" stroke-width="2" fill="none"/>
+<path d="M1368.0 1760 L1368.0 1797" stroke="#a3e635" stroke-width="2" fill="none"/>
+<path d="M1736.0 1760 L1736.0 1797" stroke="#a3e635" stroke-width="2" fill="none"/>
+<path d="M1736.0 1797 L324.0 1797 L324.0 1849" fill="none" stroke="#a3e635" stroke-width="2" stroke-linejoin="round" marker-end="url(#lime)"/>
+<path d="M224.0 1760 L224.0 1849" fill="none" stroke="#a3e635" stroke-width="2" stroke-linejoin="round" marker-end="url(#lime)"/>
+<path d="M264.0 1975 L264.0 2064" fill="none" stroke="#a3e635" stroke-width="2" stroke-linejoin="round" marker-end="url(#lime)"/>
+<path d="M632.0 1975 L632.0 2064" fill="none" stroke="#a3e635" stroke-width="2" stroke-linejoin="round" marker-end="url(#lime)"/>
+<path d="M1000.0 1975 L1000.0 2064" fill="none" stroke="#a3e635" stroke-width="2" stroke-linejoin="round" marker-end="url(#lime)"/>
+<rect x="100" y="276" width="328" height="92" rx="12" fill="#111827" stroke="#38bdf8" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="114" y="290" width="40" height="40" rx="10" fill="#38bdf8" fill-opacity=".16" stroke="#38bdf8" stroke-opacity=".5"/><g transform="translate(122 298) scale(1)" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 9l3 3-3 3M12 15h6"/></g>
+<text x="166" y="309" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">You, in a terminal</text>
+<circle cx="168" cy="328" r="2" fill="#38bdf8"/><text x="177" y="332" font-size="11.5" fill="#cbd5e1" text-anchor="start">type anvio chat or anvio run</text>
+<circle cx="168" cy="345" r="2" fill="#38bdf8"/><text x="177" y="349" font-size="11.5" fill="#cbd5e1" text-anchor="start">and talk to an agent directly</text>
+<rect x="468" y="276" width="328" height="92" rx="12" fill="#111827" stroke="#38bdf8" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="482" y="290" width="40" height="40" rx="10" fill="#38bdf8" fill-opacity=".16" stroke="#38bdf8" stroke-opacity=".5"/><g transform="translate(490 298) scale(1)" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18"/></g>
+<text x="534" y="309" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">Browser and apps</text>
+<circle cx="536" cy="328" r="2" fill="#38bdf8"/><text x="545" y="332" font-size="11.5" fill="#cbd5e1" text-anchor="start">the web dashboard and any program</text>
+<circle cx="536" cy="345" r="2" fill="#38bdf8"/><text x="545" y="349" font-size="11.5" fill="#cbd5e1" text-anchor="start">calling the REST API or WebSocket</text>
+<rect x="836" y="276" width="696" height="92" rx="12" fill="#111827" stroke="#38bdf8" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="850" y="290" width="40" height="40" rx="10" fill="#38bdf8" fill-opacity=".16" stroke="#38bdf8" stroke-opacity=".5"/><g transform="translate(858 298) scale(1)" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01" stroke-width="3"/></g>
+<text x="902" y="309" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">Chat apps</text>
+<circle cx="904" cy="328" r="2" fill="#38bdf8"/><text x="913" y="332" font-size="11.5" fill="#cbd5e1" text-anchor="start">Telegram · Slack · Discord · WhatsApp · Teams · Google Chat · Matrix</text>
+<circle cx="904" cy="345" r="2" fill="#38bdf8"/><text x="913" y="349" font-size="11.5" fill="#cbd5e1" text-anchor="start">Mattermost · Signal · Email · SMS · Feishu — 15 in total</text>
+<rect x="1572" y="276" width="328" height="92" rx="12" fill="#111827" stroke="#38bdf8" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1586" y="290" width="40" height="40" rx="10" fill="#38bdf8" fill-opacity=".16" stroke="#38bdf8" stroke-opacity=".5"/><g transform="translate(1594 298) scale(1)" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4.2M8.6 13.4l6.8 4.2"/></g>
+<text x="1638" y="309" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">Other AI agents</text>
+<circle cx="1640" cy="328" r="2" fill="#38bdf8"/><text x="1649" y="332" font-size="11.5" fill="#cbd5e1" text-anchor="start">outside agents find Anvio by its card</text>
+<circle cx="1640" cy="345" r="2" fill="#38bdf8"/><text x="1649" y="349" font-size="11.5" fill="#cbd5e1" text-anchor="start">and hand it tasks over A2A</text>
+<rect x="100" y="457" width="328" height="126" rx="12" fill="#111827" stroke="#94a3b8" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="114" y="471" width="40" height="40" rx="10" fill="#94a3b8" fill-opacity=".16" stroke="#94a3b8" stroke-opacity=".5"/><g transform="translate(122 479) scale(1)" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 9l3 3-3 3M12 15h6"/></g>
+<text x="166" y="490" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">apps/cli</text>
+<circle cx="168" cy="509" r="2" fill="#94a3b8"/><text x="177" y="513" font-size="11.5" fill="#cbd5e1" text-anchor="start">the simplest way to run Anvio</text>
+<circle cx="168" cy="526" r="2" fill="#94a3b8"/><text x="177" y="530" font-size="11.5" fill="#cbd5e1" text-anchor="start">one process, no server needed</text>
+<circle cx="168" cy="543" r="2" fill="#94a3b8"/><text x="177" y="547" font-size="11.5" fill="#cbd5e1" text-anchor="start">can hand long jobs to the background</text>
+<circle cx="168" cy="560" r="2" fill="#94a3b8"/><text x="177" y="564" font-size="11.5" fill="#cbd5e1" text-anchor="start">connects Claude Code, Cursor and more</text>
+<rect x="468" y="457" width="328" height="126" rx="12" fill="#111827" stroke="#94a3b8" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="482" y="471" width="40" height="40" rx="10" fill="#94a3b8" fill-opacity=".16" stroke="#94a3b8" stroke-opacity=".5"/><g transform="translate(490 479) scale(1)" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></g>
+<text x="534" y="490" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">apps/api + apps/web</text>
+<circle cx="536" cy="509" r="2" fill="#94a3b8"/><text x="545" y="513" font-size="11.5" fill="#cbd5e1" text-anchor="start">a REST API on port 3000</text>
+<circle cx="536" cy="526" r="2" fill="#94a3b8"/><text x="545" y="530" font-size="11.5" fill="#cbd5e1" text-anchor="start">a dashboard on port 3100</text>
+<circle cx="536" cy="543" r="2" fill="#94a3b8"/><text x="545" y="547" font-size="11.5" fill="#cbd5e1" text-anchor="start">shows agents, sessions and tools</text>
+<circle cx="536" cy="560" r="2" fill="#94a3b8"/><text x="545" y="564" font-size="11.5" fill="#cbd5e1" text-anchor="start">manages keys and settings</text>
+<rect x="836" y="457" width="696" height="126" rx="12" fill="#111827" stroke="#94a3b8" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="850" y="471" width="40" height="40" rx="10" fill="#94a3b8" fill-opacity=".16" stroke="#94a3b8" stroke-opacity=".5"/><g transform="translate(858 479) scale(1)" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01" stroke-width="3"/></g>
+<text x="902" y="490" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">apps/gateway — the always-on daemon · :3001</text>
+<circle cx="904" cy="509" r="2" fill="#94a3b8"/><text x="913" y="513" font-size="11.5" fill="#cbd5e1" text-anchor="start">runs everything at once: chat apps, worker, API, WebSocket and schedules</text>
+<circle cx="904" cy="526" r="2" fill="#94a3b8"/><text x="913" y="530" font-size="11.5" fill="#cbd5e1" text-anchor="start">health checks tell a load balancer when it is safe to send traffic</text>
+<circle cx="904" cy="543" r="2" fill="#94a3b8"/><text x="913" y="547" font-size="11.5" fill="#cbd5e1" text-anchor="start">checks webhook signatures from WhatsApp, Teams and Matrix</text>
+<circle cx="904" cy="560" r="2" fill="#94a3b8"/><text x="913" y="564" font-size="11.5" fill="#cbd5e1" text-anchor="start">only listens on this machine unless you turn on authentication</text>
+<rect x="1572" y="457" width="328" height="126" rx="12" fill="#111827" stroke="#94a3b8" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1586" y="471" width="40" height="40" rx="10" fill="#94a3b8" fill-opacity=".16" stroke="#94a3b8" stroke-opacity=".5"/><g transform="translate(1594 479) scale(1)" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></g>
+<text x="1638" y="490" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">apps/worker</text>
+<circle cx="1640" cy="509" r="2" fill="#94a3b8"/><text x="1649" y="513" font-size="11.5" fill="#cbd5e1" text-anchor="start">a helper that only runs agent jobs</text>
+<circle cx="1640" cy="526" r="2" fill="#94a3b8"/><text x="1649" y="530" font-size="11.5" fill="#cbd5e1" text-anchor="start">useful for long background work</text>
+<circle cx="1640" cy="543" r="2" fill="#94a3b8"/><text x="1649" y="547" font-size="11.5" fill="#cbd5e1" text-anchor="start">finishes running jobs before it stops</text>
+<circle cx="1640" cy="560" r="2" fill="#94a3b8"/><text x="1649" y="564" font-size="11.5" fill="#cbd5e1" text-anchor="start">share work with it through NATS</text>
+<rect x="100" y="672" width="328" height="143" rx="12" fill="#111827" stroke="#f472b6" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="114" y="686" width="40" height="40" rx="10" fill="#f472b6" fill-opacity=".16" stroke="#f472b6" stroke-opacity=".5"/><g transform="translate(122 694) scale(1)" fill="none" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M4.9 4.9a10 10 0 000 14.2M19.1 4.9a10 10 0 010 14.2"/></g>
+<text x="166" y="705" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">channels/ — ChannelHub</text>
+<circle cx="168" cy="724" r="2" fill="#f472b6"/><text x="177" y="728" font-size="11.5" fill="#cbd5e1" text-anchor="start">one adapter per chat app</text>
+<circle cx="168" cy="741" r="2" fill="#f472b6"/><text x="177" y="745" font-size="11.5" fill="#cbd5e1" text-anchor="start">turns each thread into a session</text>
+<circle cx="168" cy="758" r="2" fill="#f472b6"/><text x="177" y="762" font-size="11.5" fill="#cbd5e1" text-anchor="start">handles /commands before anything else</text>
+<circle cx="168" cy="775" r="2" fill="#f472b6"/><text x="177" y="779" font-size="11.5" fill="#cbd5e1" text-anchor="start">turns voice notes into text</text>
+<circle cx="168" cy="792" r="2" fill="#f472b6"/><text x="177" y="796" font-size="11.5" fill="#cbd5e1" text-anchor="start">splits long replies, retries on errors</text>
+<rect x="468" y="672" width="328" height="143" rx="12" fill="#111827" stroke="#f472b6" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="482" y="686" width="40" height="40" rx="10" fill="#f472b6" fill-opacity=".16" stroke="#f472b6" stroke-opacity=".5"/><g transform="translate(490 694) scale(1)" fill="none" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></g>
+<text x="534" y="705" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">harness/gateway.ts</text>
+<circle cx="536" cy="724" r="2" fill="#f472b6"/><text x="545" y="728" font-size="11.5" fill="#cbd5e1" text-anchor="start">decides: answer, ignore or block</text>
+<circle cx="536" cy="741" r="2" fill="#f472b6"/><text x="545" y="745" font-size="11.5" fill="#cbd5e1" text-anchor="start">blocked people are dropped</text>
+<circle cx="536" cy="758" r="2" fill="#f472b6"/><text x="545" y="762" font-size="11.5" fill="#cbd5e1" text-anchor="start">private rooms stay private</text>
+<circle cx="536" cy="775" r="2" fill="#f472b6"/><text x="545" y="779" font-size="11.5" fill="#cbd5e1" text-anchor="start">replies when @mentioned, or always</text>
+<circle cx="536" cy="792" r="2" fill="#f472b6"/><text x="545" y="796" font-size="11.5" fill="#cbd5e1" text-anchor="start">/1on1 locks a thread to one person</text>
+<rect x="836" y="672" width="328" height="143" rx="12" fill="#111827" stroke="#f472b6" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="850" y="686" width="40" height="40" rx="10" fill="#f472b6" fill-opacity=".16" stroke="#f472b6" stroke-opacity=".5"/><g transform="translate(858 694) scale(1)" fill="none" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5.5-3.5 9.5-8 11-4.5-1.5-8-5.5-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g>
+<text x="902" y="705" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">soul-gate/</text>
+<circle cx="904" cy="724" r="2" fill="#f472b6"/><text x="913" y="728" font-size="11.5" fill="#cbd5e1" text-anchor="start">reads the rules written in SOUL.md</text>
+<circle cx="904" cy="741" r="2" fill="#f472b6"/><text x="913" y="745" font-size="11.5" fill="#cbd5e1" text-anchor="start">who may approve, who is blocked</text>
+<circle cx="904" cy="758" r="2" fill="#f472b6"/><text x="913" y="762" font-size="11.5" fill="#cbd5e1" text-anchor="start">double-checks every user id</text>
+<circle cx="904" cy="775" r="2" fill="#f472b6"/><text x="913" y="779" font-size="11.5" fill="#cbd5e1" text-anchor="start">caches the result until SOUL.md changes</text>
+<circle cx="904" cy="792" r="2" fill="#f472b6"/><text x="913" y="796" font-size="11.5" fill="#cbd5e1" text-anchor="start">rules live in code, not in the prompt</text>
+<rect x="1204" y="672" width="328" height="143" rx="12" fill="#111827" stroke="#f472b6" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1218" y="686" width="40" height="40" rx="10" fill="#f472b6" fill-opacity=".16" stroke="#f472b6" stroke-opacity=".5"/><g transform="translate(1226 694) scale(1)" fill="none" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></g>
+<text x="1270" y="705" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">approval-gate.ts</text>
+<circle cx="1272" cy="724" r="2" fill="#f472b6"/><text x="1281" y="728" font-size="11.5" fill="#cbd5e1" text-anchor="start">risky actions ask a human first</text>
+<circle cx="1272" cy="741" r="2" fill="#f472b6"/><text x="1281" y="745" font-size="11.5" fill="#cbd5e1" text-anchor="start">shows Approve and Reject buttons</text>
+<circle cx="1272" cy="758" r="2" fill="#f472b6"/><text x="1281" y="762" font-size="11.5" fill="#cbd5e1" text-anchor="start">only listed approvers can decide</text>
+<circle cx="1272" cy="775" r="2" fill="#f472b6"/><text x="1281" y="779" font-size="11.5" fill="#cbd5e1" text-anchor="start">can expire and deny by itself</text>
+<circle cx="1272" cy="792" r="2" fill="#f472b6"/><text x="1281" y="796" font-size="11.5" fill="#cbd5e1" text-anchor="start">waiting requests survive a restart</text>
+<rect x="1572" y="672" width="328" height="143" rx="12" fill="#111827" stroke="#f472b6" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1586" y="686" width="40" height="40" rx="10" fill="#f472b6" fill-opacity=".16" stroke="#f472b6" stroke-opacity=".5"/><g transform="translate(1594 694) scale(1)" fill="none" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></g>
+<text x="1638" y="705" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">output-port.ts — reply tools</text>
+<circle cx="1640" cy="724" r="2" fill="#f472b6"/><text x="1649" y="728" font-size="11.5" fill="#cbd5e1" text-anchor="start">the agent replies by calling a tool</text>
+<circle cx="1640" cy="741" r="2" fill="#f472b6"/><text x="1649" y="745" font-size="11.5" fill="#cbd5e1" text-anchor="start">reply · edit · set status</text>
+<circle cx="1640" cy="758" r="2" fill="#f472b6"/><text x="1649" y="762" font-size="11.5" fill="#cbd5e1" text-anchor="start">or ask for approval</text>
+<circle cx="1640" cy="775" r="2" fill="#f472b6"/><text x="1649" y="779" font-size="11.5" fill="#cbd5e1" text-anchor="start">raw model text never leaks into chat</text>
+<circle cx="1640" cy="792" r="2" fill="#f472b6"/><text x="1649" y="796" font-size="11.5" fill="#cbd5e1" text-anchor="start">sensitive text is masked</text>
+<rect x="100" y="904" width="328" height="143" rx="12" fill="#111827" stroke="#2dd4bf" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="114" y="918" width="40" height="40" rx="10" fill="#2dd4bf" fill-opacity=".16" stroke="#2dd4bf" stroke-opacity=".5"/><g transform="translate(122 926) scale(1)" fill="none" stroke="#2dd4bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></g>
+<text x="166" y="937" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">gateway-worker.ts</text>
+<circle cx="168" cy="956" r="2" fill="#2dd4bf"/><text x="177" y="960" font-size="11.5" fill="#cbd5e1" text-anchor="start">picks up each job and runs it</text>
+<circle cx="168" cy="973" r="2" fill="#2dd4bf"/><text x="177" y="977" font-size="11.5" fill="#cbd5e1" text-anchor="start">one message at a time per chat</text>
+<circle cx="168" cy="990" r="2" fill="#2dd4bf"/><text x="177" y="994" font-size="11.5" fill="#cbd5e1" text-anchor="start">up to 8 chats in parallel</text>
+<circle cx="168" cy="1007" r="2" fill="#2dd4bf"/><text x="177" y="1011" font-size="11.5" fill="#cbd5e1" text-anchor="start">fixes jobs cut off by a crash</text>
+<circle cx="168" cy="1024" r="2" fill="#2dd4bf"/><text x="177" y="1028" font-size="11.5" fill="#cbd5e1" text-anchor="start">streams the answer back live</text>
+<rect x="468" y="904" width="328" height="143" rx="12" fill="#111827" stroke="#2dd4bf" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="482" y="918" width="40" height="40" rx="10" fill="#2dd4bf" fill-opacity=".16" stroke="#2dd4bf" stroke-opacity=".5"/><g transform="translate(490 926) scale(1)" fill="none" stroke="#2dd4bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></g>
+<text x="534" y="937" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">events/ — event bus</text>
+<circle cx="536" cy="956" r="2" fill="#2dd4bf"/><text x="545" y="960" font-size="11.5" fill="#cbd5e1" text-anchor="start">the internal message board</text>
+<circle cx="536" cy="973" r="2" fill="#2dd4bf"/><text x="545" y="977" font-size="11.5" fill="#cbd5e1" text-anchor="start">&quot;run requested&quot;, &quot;run done&quot;</text>
+<circle cx="536" cy="990" r="2" fill="#2dd4bf"/><text x="545" y="994" font-size="11.5" fill="#cbd5e1" text-anchor="start">&quot;approval decided&quot;, and more</text>
+<circle cx="536" cy="1007" r="2" fill="#2dd4bf"/><text x="545" y="1011" font-size="11.5" fill="#cbd5e1" text-anchor="start">in memory by default</text>
+<circle cx="536" cy="1024" r="2" fill="#2dd4bf"/><text x="545" y="1028" font-size="11.5" fill="#cbd5e1" text-anchor="start">NATS when you need more machines</text>
+<rect x="836" y="904" width="328" height="143" rx="12" fill="#111827" stroke="#2dd4bf" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="850" y="918" width="40" height="40" rx="10" fill="#2dd4bf" fill-opacity=".16" stroke="#2dd4bf" stroke-opacity=".5"/><g transform="translate(858 926) scale(1)" fill="none" stroke="#2dd4bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></g>
+<text x="902" y="937" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">hooks/ + automation/</text>
+<circle cx="904" cy="956" r="2" fill="#2dd4bf"/><text x="913" y="960" font-size="11.5" fill="#cbd5e1" text-anchor="start">react to events with a script,</text>
+<circle cx="904" cy="973" r="2" fill="#2dd4bf"/><text x="913" y="977" font-size="11.5" fill="#cbd5e1" text-anchor="start">a webhook or an MCP call</text>
+<circle cx="904" cy="990" r="2" fill="#2dd4bf"/><text x="913" y="994" font-size="11.5" fill="#cbd5e1" text-anchor="start">run agents on a cron schedule</text>
+<circle cx="904" cy="1007" r="2" fill="#2dd4bf"/><text x="913" y="1011" font-size="11.5" fill="#cbd5e1" text-anchor="start">or when something happens</text>
+<circle cx="904" cy="1024" r="2" fill="#2dd4bf"/><text x="913" y="1028" font-size="11.5" fill="#cbd5e1" text-anchor="start">retries failed jobs with backoff</text>
+<rect x="1204" y="904" width="328" height="143" rx="12" fill="#111827" stroke="#2dd4bf" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1218" y="918" width="40" height="40" rx="10" fill="#2dd4bf" fill-opacity=".16" stroke="#2dd4bf" stroke-opacity=".5"/><g transform="translate(1226 926) scale(1)" fill="none" stroke="#2dd4bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g>
+<text x="1270" y="937" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">planning tools</text>
+<circle cx="1272" cy="956" r="2" fill="#2dd4bf"/><text x="1281" y="960" font-size="11.5" fill="#cbd5e1" text-anchor="start">workflows: steps with dependencies</text>
+<circle cx="1272" cy="973" r="2" fill="#2dd4bf"/><text x="1281" y="977" font-size="11.5" fill="#cbd5e1" text-anchor="start">blueprints: reusable job templates</text>
+<circle cx="1272" cy="990" r="2" fill="#2dd4bf"/><text x="1281" y="994" font-size="11.5" fill="#cbd5e1" text-anchor="start">goals: add skills while active</text>
+<circle cx="1272" cy="1007" r="2" fill="#2dd4bf"/><text x="1281" y="1011" font-size="11.5" fill="#cbd5e1" text-anchor="start">kanban: boards that assign agents</text>
+<circle cx="1272" cy="1024" r="2" fill="#2dd4bf"/><text x="1281" y="1028" font-size="11.5" fill="#cbd5e1" text-anchor="start">batch: big jobs that can resume</text>
+<rect x="1572" y="904" width="328" height="143" rx="12" fill="#111827" stroke="#2dd4bf" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1586" y="918" width="40" height="40" rx="10" fill="#2dd4bf" fill-opacity=".16" stroke="#2dd4bf" stroke-opacity=".5"/><g transform="translate(1594 926) scale(1)" fill="none" stroke="#2dd4bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 5-10 5L2 7z"/><path d="M2 12l10 5 10-5M2 17l10 5 10-5"/></g>
+<text x="1638" y="937" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">platform/index.ts + a2a/</text>
+<circle cx="1640" cy="956" r="2" fill="#2dd4bf"/><text x="1649" y="960" font-size="11.5" fill="#cbd5e1" text-anchor="start">assembles every part at startup</text>
+<circle cx="1640" cy="973" r="2" fill="#2dd4bf"/><text x="1649" y="977" font-size="11.5" fill="#cbd5e1" text-anchor="start">from workspace/anvio.yaml</text>
+<circle cx="1640" cy="990" r="2" fill="#2dd4bf"/><text x="1649" y="994" font-size="11.5" fill="#cbd5e1" text-anchor="start">lets other agents call Anvio (A2A)</text>
+<circle cx="1640" cy="1007" r="2" fill="#2dd4bf"/><text x="1649" y="1011" font-size="11.5" fill="#cbd5e1" text-anchor="start">lets Anvio call other agents</text>
+<circle cx="1640" cy="1024" r="2" fill="#2dd4bf"/><text x="1649" y="1028" font-size="11.5" fill="#cbd5e1" text-anchor="start">shuts down in a safe order</text>
+<rect x="100" y="1136" width="328" height="160" rx="12" fill="#111827" stroke="#a78bfa" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="114" y="1150" width="40" height="40" rx="10" fill="#a78bfa" fill-opacity=".16" stroke="#a78bfa" stroke-opacity=".5"/><g transform="translate(122 1158) scale(1)" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v3a6 6 0 006 6h3"/></g>
+<text x="166" y="1169" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">runtimes/ — RuntimeFactory</text>
+<circle cx="168" cy="1188" r="2" fill="#a78bfa"/><text x="177" y="1192" font-size="11.5" fill="#cbd5e1" text-anchor="start">chooses who runs the agent</text>
+<circle cx="168" cy="1205" r="2" fill="#a78bfa"/><text x="177" y="1209" font-size="11.5" fill="#cbd5e1" text-anchor="start">local: Anvio&#x27;s own loop</text>
+<circle cx="168" cy="1222" r="2" fill="#a78bfa"/><text x="177" y="1226" font-size="11.5" fill="#cbd5e1" text-anchor="start">Claude Code · Cursor · Codex</text>
+<circle cx="168" cy="1239" r="2" fill="#a78bfa"/><text x="177" y="1243" font-size="11.5" fill="#cbd5e1" text-anchor="start">Antigravity, through their CLIs</text>
+<circle cx="168" cy="1256" r="2" fill="#a78bfa"/><text x="177" y="1260" font-size="11.5" fill="#cbd5e1" text-anchor="start">SSH · Docker · Singularity</text>
+<circle cx="168" cy="1273" r="2" fill="#a78bfa"/><text x="177" y="1277" font-size="11.5" fill="#cbd5e1" text-anchor="start">falls back to the next if one fails</text>
+<rect x="468" y="1136" width="1064" height="160" rx="12" fill="#1e1440" stroke="#a78bfa" stroke-opacity=".75" stroke-width="2.5" filter="url(#glow)"/>
+<rect x="482" y="1150" width="40" height="40" rx="10" fill="#a78bfa" fill-opacity=".16" stroke="#a78bfa" stroke-opacity=".5"/><g transform="translate(490 1158) scale(1)" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3a3 3 0 00-3 3 3 3 0 00-2 5 3 3 0 002 5 3 3 0 006 2V4a3 3 0 00-3-1zM15 3a3 3 0 013 3 3 3 0 012 5 3 3 0 01-2 5 3 3 0 01-6 2"/></g>
+<text x="534" y="1169" font-size="16" fill="#f8fafc" text-anchor="start" font-weight="700">agents/runtime.ts — DefaultAgentRuntime</text>
+<circle cx="536" cy="1188" r="2" fill="#a78bfa"/><text x="545" y="1192" font-size="11.5" fill="#cbd5e1" text-anchor="start">the thinking loop: ask the model, run the tools it picks, show the results, repeat (5 rounds by default)</text>
+<circle cx="536" cy="1205" r="2" fill="#a78bfa"/><text x="545" y="1209" font-size="11.5" fill="#cbd5e1" text-anchor="start">the model is briefed with the persona, the active skills, the soul and what it remembers about you</text>
+<circle cx="536" cy="1222" r="2" fill="#a78bfa"/><text x="545" y="1226" font-size="11.5" fill="#cbd5e1" text-anchor="start">up to 4 tools at once, and long tool output is trimmed so it stays readable</text>
+<circle cx="536" cy="1239" r="2" fill="#a78bfa"/><text x="545" y="1243" font-size="11.5" fill="#cbd5e1" text-anchor="start">when a human must approve, the run is saved, paused, and picked up again after the decision</text>
+<circle cx="536" cy="1256" r="2" fill="#a78bfa"/><text x="545" y="1260" font-size="11.5" fill="#cbd5e1" text-anchor="start">can be stopped at any time, and gives up if the model stays silent for 5 minutes</text>
+<circle cx="536" cy="1273" r="2" fill="#a78bfa"/><text x="545" y="1277" font-size="11.5" fill="#cbd5e1" text-anchor="start">can split big tasks across sub-agents: 4 at a time, nested 3 levels deep</text>
+<rect x="1572" y="1136" width="328" height="160" rx="12" fill="#111827" stroke="#a78bfa" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1586" y="1150" width="40" height="40" rx="10" fill="#a78bfa" fill-opacity=".16" stroke="#a78bfa" stroke-opacity=".5"/><g transform="translate(1594 1158) scale(1)" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></g>
+<text x="1638" y="1169" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">models/ — ModelRouter</text>
+<circle cx="1640" cy="1188" r="2" fill="#a78bfa"/><text x="1649" y="1192" font-size="11.5" fill="#cbd5e1" text-anchor="start">18 AI providers to choose from</text>
+<circle cx="1640" cy="1205" r="2" fill="#a78bfa"/><text x="1649" y="1209" font-size="11.5" fill="#cbd5e1" text-anchor="start">Anthropic · Gemini · OpenAI-compatible</text>
+<circle cx="1640" cy="1222" r="2" fill="#a78bfa"/><text x="1649" y="1226" font-size="11.5" fill="#cbd5e1" text-anchor="start">picks a model by kind of task</text>
+<circle cx="1640" cy="1239" r="2" fill="#a78bfa"/><text x="1649" y="1243" font-size="11.5" fill="#cbd5e1" text-anchor="start">switches provider when one fails</text>
+<circle cx="1640" cy="1256" r="2" fill="#a78bfa"/><text x="1649" y="1260" font-size="11.5" fill="#cbd5e1" text-anchor="start">pauses a failing provider for 30 s</text>
+<circle cx="1640" cy="1273" r="2" fill="#a78bfa"/><text x="1649" y="1277" font-size="11.5" fill="#cbd5e1" text-anchor="start">stays within a spending budget</text>
+<rect x="100" y="1385" width="328" height="143" rx="12" fill="#111827" stroke="#fb923c" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="114" y="1399" width="40" height="40" rx="10" fill="#fb923c" fill-opacity=".16" stroke="#fb923c" stroke-opacity=".5"/><g transform="translate(122 1407) scale(1)" fill="none" stroke="#fb923c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></g>
+<text x="166" y="1418" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">tool-policy-port.ts</text>
+<circle cx="168" cy="1437" r="2" fill="#fb923c"/><text x="177" y="1441" font-size="11.5" fill="#cbd5e1" text-anchor="start">first check: is this agent</text>
+<circle cx="168" cy="1454" r="2" fill="#fb923c"/><text x="177" y="1458" font-size="11.5" fill="#cbd5e1" text-anchor="start">allowed to use this tool?</text>
+<circle cx="168" cy="1471" r="2" fill="#fb923c"/><text x="177" y="1475" font-size="11.5" fill="#cbd5e1" text-anchor="start">one rule for every kind of tool</text>
+<circle cx="168" cy="1488" r="2" fill="#fb923c"/><text x="177" y="1492" font-size="11.5" fill="#cbd5e1" text-anchor="start">a &quot;no&quot; is explained to the model</text>
+<circle cx="168" cy="1505" r="2" fill="#fb923c"/><text x="177" y="1509" font-size="11.5" fill="#cbd5e1" text-anchor="start">reply tools are always allowed</text>
+<rect x="468" y="1385" width="328" height="143" rx="12" fill="#111827" stroke="#fb923c" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="482" y="1399" width="40" height="40" rx="10" fill="#fb923c" fill-opacity=".16" stroke="#fb923c" stroke-opacity=".5"/><g transform="translate(490 1407) scale(1)" fill="none" stroke="#fb923c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 01-12 0zM12 17v5"/></g>
+<text x="534" y="1418" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">integrations/ — McpToolPort</text>
+<circle cx="536" cy="1437" r="2" fill="#fb923c"/><text x="545" y="1441" font-size="11.5" fill="#cbd5e1" text-anchor="start">connects outside MCP servers</text>
+<circle cx="536" cy="1454" r="2" fill="#fb923c"/><text x="545" y="1458" font-size="11.5" fill="#cbd5e1" text-anchor="start">local programs or remote URLs</text>
+<circle cx="536" cy="1471" r="2" fill="#fb923c"/><text x="545" y="1475" font-size="11.5" fill="#cbd5e1" text-anchor="start">a human approves the first use</text>
+<circle cx="536" cy="1488" r="2" fill="#fb923c"/><text x="545" y="1492" font-size="11.5" fill="#cbd5e1" text-anchor="start">listed in mcp/servers.yaml</text>
+<circle cx="536" cy="1505" r="2" fill="#fb923c"/><text x="545" y="1509" font-size="11.5" fill="#cbd5e1" text-anchor="start">agents can add servers live</text>
+<rect x="836" y="1385" width="328" height="143" rx="12" fill="#111827" stroke="#fb923c" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="850" y="1399" width="40" height="40" rx="10" fill="#fb923c" fill-opacity=".16" stroke="#fb923c" stroke-opacity=".5"/><g transform="translate(858 1407) scale(1)" fill="none" stroke="#fb923c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h5l6 8h5M4 20h5l6-8"/><path d="M17 9l3 3-3 3"/></g>
+<text x="902" y="1418" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">harness/runtime-tool-port.ts</text>
+<circle cx="904" cy="1437" r="2" fill="#fb923c"/><text x="913" y="1441" font-size="11.5" fill="#cbd5e1" text-anchor="start">sorts the calls</text>
+<circle cx="904" cy="1454" r="2" fill="#fb923c"/><text x="913" y="1458" font-size="11.5" fill="#cbd5e1" text-anchor="start">chat tools go to the gatekeeper</text>
+<circle cx="904" cy="1471" r="2" fill="#fb923c"/><text x="913" y="1475" font-size="11.5" fill="#cbd5e1" text-anchor="start">everything else goes on</text>
+<circle cx="904" cy="1488" r="2" fill="#fb923c"/><text x="913" y="1492" font-size="11.5" fill="#cbd5e1" text-anchor="start">to the built-in tools</text>
+<rect x="1204" y="1385" width="328" height="143" rx="12" fill="#111827" stroke="#fb923c" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1218" y="1399" width="40" height="40" rx="10" fill="#fb923c" fill-opacity=".16" stroke="#fb923c" stroke-opacity=".5"/><g transform="translate(1226 1407) scale(1)" fill="none" stroke="#fb923c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 005 5L13 18l-3 3-4-4 3-3 6.7-6.7a4 4 0 010-1z"/></g>
+<text x="1270" y="1418" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">tools/ — ToolGateway</text>
+<circle cx="1272" cy="1437" r="2" fill="#fb923c"/><text x="1281" y="1441" font-size="11.5" fill="#cbd5e1" text-anchor="start">about 75 built-in tools</text>
+<circle cx="1272" cy="1454" r="2" fill="#fb923c"/><text x="1281" y="1458" font-size="11.5" fill="#cbd5e1" text-anchor="start">files · web · browser · media · memory</text>
+<circle cx="1272" cy="1471" r="2" fill="#fb923c"/><text x="1281" y="1475" font-size="11.5" fill="#cbd5e1" text-anchor="start">each one switched on or off in YAML</text>
+<circle cx="1272" cy="1488" r="2" fill="#fb923c"/><text x="1281" y="1492" font-size="11.5" fill="#cbd5e1" text-anchor="start">blocks calls into private networks</text>
+<circle cx="1272" cy="1505" r="2" fill="#fb923c"/><text x="1281" y="1509" font-size="11.5" fill="#cbd5e1" text-anchor="start">can run on a remote machine</text>
+<rect x="1572" y="1385" width="328" height="143" rx="12" fill="#111827" stroke="#fb923c" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1586" y="1399" width="40" height="40" rx="10" fill="#fb923c" fill-opacity=".16" stroke="#fb923c" stroke-opacity=".5"/><g transform="translate(1594 1407) scale(1)" fill="none" stroke="#fb923c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 8M22 21c0-3-1.5-5-4-5.7"/></g>
+<text x="1638" y="1418" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">delegation + execution/</text>
+<circle cx="1640" cy="1437" r="2" fill="#fb923c"/><text x="1649" y="1441" font-size="11.5" fill="#cbd5e1" text-anchor="start">ask another agent for help</text>
+<circle cx="1640" cy="1454" r="2" fill="#fb923c"/><text x="1649" y="1458" font-size="11.5" fill="#cbd5e1" text-anchor="start">or several agents at once</text>
+<circle cx="1640" cy="1471" r="2" fill="#fb923c"/><text x="1649" y="1475" font-size="11.5" fill="#cbd5e1" text-anchor="start">talk to agents outside Anvio</text>
+<circle cx="1640" cy="1488" r="2" fill="#fb923c"/><text x="1649" y="1492" font-size="11.5" fill="#cbd5e1" text-anchor="start">run code: shell, Python, Node, Go</text>
+<circle cx="1640" cy="1505" r="2" fill="#fb923c"/><text x="1649" y="1509" font-size="11.5" fill="#cbd5e1" text-anchor="start">in a sandbox · all off by default</text>
+<rect x="100" y="1617" width="328" height="143" rx="12" fill="#111827" stroke="#facc15" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="114" y="1631" width="40" height="40" rx="10" fill="#facc15" fill-opacity=".16" stroke="#facc15" stroke-opacity=".5"/><g transform="translate(122 1639) scale(1)" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></g>
+<text x="166" y="1650" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">personas/ + souls/</text>
+<circle cx="168" cy="1669" r="2" fill="#facc15"/><text x="177" y="1673" font-size="11.5" fill="#cbd5e1" text-anchor="start">persona: how the agent talks</text>
+<circle cx="168" cy="1686" r="2" fill="#facc15"/><text x="177" y="1690" font-size="11.5" fill="#cbd5e1" text-anchor="start">(this becomes its system prompt)</text>
+<circle cx="168" cy="1703" r="2" fill="#facc15"/><text x="177" y="1707" font-size="11.5" fill="#cbd5e1" text-anchor="start">soul: who it is over time</text>
+<circle cx="168" cy="1720" r="2" fill="#facc15"/><text x="177" y="1724" font-size="11.5" fill="#cbd5e1" text-anchor="start">its manager, channels, approvers</text>
+<circle cx="168" cy="1737" r="2" fill="#facc15"/><text x="177" y="1741" font-size="11.5" fill="#cbd5e1" text-anchor="start">and whether it may change itself</text>
+<rect x="468" y="1617" width="328" height="143" rx="12" fill="#111827" stroke="#facc15" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="482" y="1631" width="40" height="40" rx="10" fill="#facc15" fill-opacity=".16" stroke="#facc15" stroke-opacity=".5"/><g transform="translate(490 1639) scale(1)" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/></g>
+<text x="534" y="1650" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">skills/</text>
+<circle cx="536" cy="1669" r="2" fill="#facc15"/><text x="545" y="1673" font-size="11.5" fill="#cbd5e1" text-anchor="start">know-how in Markdown or YAML</text>
+<circle cx="536" cy="1686" r="2" fill="#facc15"/><text x="545" y="1690" font-size="11.5" fill="#cbd5e1" text-anchor="start">switches on when a message matches</text>
+<circle cx="536" cy="1703" r="2" fill="#facc15"/><text x="545" y="1707" font-size="11.5" fill="#cbd5e1" text-anchor="start">steps with conditions</text>
+<circle cx="536" cy="1720" r="2" fill="#facc15"/><text x="545" y="1724" font-size="11.5" fill="#cbd5e1" text-anchor="start">install from a folder, git or catalog</text>
+<circle cx="536" cy="1737" r="2" fill="#facc15"/><text x="545" y="1741" font-size="11.5" fill="#cbd5e1" text-anchor="start">test skills before using them</text>
+<rect x="836" y="1617" width="328" height="143" rx="12" fill="#111827" stroke="#facc15" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="850" y="1631" width="40" height="40" rx="10" fill="#facc15" fill-opacity=".16" stroke="#facc15" stroke-opacity=".5"/><g transform="translate(858 1639) scale(1)" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></g>
+<text x="902" y="1650" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">memory/</text>
+<circle cx="904" cy="1669" r="2" fill="#facc15"/><text x="913" y="1673" font-size="11.5" fill="#cbd5e1" text-anchor="start">remembers conversations and facts</text>
+<circle cx="904" cy="1686" r="2" fill="#facc15"/><text x="913" y="1690" font-size="11.5" fill="#cbd5e1" text-anchor="start">plain files by default</text>
+<circle cx="904" cy="1703" r="2" fill="#facc15"/><text x="913" y="1707" font-size="11.5" fill="#cbd5e1" text-anchor="start">SQLite for fast search</text>
+<circle cx="904" cy="1720" r="2" fill="#facc15"/><text x="913" y="1724" font-size="11.5" fill="#cbd5e1" text-anchor="start">Honcho for a model of each user</text>
+<circle cx="904" cy="1737" r="2" fill="#facc15"/><text x="913" y="1741" font-size="11.5" fill="#cbd5e1" text-anchor="start">gbrain for timelines of events</text>
+<rect x="1204" y="1617" width="328" height="143" rx="12" fill="#111827" stroke="#facc15" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1218" y="1631" width="40" height="40" rx="10" fill="#facc15" fill-opacity=".16" stroke="#facc15" stroke-opacity=".5"/><g transform="translate(1226 1639) scale(1)" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l3.5 3.5M15.5 15.5L19 19M5 19l3.5-3.5M15.5 8.5L19 5"/></g>
+<text x="1270" y="1650" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">learning/</text>
+<circle cx="1272" cy="1669" r="2" fill="#facc15"/><text x="1281" y="1673" font-size="11.5" fill="#cbd5e1" text-anchor="start">runs after every reply</text>
+<circle cx="1272" cy="1686" r="2" fill="#facc15"/><text x="1281" y="1690" font-size="11.5" fill="#cbd5e1" text-anchor="start">saves new facts about you</text>
+<circle cx="1272" cy="1703" r="2" fill="#facc15"/><text x="1281" y="1707" font-size="11.5" fill="#cbd5e1" text-anchor="start">writes a short session summary</text>
+<circle cx="1272" cy="1720" r="2" fill="#facc15"/><text x="1281" y="1724" font-size="11.5" fill="#cbd5e1" text-anchor="start">can draft a new skill from a chat</text>
+<circle cx="1272" cy="1737" r="2" fill="#facc15"/><text x="1281" y="1741" font-size="11.5" fill="#cbd5e1" text-anchor="start">you keep it (/promote) or drop it</text>
+<rect x="1572" y="1617" width="328" height="143" rx="12" fill="#111827" stroke="#facc15" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1586" y="1631" width="40" height="40" rx="10" fill="#facc15" fill-opacity=".16" stroke="#facc15" stroke-opacity=".5"/><g transform="translate(1594 1639) scale(1)" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h7a3 3 0 013 3v14a2 2 0 00-2-2H2zM22 4h-7a3 3 0 00-3 3v14a2 2 0 012-2h8z"/></g>
+<text x="1638" y="1650" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">knowledge/</text>
+<circle cx="1640" cy="1669" r="2" fill="#facc15"/><text x="1649" y="1673" font-size="11.5" fill="#cbd5e1" text-anchor="start">your own reference library</text>
+<circle cx="1640" cy="1686" r="2" fill="#facc15"/><text x="1649" y="1690" font-size="11.5" fill="#cbd5e1" text-anchor="start">drop raw files in, get a wiki out</text>
+<circle cx="1640" cy="1703" r="2" fill="#facc15"/><text x="1649" y="1707" font-size="11.5" fill="#cbd5e1" text-anchor="start">one folder per topic</text>
+<circle cx="1640" cy="1720" r="2" fill="#facc15"/><text x="1649" y="1724" font-size="11.5" fill="#cbd5e1" text-anchor="start">an index lists every library</text>
+<circle cx="1640" cy="1737" r="2" fill="#facc15"/><text x="1649" y="1741" font-size="11.5" fill="#cbd5e1" text-anchor="start">use it from chat or the CLI</text>
+<rect x="100" y="1849" width="328" height="126" rx="12" fill="#111827" stroke="#4ade80" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="114" y="1863" width="40" height="40" rx="10" fill="#4ade80" fill-opacity=".16" stroke="#4ade80" stroke-opacity=".5"/><g transform="translate(122 1871) scale(1)" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></g>
+<text x="166" y="1882" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">workspace/ + storage/</text>
+<circle cx="168" cy="1901" r="2" fill="#4ade80"/><text x="177" y="1905" font-size="11.5" fill="#cbd5e1" text-anchor="start">sessions as JSON files (Level 1)</text>
+<circle cx="168" cy="1918" r="2" fill="#4ade80"/><text x="177" y="1922" font-size="11.5" fill="#cbd5e1" text-anchor="start">or one SQLite file (Level 2)</text>
+<circle cx="168" cy="1935" r="2" fill="#4ade80"/><text x="177" y="1939" font-size="11.5" fill="#cbd5e1" text-anchor="start">safe writes · deleted items go to trash</text>
+<circle cx="168" cy="1952" r="2" fill="#4ade80"/><text x="177" y="1956" font-size="11.5" fill="#cbd5e1" text-anchor="start">optional git worktree per session</text>
+<rect x="468" y="1849" width="328" height="126" rx="12" fill="#111827" stroke="#4ade80" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="482" y="1863" width="40" height="40" rx="10" fill="#4ade80" fill-opacity=".16" stroke="#4ade80" stroke-opacity=".5"/><g transform="translate(490 1871) scale(1)" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="5"/><path d="M11.5 11.5L21 2M17 6l3 3"/></g>
+<text x="534" y="1882" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">credentials/ + connections</text>
+<circle cx="536" cy="1901" r="2" fill="#4ade80"/><text x="545" y="1905" font-size="11.5" fill="#cbd5e1" text-anchor="start">secrets are encrypted (AES-256-GCM)</text>
+<circle cx="536" cy="1918" r="2" fill="#4ade80"/><text x="545" y="1922" font-size="11.5" fill="#cbd5e1" text-anchor="start">several keys per provider, rotated</text>
+<circle cx="536" cy="1935" r="2" fill="#4ade80"/><text x="545" y="1939" font-size="11.5" fill="#cbd5e1" text-anchor="start">logins for Claude Code and friends</text>
+<circle cx="536" cy="1952" r="2" fill="#4ade80"/><text x="545" y="1956" font-size="11.5" fill="#cbd5e1" text-anchor="start">are kept apart from API keys</text>
+<rect x="836" y="1849" width="328" height="126" rx="12" fill="#111827" stroke="#4ade80" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="850" y="1863" width="40" height="40" rx="10" fill="#4ade80" fill-opacity=".16" stroke="#4ade80" stroke-opacity=".5"/><g transform="translate(858 1871) scale(1)" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></g>
+<text x="902" y="1882" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">audit trail</text>
+<circle cx="904" cy="1901" r="2" fill="#4ade80"/><text x="913" y="1905" font-size="11.5" fill="#cbd5e1" text-anchor="start">every code run is logged</text>
+<circle cx="904" cy="1918" r="2" fill="#4ade80"/><text x="913" y="1922" font-size="11.5" fill="#cbd5e1" text-anchor="start">token use per run</text>
+<circle cx="904" cy="1935" r="2" fill="#4ade80"/><text x="913" y="1939" font-size="11.5" fill="#cbd5e1" text-anchor="start">every edit made with a /command</text>
+<circle cx="904" cy="1952" r="2" fill="#4ade80"/><text x="913" y="1956" font-size="11.5" fill="#cbd5e1" text-anchor="start">files are only ever appended to</text>
+<rect x="1204" y="1849" width="328" height="126" rx="12" fill="#111827" stroke="#4ade80" stroke-opacity=".75" stroke-width="1.5" filter="url(#glow)"/>
+<rect x="1218" y="1863" width="40" height="40" rx="10" fill="#4ade80" fill-opacity=".16" stroke="#4ade80" stroke-opacity=".5"/><g transform="translate(1226 1871) scale(1)" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></g>
+<text x="1270" y="1882" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">observability/</text>
+<circle cx="1272" cy="1901" r="2" fill="#4ade80"/><text x="1281" y="1905" font-size="11.5" fill="#cbd5e1" text-anchor="start">traces of each run (OpenTelemetry)</text>
+<circle cx="1272" cy="1918" r="2" fill="#4ade80"/><text x="1281" y="1922" font-size="11.5" fill="#cbd5e1" text-anchor="start">metrics at /api/metrics (Prometheus)</text>
+<circle cx="1272" cy="1935" r="2" fill="#4ade80"/><text x="1281" y="1939" font-size="11.5" fill="#cbd5e1" text-anchor="start">logs tagged with a run id</text>
+<circle cx="1272" cy="1952" r="2" fill="#4ade80"/><text x="1281" y="1956" font-size="11.5" fill="#cbd5e1" text-anchor="start">sending them out is opt-in</text>
+<rect x="1572" y="1849" width="328" height="126" rx="12" fill="#111827" stroke="#4ade80" stroke-opacity=".75" stroke-width="1.5" stroke-dasharray="7 5" filter="url(#glow)"/>
+<rect x="1586" y="1863" width="40" height="40" rx="10" fill="#4ade80" fill-opacity=".16" stroke="#4ade80" stroke-opacity=".5"/><g transform="translate(1594 1871) scale(1)" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12M6 22h12M7 2c0 6 10 6 10 10S7 16 7 22M17 2c0 6-10 6-10 10s10 4 10 10"/></g>
+<text x="1638" y="1882" font-size="14" fill="#f8fafc" text-anchor="start" font-weight="700">Level 3+ (partial)</text>
+<circle cx="1640" cy="1901" r="2" fill="#4ade80"/><text x="1649" y="1905" font-size="11.5" fill="#cbd5e1" text-anchor="start">PostgreSQL: schema only, not wired yet</text>
+<circle cx="1640" cy="1918" r="2" fill="#4ade80"/><text x="1649" y="1922" font-size="11.5" fill="#cbd5e1" text-anchor="start">Redis and Qdrant: placeholders</text>
+<circle cx="1640" cy="1935" r="2" fill="#4ade80"/><text x="1649" y="1939" font-size="11.5" fill="#cbd5e1" text-anchor="start">NATS event bus: works today</text>
+<circle cx="1640" cy="1952" r="2" fill="#4ade80"/><text x="1649" y="1956" font-size="11.5" fill="#cbd5e1" text-anchor="start">login with JWT: optional, off by default</text>
+<rect x="100" y="2064" width="1800" height="92" rx="12" fill="#111827" stroke="#fbbf24" stroke-opacity=".75" stroke-width="2.5" filter="url(#glow)"/>
+<rect x="114" y="2078" width="40" height="40" rx="10" fill="#fbbf24" fill-opacity=".16" stroke="#fbbf24" stroke-opacity=".5"/><g transform="translate(122 2086) scale(1)" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v11h14V10M10 21v-6h4v6"/></g>
+<text x="166" y="2097" font-size="16" fill="#f8fafc" text-anchor="start" font-weight="700">workspace/ — everything lives here ($ANVIO_WORKSPACE)</text>
+<circle cx="168" cy="2116" r="2" fill="#fbbf24"/><text x="177" y="2120" font-size="11.5" fill="#cbd5e1" text-anchor="start">you write: anvio.yaml · agents/*.md · personas/*.md · souls/&lt;name&gt;/SOUL.md · skills/ · providers/routing.yaml · mcp/servers.yaml · tools/gateway.yaml · hooks/ · harness/</text>
+<circle cx="168" cy="2133" r="2" fill="#fbbf24"/><text x="177" y="2137" font-size="11.5" fill="#cbd5e1" text-anchor="start">Anvio writes: sessions/ · state.db · memory/ · knowledge/ · inbox/ · artifacts/ · worktrees/ · goals/ · kanban/ · batch/ · automations/ · credentials/ · connections/ · audit/</text>
+<circle cx="74.0" cy="182" r="20" fill="#fbbf24"/><text x="74.0" y="189" font-size="20" fill="#0b1220" text-anchor="middle" font-weight="700">1</text>
+<text x="104.0" y="178" font-size="15" fill="#f8fafc" text-anchor="start" font-weight="700">A message arrives</text><text x="104.0" y="198" font-size="11.5" fill="#94a3b8" text-anchor="start">from a chat app, the web or the CLI</text>
+<path d="M349.6666666666667 182 l10 0" stroke="#fbbf24" stroke-width="2" marker-end="url(#orange)"/>
+<circle cx="396.6666666666667" cy="182" r="20" fill="#fbbf24"/><text x="396.6666666666667" y="189" font-size="20" fill="#0b1220" text-anchor="middle" font-weight="700">2</text>
+<text x="426.6666666666667" y="178" font-size="15" fill="#f8fafc" text-anchor="start" font-weight="700">The gatekeeper checks</text><text x="426.6666666666667" y="198" font-size="11.5" fill="#94a3b8" text-anchor="start">who sent it and whether to answer</text>
+<path d="M672.3333333333334 182 l10 0" stroke="#fbbf24" stroke-width="2" marker-end="url(#orange)"/>
+<circle cx="719.3333333333334" cy="182" r="20" fill="#fbbf24"/><text x="719.3333333333334" y="189" font-size="20" fill="#0b1220" text-anchor="middle" font-weight="700">3</text>
+<text x="749.3333333333334" y="178" font-size="15" fill="#f8fafc" text-anchor="start" font-weight="700">It joins the queue</text><text x="749.3333333333334" y="198" font-size="11.5" fill="#94a3b8" text-anchor="start">one job per chat, many chats in parallel</text>
+<path d="M995.0 182 l10 0" stroke="#fbbf24" stroke-width="2" marker-end="url(#orange)"/>
+<circle cx="1042.0" cy="182" r="20" fill="#fbbf24"/><text x="1042.0" y="189" font-size="20" fill="#0b1220" text-anchor="middle" font-weight="700">4</text>
+<text x="1072.0" y="178" font-size="15" fill="#f8fafc" text-anchor="start" font-weight="700">The agent thinks</text><text x="1072.0" y="198" font-size="11.5" fill="#94a3b8" text-anchor="start">persona, skills and memory brief the model</text>
+<path d="M1317.6666666666667 182 l10 0" stroke="#fbbf24" stroke-width="2" marker-end="url(#orange)"/>
+<circle cx="1364.6666666666667" cy="182" r="20" fill="#fbbf24"/><text x="1364.6666666666667" y="189" font-size="20" fill="#0b1220" text-anchor="middle" font-weight="700">5</text>
+<text x="1394.6666666666667" y="178" font-size="15" fill="#f8fafc" text-anchor="start" font-weight="700">Tools do the work</text><text x="1394.6666666666667" y="198" font-size="11.5" fill="#94a3b8" text-anchor="start">risky ones wait for a human to approve</text>
+<path d="M1640.3333333333335 182 l10 0" stroke="#fbbf24" stroke-width="2" marker-end="url(#orange)"/>
+<circle cx="1687.3333333333335" cy="182" r="20" fill="#fbbf24"/><text x="1687.3333333333335" y="189" font-size="20" fill="#0b1220" text-anchor="middle" font-weight="700">6</text>
+<text x="1717.3333333333335" y="178" font-size="15" fill="#f8fafc" text-anchor="start" font-weight="700">The reply goes back</text><text x="1717.3333333333335" y="198" font-size="11.5" fill="#94a3b8" text-anchor="start">and Anvio learns from the conversation</text>
+<rect x="1710.8328000000001" y="251" width="189.16719999999998" height="24" rx="12" fill="#0b1220" stroke="#38bdf8" stroke-opacity=".5"/><g transform="translate(1718.8328000000001 255) scale(0.67)" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18"/></g><text x="1740.8328000000001" y="268" font-size="10" fill="#38bdf8" font-weight="700" opacity=".7">01</text><text x="1888" y="268" font-size="13" fill="#f1f5f9" text-anchor="end" font-weight="700">Who talks to Anvio</text>
+<rect x="1735.98" y="432" width="164.02" height="24" rx="12" fill="#0b1220" stroke="#94a3b8" stroke-opacity=".5"/><g transform="translate(1743.98 436) scale(0.67)" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></g><text x="1765.98" y="449" font-size="10" fill="#94a3b8" font-weight="700" opacity=".7">02</text><text x="1888" y="449" font-size="13" fill="#f1f5f9" text-anchor="end" font-weight="700">Ways in — apps/</text>
+<rect x="1385.7728" y="647" width="314.22720000000004" height="24" rx="12" fill="#0b1220" stroke="#f472b6" stroke-opacity=".5"/><g transform="translate(1393.7728 651) scale(0.67)" fill="none" stroke="#f472b6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5.5-3.5 9.5-8 11-4.5-1.5-8-5.5-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g><text x="1415.7728" y="664" font-size="10" fill="#f472b6" font-weight="700" opacity=".7">03</text><text x="1688" y="664" font-size="13" fill="#f1f5f9" text-anchor="end" font-weight="700">The gatekeeper — channels + harness</text>
+<rect x="1658.916" y="879" width="241.084" height="24" rx="12" fill="#0b1220" stroke="#2dd4bf" stroke-opacity=".5"/><g transform="translate(1666.916 883) scale(0.67)" fill="none" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></g><text x="1688.916" y="896" font-size="10" fill="#2dd4bf" font-weight="700" opacity=".7">04</text><text x="1888" y="896" font-size="13" fill="#f1f5f9" text-anchor="end" font-weight="700">The dispatcher — platform</text>
+<rect x="1662.8368" y="1111" width="237.16320000000002" height="24" rx="12" fill="#0b1220" stroke="#a78bfa" stroke-opacity=".5"/><g transform="translate(1670.8368 1115) scale(0.67)" fill="none" stroke="#a78bfa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3a3 3 0 00-3 3 3 3 0 00-2 5 3 3 0 002 5 3 3 0 006 2V4a3 3 0 00-3-1zM15 3a3 3 0 013 3 3 3 0 012 5 3 3 0 01-2 5 3 3 0 01-6 2"/></g><text x="1692.8368" y="1128" font-size="10" fill="#a78bfa" font-weight="700" opacity=".7">05</text><text x="1888" y="1128" font-size="13" fill="#f1f5f9" text-anchor="end" font-weight="700">The brain — agent runtime</text>
+<rect x="1493.7015999999999" y="1360" width="406.2984" height="24" rx="12" fill="#0b1220" stroke="#fb923c" stroke-opacity=".5"/><g transform="translate(1501.7015999999999 1364) scale(0.67)" fill="none" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 005 5L13 18l-3 3-4-4 3-3 6.7-6.7a4 4 0 010-1z"/></g><text x="1523.7015999999999" y="1377" font-size="10" fill="#fb923c" font-weight="700" opacity=".7">06</text><text x="1888" y="1377" font-size="13" fill="#f1f5f9" text-anchor="end" font-weight="700">The hands — tool plane (local loop and Claude Code)</text>
+<rect x="1635.932" y="1592" width="264.068" height="24" rx="12" fill="#0b1220" stroke="#facc15" stroke-opacity=".5"/><g transform="translate(1643.932 1596) scale(0.67)" fill="none" stroke="#facc15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></g><text x="1665.932" y="1609" font-size="10" fill="#facc15" font-weight="700" opacity=".7">07</text><text x="1888" y="1609" font-size="13" fill="#f1f5f9" text-anchor="end" font-weight="700">Identity, memory and learning</text>
+<rect x="1678.1144" y="1824" width="221.88559999999998" height="24" rx="12" fill="#0b1220" stroke="#4ade80" stroke-opacity=".5"/><g transform="translate(1686.1144 1828) scale(0.67)" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></g><text x="1708.1144" y="1841" font-size="10" fill="#4ade80" font-weight="700" opacity=".7">08</text><text x="1888" y="1841" font-size="13" fill="#f1f5f9" text-anchor="end" font-weight="700">Where things are saved</text>
+<rect x="1689.6064" y="2039" width="210.39360000000002" height="24" rx="12" fill="#0b1220" stroke="#fbbf24" stroke-opacity=".5"/><g transform="translate(1697.6064 2043) scale(0.67)" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v11h14V10M10 21v-6h4v6"/></g><text x="1719.6064" y="2056" font-size="10" fill="#fbbf24" font-weight="700" opacity=".7">09</text><text x="1888" y="2056" font-size="13" fill="#f1f5f9" text-anchor="end" font-weight="700">The workspace folder</text>
+<rect x="265.0" y="396" width="74.9" height="20" rx="10.0" fill="#0b1220" stroke="#60a5fa" stroke-opacity=".6"/><text x="274.0" y="410" font-size="12" fill="#93c5fd" text-anchor="start" font-weight="700">commands</text>
+<rect x="633.0" y="396" width="53.9" height="20" rx="10.0" fill="#0b1220" stroke="#60a5fa" stroke-opacity=".6"/><text x="642.0" y="410" font-size="12" fill="#93c5fd" text-anchor="start" font-weight="700">HTTP</text>
+<circle cx="1000" cy="405" r="12" fill="#fbbf24" stroke="#0b1220" stroke-width="3"/><text x="1000" y="410" font-size="14" fill="#0b1220" text-anchor="middle" font-weight="700">1</text>
+<rect x="1011.0" y="396" width="160.0" height="20" rx="10.0" fill="#0b1220" stroke="#60a5fa" stroke-opacity=".6"/><text x="1020" y="410" font-size="12" fill="#93c5fd" text-anchor="start" font-weight="700">messages · button taps</text>
+<rect x="1291.0" y="396" width="103.0" height="20" rx="10.0" fill="#0b1220" stroke="#4ade80" stroke-opacity=".6"/><text x="1300" y="410" font-size="12" fill="#86efac" text-anchor="start" font-weight="700">replies · edits</text>
+<rect x="1568.9" y="395" width="82.1" height="20" rx="10.0" fill="#0b1220" stroke="#60a5fa" stroke-opacity=".6"/><text x="1610" y="409" font-size="12" fill="#93c5fd" text-anchor="middle" font-weight="700">A2A tasks</text>
+<rect x="569.7" y="610" width="124.6" height="20" rx="10.0" fill="#0b1220" stroke="#60a5fa" stroke-opacity=".6"/><text x="632" y="624" font-size="12" fill="#93c5fd" text-anchor="middle" font-weight="700">inbound messages</text>
+<circle cx="1499.784" cy="619" r="12" fill="#fbbf24" stroke="#0b1220" stroke-width="3"/><text x="1499.784" y="624" font-size="14" fill="#0b1220" text-anchor="middle" font-weight="700">6</text>
+<rect x="1510.8" y="610" width="138.4" height="20" rx="10.0" fill="#0b1220" stroke="#4ade80" stroke-opacity=".6"/><text x="1580" y="624" font-size="12" fill="#86efac" text-anchor="middle" font-weight="700">reply · edit · status</text>
+<circle cx="448.0" cy="713.5" r="12" fill="#fbbf24" stroke="#0b1220" stroke-width="3"/><text x="448.0" y="718.5" font-size="14" fill="#0b1220" text-anchor="middle" font-weight="700">2</text>
+<text x="448.0" y="736.5" font-size="10" fill="#93c5fd" text-anchor="middle" font-weight="700">gate</text>
+<text x="816.0" y="736.5" font-size="10" fill="#c4b5fd" text-anchor="middle" font-weight="700">policy</text>
+<text x="1184.0" y="736.5" font-size="10" fill="#c4b5fd" text-anchor="middle" font-weight="700">who</text>
+<text x="1552.0" y="736.5" font-size="10" fill="#c4b5fd" text-anchor="middle" font-weight="700">ask</text>
+<rect x="265.0" y="843" width="117.3" height="20" rx="10.0" fill="#0b1220" stroke="#4ade80" stroke-opacity=".6"/><text x="274.0" y="857" font-size="12" fill="#86efac" text-anchor="start" font-weight="700">chunks · notices</text>
+<circle cx="461.1424" cy="852" r="12" fill="#fbbf24" stroke="#0b1220" stroke-width="3"/><text x="461.1424" y="857" font-size="14" fill="#0b1220" text-anchor="middle" font-weight="700">3</text>
+<rect x="472.1" y="843" width="106.9" height="20" rx="10.0" fill="#0b1220" stroke="#60a5fa" stroke-opacity=".6"/><text x="570" y="857" font-size="12" fill="#93c5fd" text-anchor="end" font-weight="700">run requested</text>
+<rect x="903.2" y="842" width="273.6" height="20" rx="10.0" fill="#0b1220" stroke="#a78bfa" stroke-opacity=".6"/><text x="1040" y="856" font-size="12" fill="#c4b5fd" text-anchor="middle" font-weight="700">approved or rejected — the run continues</text>
+<text x="448.0" y="968.5" font-size="10" fill="#93c5fd" text-anchor="middle" font-weight="700">run</text>
+<text x="816.0" y="968.5" font-size="10" fill="#c4b5fd" text-anchor="middle" font-weight="700">events</text>
+<rect x="191.0" y="1063" width="74.9" height="20" rx="10.0" fill="#0b1220" stroke="#60a5fa" stroke-opacity=".6"/><text x="200" y="1077" font-size="12" fill="#93c5fd" text-anchor="start" font-weight="700">stream()</text>
+<rect x="518.8" y="1079" width="362.4" height="20" rx="10.0" fill="#0b1220" stroke="#a78bfa" stroke-opacity=".6"/><text x="700" y="1093" font-size="12" fill="#c4b5fd" text-anchor="middle" font-weight="700">scheduled jobs, workflows and A2A tasks start runs too</text>
+<g transform="translate(60 859.5) rotate(-90)"><text x="0" y="0" font-size="12" fill="#93c5fd" text-anchor="middle" font-weight="700">anvio chat · run — straight to the brain, no queue</text></g>
+<text x="448.0" y="1209.0" font-size="10" fill="#93c5fd" text-anchor="middle" font-weight="700">local</text>
+<circle cx="1552.0" cy="1170.0" r="12" fill="#fbbf24" stroke="#0b1220" stroke-width="3"/><text x="1552.0" y="1175.0" font-size="14" fill="#0b1220" text-anchor="middle" font-weight="700">4</text>
+<text x="1552.0" y="1193.0" font-size="10" fill="#c4b5fd" text-anchor="middle" font-weight="700">ask</text>
+<text x="1552.0" y="1229.0" font-size="10" fill="#fdba74" text-anchor="middle" font-weight="700">usage</text>
+<rect x="491.2" y="1555" width="257.6" height="20" rx="10.0" fill="#0b1220" stroke="#a78bfa" stroke-opacity=".6"/><text x="620" y="1569" font-size="12" fill="#c4b5fd" text-anchor="middle" font-weight="700">who am I, what do I know, what can I do</text>
+<circle cx="371.6704" cy="1341" r="12" fill="#fbbf24" stroke="#0b1220" stroke-width="3"/><text x="371.6704" y="1346" font-size="14" fill="#0b1220" text-anchor="middle" font-weight="700">5</text>
+<rect x="382.7" y="1332" width="74.7" height="20" rx="10.0" fill="#0b1220" stroke="#a78bfa" stroke-opacity=".6"/><text x="420" y="1346" font-size="12" fill="#c4b5fd" text-anchor="middle" font-weight="700">tool calls</text>
+<rect x="1211.8" y="1323" width="156.4" height="20" rx="10.0" fill="#0b1220" stroke="#a78bfa" stroke-opacity=".6"/><text x="1290" y="1337" font-size="12" fill="#c4b5fd" text-anchor="middle" font-weight="700">anvio_channel__* calls</text>
+<rect x="1369.0" y="1556" width="92.6" height="20" rx="10.0" fill="#0b1220" stroke="#fb923c" stroke-opacity=".6"/><text x="1378.0" y="1570" font-size="12" fill="#fdba74" text-anchor="start" font-weight="700">what worked</text>
+<text x="1184.0" y="1681.5" font-size="10" fill="#bef264" text-anchor="middle" font-weight="700">facts</text>
+<rect x="672.7" y="1787" width="294.7" height="20" rx="10.0" fill="#0b1220" stroke="#a3e635" stroke-opacity=".6"/><text x="820" y="1801" font-size="12" fill="#bef264" text-anchor="middle" font-weight="700">everything is saved as files in the workspace</text>
+<rect x="265.0" y="2003" width="71.3" height="20" rx="10.0" fill="#0b1220" stroke="#a3e635" stroke-opacity=".6"/><text x="274.0" y="2017" font-size="12" fill="#bef264" text-anchor="start" font-weight="700">sessions</text>
+<rect x="633.0" y="2003" width="113.8" height="20" rx="10.0" fill="#0b1220" stroke="#a3e635" stroke-opacity=".6"/><text x="642.0" y="2017" font-size="12" fill="#bef264" text-anchor="start" font-weight="700">encrypted files</text>
+<rect x="1001.0" y="2003" width="121.0" height="20" rx="10.0" fill="#0b1220" stroke="#a3e635" stroke-opacity=".6"/><text x="1010.0" y="2017" font-size="12" fill="#bef264" text-anchor="start" font-weight="700">append-only logs</text>
+<rect x="100" y="2215" width="1800" height="142" rx="14" fill="#0f172a" fill-opacity=".85" stroke="#334155"/>
+<text x="122" y="2241" font-size="15" fill="#f1f5f9" text-anchor="start" font-weight="700">Legend</text>
+<path d="M122 2265 L164 2265" stroke="#60a5fa" stroke-width="2" marker-end="url(#blue)"/><text x="176" y="2269" font-size="12" fill="#cbd5e1" text-anchor="start">a message coming in</text>
+<path d="M467 2265 L509 2265" stroke="#4ade80" stroke-width="2" marker-end="url(#green)"/><text x="521" y="2269" font-size="12" fill="#cbd5e1" text-anchor="start">a reply going out</text>
+<path d="M812 2265 L854 2265" stroke="#a78bfa" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#purple)"/><text x="866" y="2269" font-size="12" fill="#cbd5e1" text-anchor="start">internal checks and lookups</text>
+<path d="M1157 2265 L1199 2265" stroke="#fb923c" stroke-width="2" marker-end="url(#orange)"/><text x="1211" y="2269" font-size="12" fill="#cbd5e1" text-anchor="start">what Anvio learns from</text>
+<path d="M1502 2265 L1544 2265" stroke="#a3e635" stroke-width="2" marker-end="url(#lime)"/><text x="1556" y="2269" font-size="12" fill="#cbd5e1" text-anchor="start">saved to disk</text>
+<text x="122" y="2297" font-size="12" fill="#94a3b8" xml:space="preserve"><tspan font-weight="700">Safety first: </tspan>who may talk to the agent, who may approve, and which tools it may use are checked in code, not left to the AI. A new outside tool always asks a human first.</text>
+<text x="122" y="2317" font-size="12" fill="#94a3b8" xml:space="preserve"><tspan font-weight="700">Two kinds of login: </tspan>API keys pay per use and power Anvio&#x27;s own loop; Claude Code, Cursor, Codex and Antigravity use your subscription login. Do not set ANTHROPIC_API_KEY when running on claude-code, or you pay twice.</text>
+<text x="122" y="2337" font-size="12" fill="#94a3b8" xml:space="preserve"><tspan font-weight="700">Start small: </tspan>Level 1 needs only Node and a folder — no database, no Docker. Add SQLite, then PostgreSQL and NATS only when you need them. Dashed box = not finished yet.</text></svg>

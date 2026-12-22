@@ -8,6 +8,10 @@ This page describes the code as of 2026-10-25. Where a capability is partial, th
 
 ## System map
 
+![How Anvio works: the journey of one message through the nine layers](assets/architecture/anvio-architecture.png)
+
+The overview above follows one message from a chat app to the reply and shows where each package sits. An editable [SVG version](assets/architecture/anvio-architecture.svg) is next to it. The flowchart below is the same map in text form.
+
 ```mermaid
 flowchart TB
   subgraph Entry["Entry points (apps/)"]
