@@ -13,7 +13,7 @@ export type {
 export { TaskState, Role, A2A_PROTOCOL_VERSION } from '@a2a-js/sdk';
 
 // Server
-export { A2AServer, type A2AServerConfig, type A2AServerStatus, type AnvioMessageHandler } from './server/a2a-server.js';
+export { A2AServer, type A2AServerConfig, type A2AServerStatus, type AnvioCancelHandler, type AnvioMessageHandler } from './server/a2a-server.js';
 export { AnvioAgentExecutor } from './server/anvio-agent-executor.js';
 export { buildAgentCard, buildAgentCards, type AgentCardBuilderOptions } from './server/agent-card-builder.js';
 

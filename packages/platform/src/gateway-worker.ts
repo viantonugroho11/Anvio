@@ -1,5 +1,4 @@
 import type { ChannelType } from '@anvio/core';
-import { KeyedSerialQueue, Semaphore } from '@anvio/core';
 import {
   EventSubjects,
   type AgentInboxInjectedData,
@@ -15,7 +14,7 @@ import { createLogger, withSpan, type Logger } from '@anvio/observability';
 import { finalizeAgentRun } from './agent-run.js';
 import { loadAgent, storedSessionToRuntime } from './session-runtime.js';
 import type { PlatformContext } from './platform-context.js';
-import { RunDrain, resolveDrainTimeoutMs, type DrainResult } from './run-drain.js';
+import { type RunDrain, resolveDrainTimeoutMs, type DrainResult } from './run-drain.js';
 
 export interface GatewayWorkerHandle {
   /**
@@ -77,20 +76,14 @@ async function deliver(
 
 const workerLog = createLogger('platform:gateway-worker');
 
-/** Concurrent agent turns across all sessions in one worker process. */
-export const DEFAULT_MAX_CONCURRENT_RUNS = 8;
-
-function resolveMaxConcurrentRuns(): number {
-  const parsed = Number.parseInt(process.env.ANVIO_MAX_CONCURRENT_RUNS ?? '', 10);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_CONCURRENT_RUNS;
-}
-
 /** Agent run consumer — Hermes GatewayRunner agent dispatch equivalent. */
 export async function registerGatewayWorker(
   platform: PlatformContext,
 ): Promise<GatewayWorkerHandle> {
   const { runtime, eventBus, workspace, channelHub, inbox, harness, mcpFirstCallGate } = platform;
-  const runDrain = new RunDrain();
+  // Shared with the A2A server, so the cap and the drain cover both (R-08).
+  const admission = platform.runAdmission;
+  const runDrain = admission.drain;
   platform.runDrain = runDrain;
 
   /** A turn that will not run because of shutdown must end visibly, never vanish. */
@@ -201,37 +194,16 @@ export async function registerGatewayWorker(
     },
   );
 
-  // One turn per session at a time, a bounded number overall. Without this two
-  // messages in one Slack thread ran concurrently and the second history write
-  // discarded the first turn (audit CQ-007).
-  const runQueue = new KeyedSerialQueue();
-  const runSlots = new Semaphore(resolveMaxConcurrentRuns());
   const runSerialized = async (
     sessionId: string,
     channel: string,
     task: () => Promise<void>,
   ): Promise<void> => {
-    if (!runDrain.accepting) {
+    const queuedBehindAnotherTurn = admission.isBusy(sessionId);
+    const job = admission.run(sessionId, task, async () => {
       workerLog.warn({ sessionId }, 'run refused: worker is shutting down');
       await failForShutdown(sessionId, channel);
-      return;
-    }
-    const queuedBehindAnotherTurn = runQueue.isBusy(sessionId);
-    // Tracked from acceptance, not from start: a turn waiting behind the
-    // concurrency cap is exactly the one shutdown used to lose (R-01).
-    const job = runDrain.track(sessionId, (markStarted) =>
-      runQueue.run(sessionId, () =>
-        runSlots.use(async () => {
-          if (runDrain.closed) {
-            // The drain deadline passed while this turn was still queued.
-            await failForShutdown(sessionId, channel);
-            return;
-          }
-          markStarted();
-          await task();
-        }),
-      ),
-    );
+    });
     if (queuedBehindAnotherTurn) {
       // Do not block the publisher on the turn ahead of it: it may be the very
       // turn that is waiting for this publisher (an approval answered mid-turn).

@@ -8,6 +8,7 @@ import {
   createMcpStdioClient,
   createMcpToolPort,
   loadMcpToolCatalog,
+  assertAgentPlaceholdersAllowed,
 } from '@anvio/integrations';
 import { createHookEngine } from '@anvio/hooks';
 import { DefaultAgentRuntime } from '@anvio/agents';
@@ -31,6 +32,7 @@ import type {
 import { createEventBus, EventSubjects } from '@anvio/events';
 import { createLogger } from '@anvio/observability';
 import { runShutdownSteps } from './process-guards.js';
+import { RunAdmission } from './run-admission.js';
 import { createMemoryProvider, type GbrainClient, type GbrainConfig } from '@anvio/memory';
 import { createCredentialPoolManager } from '@anvio/credentials';
 import {
@@ -886,6 +888,8 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
         await reloadMcpCatalog();
         return { removed };
       }
+      const mcpSpec = (await integrationRegistry.load()).spec;
+      assertAgentPlaceholdersAllowed({ url, args, env, headers }, mcpSpec.agentAllowedEnv);
       if (url) {
         let parsed: URL;
         try {
@@ -909,7 +913,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
         });
       } else {
         if (!command) throw new Error('add needs a command (local) or url (remote)');
-        const allowed = (await integrationRegistry.load()).spec.agentAllowedCommands;
+        const allowed = mcpSpec.agentAllowedCommands;
         const executable = command.split('/').pop() ?? command;
         if (command.includes('/') || !allowed.includes(executable)) {
           throw new Error(
@@ -984,6 +988,8 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     }),
   );
 
+  const runAdmission = new RunAdmission();
+
   // A2A protocol server (ADR-0028)
   let a2aServer: PlatformContext['a2aServer'];
   if (spec.a2a.enabled) {
@@ -999,6 +1005,8 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
         config: spec.a2a,
         workspace,
         runtime,
+        runAdmission,
+        defaultAgent: spec.defaultAgent,
         gatewayBaseUrl: `${gatewayHost}:${gatewayPort}`,
         userBuilder: createAnvioUserBuilder(spec.a2a.auth),
       });
@@ -1100,6 +1108,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     learningEngine,
     toolGateway,
     mcpFirstCallGate,
+    runAdmission,
     slashCommands,
     a2aServer,
     shutdown,
