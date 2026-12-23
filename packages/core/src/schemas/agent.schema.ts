@@ -76,7 +76,13 @@ export const agentRuntimeBindingSchema = z.object({
 export const agentSpecSchema = z
   .object({
     description: z.string().min(1),
-    persona: z.string().min(1),
+    /**
+     * Who the agent is; shared between agents. When unset, the persona named like
+     * the agent is used if there is one.
+     */
+    persona: z.string().min(1).optional(),
+    /** What this agent does; follows the persona in the system prompt (R-07). */
+    instructions: z.string().optional(),
     soul: z.string().optional(),
     skills: z.array(z.string()).default([]),
     tools: z.array(z.string()).default([]),

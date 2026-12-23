@@ -246,7 +246,7 @@ anvio init ~/my-agents               # scaffold + starter agent
 export ANVIO_WORKSPACE=~/my-agents
 ```
 
-Agents are Markdown files: `agents/<name>.md` (frontmatter `persona`, `model`, `skills`, `runtime`, `soul`) and `personas/<name>.md`, whose body is the system prompt.
+Agents are Markdown files: `agents/<name>.md` (frontmatter `persona`, `model`, `skills`, `runtime`, `soul`) and `personas/<name>.md`. The system prompt is the persona body (who the agent is) followed by the agent body (what it does); an agent with a body needs no persona.
 
 ### Configure a model (optional)
 

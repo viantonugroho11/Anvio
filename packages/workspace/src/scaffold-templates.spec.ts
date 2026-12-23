@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSoulDefinitionMd, parseSkillMd } from '@anvio/core';
+import { parseAgentMd, parseSoulDefinitionMd, parseSkillMd } from '@anvio/core';
 import { scaffoldTemplate } from './mutations.js';
 
 /**
@@ -19,5 +19,11 @@ describe('scaffold templates round-trip through their parsers', () => {
   it('skill template parses', () => {
     const md = scaffoldTemplate('skill', 'my-skill', 'tester');
     expect(() => parseSkillMd(md, 'my-skill')).not.toThrow();
+  });
+
+  it('agent template runs without a persona file: its body is the prompt', () => {
+    const { spec } = parseAgentMd(scaffoldTemplate('agent', 'my-agent', 'tester'), 'my-agent');
+    expect(spec.persona).toBeUndefined();
+    expect(spec.instructions).toContain('You are a helpful agent.');
   });
 });

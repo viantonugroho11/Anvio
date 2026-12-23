@@ -8,8 +8,15 @@ export class PersonaService {
     try {
       const profile = await this.loader.loadPersona(slug);
       return personaProfileSchema.parse(profile);
-    } catch {
-      throw new AnvioError('NOT_FOUND', `Persona not found: ${slug}`);
+    } catch (error) {
+      if (error instanceof AnvioError && error.code === 'NOT_FOUND') {
+        throw new AnvioError('NOT_FOUND', `Persona not found: ${slug}`);
+      }
+      // A broken file is not a missing one: an agent may do without the latter.
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new AnvioError('VALIDATION_ERROR', `Persona ${slug} is invalid: ${reason}`, {
+        cause: error instanceof Error ? error : undefined,
+      });
     }
   }
 

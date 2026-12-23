@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
+  AnvioError,
   expandEnvDeep,
   parseAgentDefinition,
   parsePersonaDefinition,
@@ -440,7 +441,7 @@ export class WorkspaceConfigLoader implements ConfigLoader {
       const raw = await this.storage.read(key);
       if (raw) return expandEnvDeep(parseYaml(raw));
     }
-    throw new Error(`Config not found: ${candidates.join(' or ')}`);
+    throw new AnvioError('NOT_FOUND', `Config not found: ${candidates.join(' or ')}`);
   }
 }
 

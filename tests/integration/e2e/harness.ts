@@ -138,9 +138,8 @@ export function gatewayYaml(enable: string[], network?: { allowHosts?: string[] 
 }
 
 /**
- * Persona file. The system prompt comes from the persona, not from the agent's
- * Markdown body (which only feeds the description), so tests that branch on the
- * system prompt need a persona of their own.
+ * Persona file. Its text comes first in the system prompt, before the agent's
+ * Markdown body.
  */
 export function personaMd(name: string, prompt: string): string {
   return `---\nname: ${name}\ndescription: ${name} e2e persona\nversion: "1.0.0"\n---\n\n# ${name}\n\n${prompt}\n`;
