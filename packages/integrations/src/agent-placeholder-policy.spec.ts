@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { assertAgentPlaceholdersAllowed as check } from './agent-placeholder-policy.js';
+import {
+  assertAgentPlaceholdersAllowed as check,
+  unsetPlaceholders,
+} from './agent-placeholder-policy.js';
 
 describe('agent MCP placeholders (T-047)', () => {
   it('accepts values without placeholders', () => {
@@ -40,4 +43,18 @@ describe('agent MCP placeholders (T-047)', () => {
       expect(() => check({ headers: { X: value } }, ['DOCS'])).toThrow();
     },
   );
+});
+
+describe('unsetPlaceholders', () => {
+  it('names each referenced variable that is unset or empty, once', () => {
+    expect(
+      unsetPlaceholders(
+        {
+          url: 'https://x.test/${SET}',
+          headers: { a: '${MISSING}', b: 'Bearer ${EMPTY} ${MISSING}' },
+        },
+        { SET: 'v', EMPTY: '' },
+      ),
+    ).toEqual(['MISSING', 'EMPTY']);
+  });
 });

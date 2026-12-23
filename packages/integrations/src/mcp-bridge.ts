@@ -37,6 +37,7 @@ export interface McpServerHealth {
 
 export class McpBridge {
   private readonly clients = new Map<string, McpClient>();
+  private readonly listErrors = new Map<string, string>();
 
   constructor(
     private readonly registry: IntegrationRegistry,
@@ -51,6 +52,11 @@ export class McpBridge {
     if (stdioTools) return stdioTools;
 
     return this.stubTools[serverId] ?? [{ name: 'ping', description: 'Health check' }];
+  }
+
+  /** Why the last listing of this server failed; undefined when it succeeded. */
+  getListError(serverId: string): string | undefined {
+    return this.listErrors.get(serverId);
   }
 
   async callTool(call: McpToolCall): Promise<McpToolResult> {
@@ -170,18 +176,19 @@ export class McpBridge {
     try {
       const client = await this.getClient(entry);
       const tools = await client.listTools();
+      this.listErrors.delete(entry.id);
       return tools.map((tool) => ({
         name: tool.name,
         description: tool.description ?? '',
       }));
     } catch (error) {
       this.invalidateStdioClient(entry.id);
+      const message = error instanceof Error ? error.message : String(error);
+      this.listErrors.set(entry.id, message);
       // A stub `ping` stands in for a broken stdio server (existing behaviour);
       // for a remote server that would advertise a tool that cannot exist.
       if (transport === 'http') {
-        console.error(
-          `[mcp-http] ${entry.id}: ${error instanceof Error ? error.message : String(error)}`,
-        );
+        console.error(`[mcp-http] ${entry.id}: ${message}`);
         return [];
       }
       return null;

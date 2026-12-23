@@ -252,4 +252,38 @@ describe('A2A on the real platform', () => {
       .catch(() => '');
     expect(saved).not.toContain('leak');
   });
+
+  it('mcp_manage add reports why a remote server listed no tools', async () => {
+    vi.stubEnv('ANVIO_TEST_UNSET_KEY', '');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const remote = http.createServer((_req, res) => {
+      res.writeHead(401).end('Unauthorized');
+    });
+    await new Promise<void>((resolve) => remote.listen(0, '127.0.0.1', resolve));
+    try {
+      await boot(new ProgrammableProvider(() => ({ text: 'ok' })), {
+        'tools/gateway.yaml': gatewayYaml(['mcp_manage']),
+        'mcp/servers.yaml':
+          'apiVersion: anvio.io/v1\nkind: McpConfig\nmetadata:\n  name: default\nspec:\n  agentAllowedEnv: [ANVIO_TEST_UNSET_KEY]\n  servers: {}\n',
+      });
+      const { port } = remote.address() as AddressInfo;
+      const result = await h!.platform.toolGateway.call(
+        {
+          name: 'anvio_tools__mcp_manage',
+          arguments: {
+            action: 'add',
+            id: 'remote',
+            url: `http://127.0.0.1:${port}/mcp`,
+            headers: { 'X-Key': '${ANVIO_TEST_UNSET_KEY}' },
+          },
+        },
+        { sessionId: 's1', agentId: 'e2e', userId: 'u1', channel: 'cli' },
+      );
+      const output = JSON.stringify(result.output);
+      expect(output).toContain('MCP HTTP 401: Unauthorized');
+      expect(output).toContain('ANVIO_TEST_UNSET_KEY');
+    } finally {
+      await new Promise((resolve) => remote.close(resolve));
+    }
+  });
 });

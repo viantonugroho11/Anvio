@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`mcp_manage add` says why a server listed no tools.** The result now carries the connection error (e.g. `MCP HTTP 401`) and `unsetEnv`, the referenced `${VAR}` names missing from the gateway process. Before, the reason was only in the gateway log.
+
 ## [2.15.1] - 2026-12-23
 
 **First version on npm, as `@viantech/anvio`.** No release before this one reached npm.
