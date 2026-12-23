@@ -63,6 +63,13 @@ export class McpFirstCallGate {
     return true;
   }
 
+  /** True when an MCP tool may run without asking: the gate is off, or it was approved here. */
+  async isToolNameAllowed(sessionId: string, fullToolName: string): Promise<boolean> {
+    const parsed = parseMcpToolName(fullToolName);
+    if (!parsed) return false;
+    return !this.enabled || this.isApproved(sessionId, parsed.serverId, parsed.toolName);
+  }
+
   requiresApproval(): boolean {
     return this.enabled;
   }
