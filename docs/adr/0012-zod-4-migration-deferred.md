@@ -30,3 +30,7 @@ Schedule a dedicated migration story before the next SDK major bump that hard-re
 - **Positive**: current release ships with zero regressions; schema-parsing surface stays stable.
 - **Negative**: the peer warning persists on `pnpm install`. New Claude Agent SDK features that assume zod 4 idioms cannot be consumed without doing the migration first.
 - **Mitigation**: gate this ADR on the SDK-side dependency actually failing at runtime (not just at install-time). Reopen the story when a shipping SDK feature requires a zod 4 idiom in Anvio call sites.
+
+## Reconciliation note (2026-12-23)
+
+The deferral no longer describes the code. Every workspace package that depends on zod declares `^4.6.7`, and `pnpm-lock.yaml` resolves a single `zod@4.6.7`; no zod 3 remains. The status stays **Proposed** until the owner closes this ADR. Original decision text above is unchanged.

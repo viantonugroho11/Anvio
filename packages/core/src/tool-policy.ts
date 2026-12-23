@@ -10,7 +10,6 @@ import { z } from 'zod';
  * This is the single tool-policy port (T-006). The platform resolves the
  * effective policy per agent (`ToolPolicyResolver`) and the tool port wrapper in
  * `@anvio/platform` consults `decideToolCall` before every runtime tool call.
- * Moved here from `@anvio/tool-bus`, which re-exports it for compatibility.
  */
 
 export const toolPolicySchema = z
