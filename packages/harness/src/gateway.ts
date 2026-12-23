@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { isInlineApprovalPending } from '@anvio/core';
+import { isInlineApprovalPending, SEND_FILE_TOOL } from '@anvio/core';
 import type {
   BuiltinToolCall,
   BuiltinToolResult,
@@ -40,6 +40,8 @@ export interface HarnessGatewayOptions {
   sessions: SessionStore;
   engagementStore?: EngagementStore;
   connectBroker?: ConnectionBroker;
+  /** Root for files sent with `anvio_channel__send_file`. */
+  workspaceRoot?: string;
   onApprovalTimedOut?: (sessionId: string, requestId: string) => void | Promise<void>;
 }
 
@@ -56,6 +58,7 @@ export class HarnessGateway implements HarnessGatewayPort {
   private readonly resumeTracker: SessionResumeTracker;
   private readonly deliveredReplies = new Set<string>();
   readonly connectBroker?: ConnectionBroker;
+  private readonly workspaceRoot?: string;
 
   constructor(options: HarnessGatewayOptions) {
     this.enabled = options.defaults.enabled;
@@ -67,6 +70,7 @@ export class HarnessGateway implements HarnessGatewayPort {
     this.engagementStore = options.engagementStore ?? new MemoryEngagementStore();
     this.resumeTracker = new SessionResumeTracker(options.sessions, options.defaults.idleMinutes);
     this.connectBroker = options.connectBroker;
+    this.workspaceRoot = options.workspaceRoot;
 
     this.approvalGate = new ApprovalGate({
       channelHub: this.channelHub,
@@ -180,6 +184,7 @@ export class HarnessGateway implements HarnessGatewayPort {
       policy: () => this.policy,
       approvalGate: this.approvalGate,
       redact: (text) => this.redact(text),
+      workspaceRoot: this.workspaceRoot,
     };
   }
 
@@ -346,6 +351,7 @@ export class HarnessGateway implements HarnessGatewayPort {
       'anvio_channel__reply',
       'anvio_channel__edit',
       'anvio_channel__set_status',
+      SEND_FILE_TOOL,
       'anvio_channel__request_approval',
     ];
   }

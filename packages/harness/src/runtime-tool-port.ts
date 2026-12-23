@@ -59,6 +59,7 @@ export class HarnessAwareToolPort implements RuntimeToolPort {
           '## Channel output tools (all channels)',
           'On external channels, send user-visible text via `anvio_channel__reply`.',
           'Text outside that tool is NOT shown to the user, so pass your complete answer as `text` — do not shorten it into a summary.',
+          'When the user asks for a file, send it with `anvio_channel__send_file` instead of pasting its contents.',
           'Before mutating actions, call `anvio_channel__request_approval` with a plan summary.',
           'Approvers are matched from SOUL.md on any connected channel (Slack, Telegram, WhatsApp, …).',
           '',

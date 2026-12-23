@@ -1,5 +1,6 @@
 import {
   decideToolCall,
+  SEND_FILE_TOOL,
   type BuiltinToolCall,
   type BuiltinToolResult,
   type ModelToolDefinition,
@@ -12,6 +13,8 @@ import { ToolApprovalGate } from './tool-approval-gate.js';
 /**
  * Channel output tools carry the agent's reply and approval requests. Denying
  * them would leave the user with silence, so the policy never applies to them.
+ * `send_file` is the exception: it moves workspace files off the machine, and an
+ * agent that is refused can still reply.
  */
 const ALWAYS_ALLOWED_PREFIX = 'anvio_channel__';
 
@@ -35,7 +38,7 @@ export function createPolicyEnforcingToolPort(
       ? (): ModelToolDefinition[] => inner.getModelToolDefinitions!()
       : undefined,
     async call(call: BuiltinToolCall, ctx: RuntimeToolContext): Promise<BuiltinToolResult> {
-      if (!call.name.startsWith(ALWAYS_ALLOWED_PREFIX)) {
+      if (!call.name.startsWith(ALWAYS_ALLOWED_PREFIX) || call.name === SEND_FILE_TOOL) {
         const policy = await resolver.resolve(ctx.agentId);
         if (policy) {
           const decision = decideToolCall(policy, call.name);

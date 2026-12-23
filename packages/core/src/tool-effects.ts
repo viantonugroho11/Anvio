@@ -122,8 +122,12 @@ export function isClassifiedBuiltin(shortName: string): boolean {
   return READ_ONLY_BUILTIN_TOOLS.has(shortName) || Object.hasOwn(BUILTIN_EFFECTS, shortName);
 }
 
+/** The one channel tool under tool policy; the others carry the agent's own words. */
+export const SEND_FILE_TOOL = 'anvio_channel__send_file';
+
 /** MCP tools and anything unknown are opaque, so they count as every effect. */
 export function toolEffects(toolName: string): readonly ToolEffect[] {
+  if (toolName === SEND_FILE_TOOL) return ['external-write'];
   if (!toolName.startsWith(BUILTIN_PREFIX)) return ANYTHING;
   const short = toolName.slice(BUILTIN_PREFIX.length);
   if (READ_ONLY_BUILTIN_TOOLS.has(short)) return NONE;

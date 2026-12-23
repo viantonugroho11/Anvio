@@ -24,6 +24,14 @@ export interface OutboundMessage {
   metadata?: Record<string, unknown>;
 }
 
+/** A file delivered to the user as a native attachment. */
+export interface OutboundAttachment {
+  filename: string;
+  mimeType: string;
+  data: Uint8Array;
+  caption?: string;
+}
+
 export type InboundMessageHandler = (message: InboundMessage) => Promise<void>;
 
 /**
@@ -45,6 +53,12 @@ export interface ChannelAdapter {
    * it ends, including on the failure path (issue #70).
    */
   setTyping?(sessionId: string, active: boolean): Promise<void>;
+  /**
+   * Upload a file into the conversation. Optional — adapters without file support
+   * omit it. Must throw when the file was not delivered, so the agent never tells
+   * the user about an attachment that is not there.
+   */
+  sendAttachment?(sessionId: string, attachment: OutboundAttachment): Promise<void>;
   onMessage(handler: InboundMessageHandler): void;
   start(): Promise<void>;
   stop(): Promise<void>;
@@ -67,6 +81,12 @@ export interface ChannelHubPort {
   ): Promise<void>;
   /** Forwards to the adapter's `setTyping` when it has one; no-op otherwise. */
   setTyping?(channel: ChannelType, sessionId: string, active: boolean): Promise<void>;
+  /** Unlike the other sends, throws when the channel cannot deliver files. */
+  sendAttachment?(
+    channel: ChannelType,
+    sessionId: string,
+    attachment: OutboundAttachment,
+  ): Promise<void>;
   /** Starts every adapter; resolves with the ones that failed instead of rejecting. */
   startAll(): Promise<ChannelStartFailure[]>;
   stopAll(): Promise<void>;

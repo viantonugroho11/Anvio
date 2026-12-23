@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Agents can send files to the chat.** `anvio_channel__send_file` uploads a workspace file as an attachment on Telegram, Slack, Discord and WhatsApp (max 20 MB). Credentials, sessions and `.env` files are refused. Slack apps need the `files:write` scope, and agents with a `tools` list must add the tool. See `docs/10-channels.md`.
+
 ### Fixed
 
 - **`mcp_manage add` says why a server listed no tools.** The result now carries the connection error (e.g. `MCP HTTP 401`) and `unsetEnv`, the referenced `${VAR}` names missing from the gateway process. Before, the reason was only in the gateway log.

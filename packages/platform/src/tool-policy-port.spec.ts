@@ -60,6 +60,27 @@ describe('createPolicyEnforcingToolPort (T-006)', () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 
+  it('applies the policy to send_file, which moves files off the machine', async () => {
+    const { port, call } = innerPort();
+    const send = { name: 'anvio_channel__send_file', arguments: { path: 'report.md' } };
+
+    const unlisted = createPolicyEnforcingToolPort(port, {
+      resolve: async () => agentToolPolicy(['read_file']),
+    });
+    expect((await unlisted.call(send, ctx)).error).toMatch(/not in the tools allow-list/);
+
+    const needsApproval = createPolicyEnforcingToolPort(port, {
+      resolve: async () => agentToolPolicy([], ['external-write']),
+    });
+    expect((await needsApproval.call(send, ctx)).status).toBe('pending_approval');
+    expect(call).not.toHaveBeenCalled();
+
+    const otherEffect = createPolicyEnforcingToolPort(port, {
+      resolve: async () => agentToolPolicy([], ['destructive']),
+    });
+    expect((await otherEffect.call(send, ctx)).status).toBe('completed');
+  });
+
   it('denied patterns win over allowed', async () => {
     const { port } = innerPort();
     const wrapped = createPolicyEnforcingToolPort(port, {

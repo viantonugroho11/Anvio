@@ -1,6 +1,7 @@
 import type {
   ApprovalRequestMessage,
   ChannelType,
+  OutboundAttachment,
   OutboundMessage,
   SessionStore,
   SlashCommandRegistry,
@@ -131,6 +132,10 @@ export class TelegramChannel extends BaseChannelAdapter {
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });
+    return this.readApiResult<T>(method, res);
+  }
+
+  private async readApiResult<T>(method: string, res: Response): Promise<T> {
     const json = (await res.json()) as { ok: boolean; result?: T; description?: string };
     if (!json.ok) throw new Error(json.description ?? `Telegram API error: ${method}`);
     return json.result as T;
@@ -188,6 +193,24 @@ export class TelegramChannel extends BaseChannelAdapter {
     for (const chunk of this.chunkForDelivery(text)) {
       await this.sendText(target, chunk);
     }
+  }
+
+  async sendAttachment(sessionId: string, attachment: OutboundAttachment): Promise<void> {
+    const session = await this.options.sessions.get(sessionId);
+    const target = session ? parseChatTarget(session) : null;
+    if (!target) throw new Error(`No Telegram chat for session ${sessionId}`);
+
+    const form = new FormData();
+    form.set('chat_id', String(target.chatId));
+    if (target.messageThreadId) form.set('message_thread_id', String(target.messageThreadId));
+    if (attachment.caption) form.set('caption', attachment.caption);
+    form.set('document', this.attachmentBlob(attachment), attachment.filename);
+
+    const res = await this.httpRequest(`${this.apiBase}/sendDocument`, {
+      method: 'POST',
+      body: form,
+    });
+    await this.readApiResult('sendDocument', res);
   }
 
   protected async sendApprovalRequestWithActions(

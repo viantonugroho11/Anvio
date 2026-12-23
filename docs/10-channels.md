@@ -209,6 +209,16 @@ Features:
 - Thread channels map 1:1 to agent sessions
 - Button components for approvals
 
+## Sending files
+
+With the harness enabled, agents have `anvio_channel__send_file { path, caption? }`, which uploads a workspace file to the current conversation. Telegram, Discord, Slack and WhatsApp support it; on other channels the call fails with a message the agent can act on.
+
+- The path must stay inside the workspace, symlinks included. The limit is 20 MB; a platform with a lower one reports its own error.
+- `.env*`, `state.db*`, `*.pem`, `*.key`, `.git` and the top-level `connections/`, `credentials/`, `sessions/`, `audit/`, `harness/` and `.gateway/` are refused.
+- File contents are **not** redacted. Captions are.
+- Unlike the other channel tools it follows the agent's tool policy: an agent with a `tools` list must include `anvio_channel__send_file`, and `approvals.requiredFor: [external-write]` makes it ask first.
+- WhatsApp accepts few file types, so Markdown, CSV, JSON and YAML are sent as `text/plain` under their own name.
+
 ## Slack Setup
 
 ```yaml
@@ -229,6 +239,7 @@ Features:
 - **Socket Mode** — no public webhook URL required (local-first friendly)
 - Slack thread `thread_ts` maps to agent session
 - Block Kit Approve/Reject buttons
+- File attachments, which need the `files:write` bot scope (reinstall the app after adding it)
 
 Enable Socket Mode in Slack app settings and subscribe to `message.channels`, `message.im`, `message.groups`.
 

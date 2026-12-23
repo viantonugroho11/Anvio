@@ -53,6 +53,8 @@ export interface HarnessOutputPort {
   reply(sessionId: string, text: string): Promise<void>;
   edit(sessionId: string, messageId: string, text: string): Promise<void>;
   setStatus(sessionId: string, status: string): Promise<void>;
+  /** Send a workspace file as an attachment; throws when it was not delivered. */
+  sendFile(sessionId: string, path: string, caption?: string): Promise<void>;
   requestApproval(sessionId: string, summary: string): Promise<string>;
 }
 

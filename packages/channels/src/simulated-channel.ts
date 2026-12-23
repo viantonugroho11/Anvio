@@ -2,6 +2,7 @@ import type {
   ApprovalRequestMessage,
   ApprovalResolveOutcome,
   ChannelType,
+  OutboundAttachment,
   OutboundMessage,
 } from '@anvio/core';
 import { BaseChannelAdapter } from './base-channel-adapter.js';
@@ -9,6 +10,7 @@ import type { ChannelSessionBridge } from './channel-session-bridge.js';
 
 export type SimulatedOutbound =
   | { kind: 'message'; sessionId: string; text: string; metadata?: Record<string, unknown> }
+  | { kind: 'attachment'; sessionId: string; filename: string; bytes: number; caption?: string }
   | { kind: 'approval'; sessionId: string; requestId: string; toolName: string; reason: string };
 
 export interface SimulatedInbound {
@@ -57,6 +59,16 @@ export class SimulatedChannel extends BaseChannelAdapter {
     const text = this.resolveOutboundText(sessionId, message);
     if (!text) return;
     this.record({ kind: 'message', sessionId, text, metadata: message.metadata });
+  }
+
+  async sendAttachment(sessionId: string, attachment: OutboundAttachment): Promise<void> {
+    this.record({
+      kind: 'attachment',
+      sessionId,
+      filename: attachment.filename,
+      bytes: attachment.data.byteLength,
+      caption: attachment.caption,
+    });
   }
 
   protected async sendApprovalRequestWithActions(

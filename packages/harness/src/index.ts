@@ -69,6 +69,7 @@ export async function createHarnessFromWorkspace(
       path.join(options.workspaceRoot, 'harness', 'engagement'),
     ),
     connectBroker,
+    workspaceRoot: options.workspaceRoot,
     onApprovalTimedOut: options.onApprovalTimedOut,
   });
 }

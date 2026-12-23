@@ -5,6 +5,7 @@ import type {
   ChannelType,
   InboundMessage,
   InboundMessageHandler,
+  OutboundAttachment,
   OutboundMessage,
   ProgressUpdate,
 } from '@anvio/core';
@@ -105,6 +106,11 @@ export abstract class BaseChannelAdapter implements ChannelAdapter {
     options?: FetchRetryOptions,
   ): Promise<Response> {
     return fetchWithRetry(url, init, options);
+  }
+
+  /** The attachment as a form part; `mimeType` overrides the type sent to the platform. */
+  protected attachmentBlob(attachment: OutboundAttachment, mimeType = attachment.mimeType): Blob {
+    return new Blob([new Uint8Array(attachment.data)], { type: mimeType });
   }
 
   /**

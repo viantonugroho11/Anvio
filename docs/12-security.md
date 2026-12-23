@@ -63,7 +63,7 @@ Merge semantics — enforced by the tests in `packages/core/src/tool-policy.spec
 
 `decideToolCall(policy, name)` returns `{ allowed: true, requiresApproval }` or `{ allowed: false, reason: 'blocked' | 'notInAllowList' }`. Denies win over the allow-list (a tool in `allowed` but also `denied` is `blocked`).
 
-Enforcement: `createPolicyEnforcingToolPort` (`packages/platform/src/tool-policy-port.ts`) checks the agent `tools` allow-list and `approvals.requiredFor` on every runtime tool call. Skill `permissions` are not enforced yet (T-006 in the [roadmap](ROADMAP.md)).
+Enforcement: `createPolicyEnforcingToolPort` (`packages/platform/src/tool-policy-port.ts`) checks the agent `tools` allow-list and `approvals.requiredFor` on every runtime tool call. Channel output tools are exempt, except `anvio_channel__send_file` ([details](10-channels.md#sending-files)). Skill `permissions` are not enforced yet (T-006 in the [roadmap](ROADMAP.md)).
 
 ### Approval by effect
 
