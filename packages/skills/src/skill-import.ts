@@ -26,7 +26,8 @@ export function isGitSource(source: string): boolean {
   return /^(https?:\/\/|git@|ssh:\/\/|git:\/\/)/.test(source) || source.endsWith('.git');
 }
 
-async function gitClone(url: string, dest: string, ref?: string): Promise<void> {
+/** Shallow clone of a git source, shared by skill and plugin installs. */
+export async function cloneGitSource(url: string, dest: string, ref?: string): Promise<void> {
   const args = ['clone', '--depth', '1', ...(ref ? ['--branch', ref] : []), '--', url, dest];
   await execFileAsync('git', args, { timeout: 120_000 });
 }
@@ -64,7 +65,7 @@ export async function importSkills(
     if (isGitSource(source)) {
       tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'anvio-skill-import-'));
       root = path.join(tmp, 'repo');
-      await (options.cloneImpl ?? gitClone)(source, root, options.ref);
+      await (options.cloneImpl ?? cloneGitSource)(source, root, options.ref);
     }
 
     const base = options.subPath ? path.resolve(root, options.subPath) : root;

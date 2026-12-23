@@ -9,7 +9,7 @@ Anvio Advanced Agent OS extends the Level 1 foundation into a full **file-first,
 | **Local by default**        | Runs as one process with file-based state; no mandatory cloud ([ADR-0038](adr/0038-extensible-agent-platform-positioning.md))                               |
 | **File First**              | Filesystem is the default store for all state                                                                                                               |
 | **Configuration Driven**    | YAML/JSON/Markdown; no core code changes for behavior                                                                                                       |
-| **Port based**              | Memory, runtime, storage and integrations sit behind ports and are selected in config; there is no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)) |
+| **Port based**              | Memory, runtime, storage and integrations sit behind ports and are selected in config; [plugin bundles](reference/plugins.md) add no code |
 | **Vendor Agnostic**         | No coupling to a single LLM or editor                                                                                                                       |
 | **Progressive Enhancement** | Level 1 works alone; databases and sandboxes are optional                                                                                                   |
 

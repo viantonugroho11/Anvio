@@ -27,6 +27,7 @@ export * from './schemas/batch.schema.js';
 export * from './schemas/credential.schema.js';
 export * from './schemas/routing.schema.js';
 export * from './schemas/mcp.schema.js';
+export * from './schemas/plugin.schema.js';
 export * from './schemas/harness.schema.js';
 export * from './schemas/soul-policy.schema.js';
 export * from './schemas/connection.schema.js';

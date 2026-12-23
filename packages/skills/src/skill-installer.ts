@@ -4,11 +4,13 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { parseSkillMd, type SkillDefinition } from '@anvio/core';
 import type { SkillCatalogResolver } from './catalog-resolver.js';
 
+export type SkillInstallSource = 'bundled' | 'url' | 'dir' | 'plugin';
+
 export interface InstalledSkillManifest {
   apiVersion: 'anvio.io/v1';
   kind: 'SkillManifest';
   spec: {
-    installed: Array<{ slug: string; version: string; source: 'bundled' | 'url' | 'dir'; installedAt: string }>;
+    installed: Array<{ slug: string; version: string; source: SkillInstallSource; installedAt: string }>;
   };
 }
 
@@ -39,7 +41,11 @@ export class SkillInstaller {
    * Install an agentskills.io / Hermes-style skill folder (`<dir>/SKILL.md` plus
    * optional `scripts/`, `references/`, …) into `skills/<slug>/`.
    */
-  async installFromDir(srcDir: string, slug = path.basename(path.resolve(srcDir))): Promise<SkillDefinition> {
+  async installFromDir(
+    srcDir: string,
+    slug = path.basename(path.resolve(srcDir)),
+    source: SkillInstallSource = 'dir',
+  ): Promise<SkillDefinition> {
     const raw = await fs.readFile(path.join(srcDir, 'SKILL.md'), 'utf-8').catch(() => null);
     if (!raw) {
       throw new Error(`No SKILL.md found in ${srcDir}`);
@@ -49,7 +55,7 @@ export class SkillInstaller {
     const dest = path.join(this.workspaceSkillsDir, slug);
     await fs.rm(dest, { recursive: true, force: true });
     await fs.cp(srcDir, dest, { recursive: true });
-    await this.recordInstall(skill, 'dir');
+    await this.recordInstall(skill, source);
     return skill;
   }
 
@@ -87,7 +93,7 @@ export class SkillInstaller {
     await this.writeManifest(manifest);
   }
 
-  private async recordInstall(skill: SkillDefinition, source: 'bundled' | 'url' | 'dir'): Promise<void> {
+  private async recordInstall(skill: SkillDefinition, source: SkillInstallSource): Promise<void> {
     const manifest = await this.readManifest();
     const entry = {
       slug: skill.metadata.slug,
