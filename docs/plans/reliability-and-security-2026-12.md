@@ -1,6 +1,6 @@
 # Reliability and security plan (December 2026)
 
-**Status:** stages 1 to 3 implemented, stage 4 blocked on an owner decision. IDs refer to the [roadmap](../ROADMAP.md), which holds the current status of each gap.
+**Status:** stages 1 to 4 implemented. IDs refer to the [roadmap](../ROADMAP.md), which holds the current status of each gap.
 
 ## Goal
 
@@ -44,12 +44,11 @@ Close the open P0 and P1 gaps before adding new surface: first what can leak or 
 
 Audit findings, removal of the unused tool bus and roadmap reconciliation (PR 136).
 
-## Stage 4: plugins (blocked)
+## Stage 4: plugins, phase 1 (done)
 
-Phase 1 of [ADR-0040](../adr/README.md) (T-058): bundle format, plus local and git install with rollback. It starts once the ADR is accepted. Large files (`slash-commands-extras.ts`, `packages/platform/src/index.ts`) are split when a change touches them, not as a task of its own.
+Phase 1 of [ADR-0040](../adr/README.md) (T-058): bundle format, plus local and git install with rollback. Accepted on 2026-12-23; see the [plugin reference](../reference/plugins.md). Later phases (importers, registry, export) are not part of this plan. Large files (`slash-commands-extras.ts`, `packages/platform/src/index.ts`) are split when a change touches them, not as a task of its own.
 
 ## Open decisions
 
-1. Accept or reject ADR-0040.
-2. Qdrant: implement or deprecate the stub. Recommendation: deprecate.
-3. R-07: whether the agent body or the persona is the system prompt.
+1. Qdrant: implement or deprecate the stub. Recommendation: deprecate.
+2. R-07: whether the agent body or the persona is the system prompt.

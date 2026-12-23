@@ -90,6 +90,7 @@ export {
   importSkills,
   findSkillDirs,
   isGitSource,
+  cloneGitSource,
   type SkillImportOptions,
 } from './skill-import.js';
 export { validateParams, interpolateArgs, SkillParamError } from './param-validator.js';

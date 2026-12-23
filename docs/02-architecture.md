@@ -85,8 +85,9 @@ Level 1 was verified under load on 2026-10-24 ([post-refactoring/03](audits/post
 
 ## Extension points
 
-There is **no plugin system** ([ROADMAP T-058](ROADMAP.md#p2-and-below)). The supported ways to extend Anvio without changing code:
+The supported ways to extend Anvio without changing code:
 
+- **Plugin bundles.** Install skills, agents, personas and MCP servers together from a directory or git ([reference](reference/plugins.md)).
 - **Skills.** Install from a directory, git or a catalog URL; upgrade and remove ([05](05-skills.md), [37](37-skills-catalog.md)).
 - **MCP servers.** Configure in `workspace/mcp/servers.yaml`, or let an agent add them through `mcp_manage` ([07](07-mcp.md)).
 - **Event hooks.** `script` and `webhook` handlers ([31](31-event-hooks.md)).

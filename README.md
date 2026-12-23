@@ -147,7 +147,7 @@ Everything else is implemented and covered by the test suite.
 - Prose skills (`SKILL.md`) and composable YAML skills with typed parameters and conditional steps.
 - Install from a directory, git or a catalog; upgrade, validate and test.
 - The learning loop proposes skill drafts, which you promote manually.
-- No plugin system; see [Plugin System](#plugin-system).
+- Plugin bundles add files, not code; see [Plugin System](#plugin-system).
 
 ### Channels
 
@@ -384,7 +384,7 @@ Details: [docs/07-mcp.md](docs/07-mcp.md), [docs/71-mcp-setup-guide.md](docs/71-
 
 ## Plugin System
 
-Anvio does **not** have a plugin system: there is no plugin manager, manifest, registry or plugin lifecycle. Extend it through these mechanisms, each with its own install and enable path:
+`anvio plugin install <dir|git-url>` adds a bundle of skills, agents, personas and MCP servers in one step, and `anvio plugin remove` takes it out again ([reference](docs/reference/plugins.md)). There is no registry or upgrade yet. Each mechanism can also be used on its own:
 
 | Mechanism                | Install / activate                              | Update / remove                           | Permissions                                                                |
 | ------------------------ | ----------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
@@ -394,7 +394,7 @@ Anvio does **not** have a plugin system: there is no plugin manager, manifest, r
 | Blueprints and workflows | `workspace/blueprints/`, `workspace/workflows/` | Edit the files                            | Run as normal agent tasks                                                  |
 | Model endpoints          | `provider: custom` + `baseUrl`                  | Edit the frontmatter                      | —                                                                          |
 
-New channels, runtimes, non-OpenAI-compatible providers and built-in tools require code changes. A plugin manager is tracked as [T-058](docs/ROADMAP.md#p2-and-below).
+New channels, runtimes, non-OpenAI-compatible providers and built-in tools require code changes. Later plugin phases are tracked as [T-058](docs/ROADMAP.md#p2-and-below).
 
 ## Skills
 

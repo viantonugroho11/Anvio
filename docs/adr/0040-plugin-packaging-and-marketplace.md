@@ -1,6 +1,6 @@
 # ADR-0040: Plugin packaging + cross-ecosystem marketplace
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-23); phase 1 implemented
 - **Date:** 2026-12-21
 - **Deciders:** Repository owner
 - **Related:** [ADR-0036](0036-agent-managed-skills-and-mcp-servers.md) (agent-managed skills/MCP), [ADR-0037](0037-remote-mcp-servers-over-http.md) (remote MCP), [ADR-0038](0038-extensible-agent-platform-positioning.md) (extensible platform), [ADR-0039](0039-in-house-mcp-client.md) (MCP client)
@@ -150,6 +150,15 @@ anvio plugin export --format anvio|claude|hermes
 3. **Registry** — marketplace index fetch, `search`, `marketplace add`.
 4. **Cursor import + `export`** — rules mapping, shim emission.
 5. **(Optional) web marketplace** in `apps/web`, backed by the same index.
+
+### 7. Phase 1 as implemented
+
+See the [plugin reference](../reference/plugins.md). Differences from the design above:
+
+- `spec.tools` is shown at install and never written to the gateway allow-list. A bundle cannot carry tool code, so there is nothing to register, and `--enable-tools` does not exist.
+- An install refuses to replace an existing skill, agent, persona or MCP server.
+- The installed git commit is recorded. `requires.engines` is shown, not checked.
+- `upgrade`, `--scope`, `owner/repo` shorthand and archives are not implemented. Upgrade waits for the open question on user edits.
 
 ## Consequences
 

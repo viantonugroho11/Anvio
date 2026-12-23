@@ -13,6 +13,7 @@ import {
   cmdPlanner,
   cmdWorkflow,
 } from './commands/planning.js';
+import { cmdPlugin } from './commands/plugins.js';
 import {
   cmdAcp,
   cmdChannels,
@@ -164,6 +165,10 @@ async function main() {
     case 'skills':
       await cmdSkill(args.slice(1));
       break;
+    case 'plugin':
+    case 'plugins':
+      await cmdPlugin(args.slice(1));
+      break;
     case 'mcp':
       await cmdMcp(args.slice(1));
       break;
@@ -246,6 +251,7 @@ Execution & Providers
   anvio routing show|providers|catalog|test  Provider routing and fallback
   anvio usage stats [--json] [--last 24h] Token usage from audit ledger
   anvio skill catalog|install|import|validate|upgrade|test  Skills catalog management & testing
+  anvio plugin install|list|info|remove  Plugin bundles: skills, agents, personas, MCP servers
   anvio mcp list|test|health|preset    MCP integration servers
   anvio tools list|test                Built-in tool gateway (Phase H)
   anvio kb list|ingest|sync|import-manifest   Knowledge base pipeline

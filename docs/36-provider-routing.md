@@ -120,7 +120,7 @@ anvio routing stats --last 24h
 
 ## Extension Guide
 
-> **Status (2026-10-25):** items below that mention a _plugin_ or _plugin manifest_ describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
+> **Status (2026-10-25):** items below that mention a _plugin_ or _plugin manifest_ describe design intent. [Plugin bundles](reference/plugins.md) carry skills, agents, personas and MCP servers only; extending this subsystem today means changing the package code.
 
 1. Add custom strategies via plugin
 2. Implement `TaskClassifier` for domain-specific routing

@@ -1187,6 +1187,12 @@ export {
 
 export type { ChannelHubPort, AgentInbox, WhatsAppChannel };
 export { bootstrapA2A, type A2ABootstrapOptions } from './a2a-bootstrap.js';
+export {
+  PluginManager,
+  type PluginInstallOptions,
+  type PluginInstallResult,
+  type PluginRemoveResult,
+} from './plugins/plugin-manager.js';
 export { findRepoRoot, findWorkspacePath } from './find-workspace.js';
 export { publishAgentRunCompleted, finalizeAgentRun } from './agent-run.js';
 export {
