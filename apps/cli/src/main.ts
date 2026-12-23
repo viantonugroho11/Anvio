@@ -37,6 +37,7 @@ import {
   cmdStop,
 } from './commands/sessions.js';
 import { cmdKb, cmdLearning, cmdSkill, cmdTools, cmdVoice } from './commands/skills.js';
+import { cmdUpdate } from './commands/maintenance.js';
 import { ensureDefaultWorkspace, resolveWorkspacePath } from './cli-context.js';
 
 /** Replaced at bundle time by scripts/bundle-cli.mjs; undefined in a repo build. */
@@ -52,6 +53,7 @@ const NO_WORKSPACE_COMMANDS = new Set([
   'version',
   '--version',
   '-v',
+  'update',
 ]);
 
 const args = process.argv.slice(2);
@@ -66,6 +68,9 @@ async function main() {
     case '--version':
     case '-v':
       console.log(VERSION);
+      break;
+    case 'update':
+      await cmdUpdate(args.slice(1), VERSION);
       break;
     case 'init':
       await cmdInit(args[1]);
@@ -208,6 +213,7 @@ function printHelp() {
 Core
   anvio init [path]                    Create a workspace with a starter agent (default ~/.anvio/workspace)
   anvio --version                      Print the CLI version
+  anvio update [--check]               Update Anvio to the latest release (re-runs the installer)
   anvio agents list                    List configured agents
   anvio chat [--agent NAME]            Interactive chat session
   anvio run <agent> [message]          Run task (--detach for background)
