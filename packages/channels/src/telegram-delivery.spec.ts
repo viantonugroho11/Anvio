@@ -145,3 +145,37 @@ describe('Telegram long replies', () => {
     for (const send of sends) expect(String(send.body.text).length).toBeLessThanOrEqual(4096);
   });
 });
+
+describe('Telegram approval prompt with Markdown characters', () => {
+  const request = {
+    sessionId: 's1',
+    requestId: 'req-1',
+    toolName: 'anvio_channel__request_approval',
+    reason: 'Approve first MCP use: workbench.list_integrations',
+    actions: ['approve', 'reject'] as Array<'approve' | 'reject'>,
+  };
+  const buttons = (call?: Call) =>
+    JSON.stringify((call?.body.reply_markup as { inline_keyboard?: unknown })?.inline_keyboard);
+
+  it('escapes the reason so an unpaired underscore cannot reject the prompt', async () => {
+    const { channel, calls } = makeChannel();
+    await channel.sendApprovalRequest('s1', request);
+
+    const send = calls.find((c) => c.method === 'sendMessage');
+    expect(send?.body.text).toContain('workbench.list\\_integrations');
+    expect(buttons(send)).toContain('approve:req-1');
+  });
+
+  it('keeps the buttons when it has to fall back to plain text', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { channel, calls } = makeChannel({
+      fail: (call) => (call.body.parse_mode ? "Bad Request: can't parse entities" : null),
+    });
+    await channel.sendApprovalRequest('s1', request);
+
+    const last = calls.filter((c) => c.method === 'sendMessage').at(-1);
+    expect(last?.body.text).toContain('workbench.list_integrations');
+    expect(buttons(last)).toContain('approve:req-1');
+    expect(buttons(last)).toContain('reject:req-1');
+  });
+});

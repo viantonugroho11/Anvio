@@ -27,7 +27,6 @@ import type {
   AgentInbox,
   ModelProvider,
   ChannelType,
-  RuntimeApprovalPort,
   MemoryConfig,
 } from '@anvio/core';
 import { createEventBus, EventSubjects } from '@anvio/events';
@@ -35,6 +34,7 @@ import { createLogger } from '@anvio/observability';
 import { runShutdownSteps } from './process-guards.js';
 import { RunAdmission } from './run-admission.js';
 import { SessionIdleQueue } from './session-idle-queue.js';
+import { createRuntimeApprovalPort } from './runtime-approval-port.js';
 import { ToolApprovalGate } from './tool-approval-gate.js';
 import { createMemoryProvider, type GbrainClient, type GbrainConfig } from '@anvio/memory';
 import { createCredentialPoolManager } from '@anvio/credentials';
@@ -537,18 +537,10 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
   // lets such a runtime hold its call open on a real channel approval. Only
   // wired when the harness is on — with no approver policy there is nothing
   // to ask, and the SDK keeps its own default behaviour.
-  const runtimeApprovalPort: RuntimeApprovalPort = {
-    async requestApproval(request) {
-      const approved = await harness.requestApprovalAndWait(
-        request.sessionId,
-        request.channel as ChannelType,
-        request.summary,
-        request.toolName,
-        request.input,
-      );
-      return { approved, reason: approved ? undefined : 'Approval denied or timed out' };
-    },
-  };
+  const runtimeApprovalPort = createRuntimeApprovalPort({
+    requestApprovalAndWait: (...args) => harness.requestApprovalAndWait(...args),
+    mcpGate: mcpFirstCallGate,
+  });
 
   const runtimeFactory = createRuntimeFactory({
     agentRuntime: localRuntime,
