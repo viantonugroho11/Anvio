@@ -176,46 +176,9 @@ Everything else is implemented and covered by the test suite.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph In[Entry points]
-    CLI[anvio CLI]
-    GW[Gateway daemon<br/>HTTP + WebSocket]
-    CH[15 chat channels]
-    A2AIN[A2A callers]
-  end
-  PLAT[Platform<br/>composition root]
-  subgraph Core[Agent runtime]
-    LOOP[Tool loop<br/>approvals, checkpoints]
-    MODELS[Model router<br/>18 providers]
-    TOOLS[Tool gateway<br/>built-ins + MCP]
-  end
-  subgraph Out[Delegation targets]
-    SUB[Workspace sub-agents]
-    REMOTE[External A2A agents]
-    VENDOR[Vendor runtimes<br/>Claude Code, Cursor, Codex, Antigravity]
-  end
-  subgraph Ctx[Context and state]
-    ID[Persona + soul]
-    MEM[Memory + learning]
-    SK[Skills]
-    WS[(workspace/)]
-  end
-  CLI --> PLAT
-  GW --> PLAT
-  CH --> GW
-  A2AIN --> GW
-  PLAT --> LOOP
-  LOOP --> MODELS
-  LOOP --> TOOLS
-  TOOLS --> SUB
-  TOOLS --> REMOTE
-  LOOP -. runtime .-> VENDOR
-  LOOP --> ID
-  LOOP --> MEM
-  LOOP --> SK
-  MEM --> WS
-```
+[![How Anvio works: one message travels through nine layers, from the chat app to the reply](docs/assets/architecture/anvio-architecture.png)](docs/assets/architecture/anvio-architecture.png)
+
+The diagram follows one message through Anvio. Read the yellow numbers 1–6 in order: the message arrives, the gatekeeper checks it, it joins the queue, the agent thinks, tools do the work, and the reply goes back. Click the image for full size, or open the [SVG](docs/assets/architecture/anvio-architecture.svg).
 
 | Component                                        | Responsibility                                                           |
 | ------------------------------------------------ | ------------------------------------------------------------------------ |
