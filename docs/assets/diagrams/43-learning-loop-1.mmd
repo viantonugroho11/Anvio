@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant Runtime
+  participant ToolGateway
+  participant LearningEngine
+  participant Memory
+  participant Skills
+
+  Runtime->>ToolGateway: call(tool)
+  ToolGateway->>LearningEngine: onToolUseCompleted
+  LearningEngine->>Skills: draft → auto-promote
+
+  Runtime->>LearningEngine: onSessionCompleted
+  LearningEngine->>Memory: facts + LLM summary
+  LearningEngine->>Skills: LLM skill draft

@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant Cron
+  participant AutoEngine
+  participant StateStore
+  participant Blueprint
+  participant EventBus
+
+  Cron->>AutoEngine: tick(now)
+  AutoEngine->>StateStore: shouldRun(slug, schedule)?
+  StateStore-->>AutoEngine: yes
+  AutoEngine->>Blueprint: execute(daily-summary)
+  Blueprint-->>AutoEngine: result
+  AutoEngine->>StateStore: recordLastRun(slug, now)
+  AutoEngine->>EventBus: AUTOMATION_COMPLETED

@@ -1,0 +1,42 @@
+flowchart TB
+  subgraph workspace [Workspace — Portable Root]
+    souls[souls/]
+    goals[goals/]
+    agents[agents/]
+    skills[skills/]
+    kanban[kanban/]
+    automations[automations/]
+    blueprints[blueprints/]
+    memory[memory/]
+    credentials[credentials/]
+    mcp[mcp/]
+  end
+
+  subgraph core [Core Layer — packages/core]
+    schemas[Schemas & Ports]
+    events[Event Subjects]
+  end
+
+  subgraph engines [Engines]
+    soulEngine[Soul Engine]
+    goalEngine[Goal Engine]
+    autoEngine[Automation Engine]
+    cronEngine[Cron Scheduler]
+    kanbanEngine[Kanban Engine]
+    batchEngine[Batch Engine]
+    hookEngine[Hook Engine]
+  end
+
+  subgraph providers [Pluggable Providers]
+    memProv[Memory Providers]
+    runProv[Runtime Providers]
+    modelProv[Model Providers]
+    credPool[Credential Pools]
+  end
+
+  workspace --> core
+  core --> engines
+  engines --> providers
+  hookEngine --> events
+  autoEngine --> cronEngine
+  kanbanEngine --> runProv

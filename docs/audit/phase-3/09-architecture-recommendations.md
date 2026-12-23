@@ -10,34 +10,7 @@ Kandidat (Core → PluginManager → Registry → adapter A2A/MCP/Model/Tool/Ski
 
 ## 2. Arsitektur target (adapter-based)
 
-```mermaid
-flowchart TB
-  CH["Channels / API / CLI / A2A / ACP"] --> PLAT
-  subgraph PLAT["packages/platform (composition root)"]
-    PM["PluginManager<br/>load · enable · disable · health"]
-    PR[("plugins.lock.json<br/>id, version, source, sha/integrity, trust, permissions, state")]
-    POL["PolicyGate<br/>manifest permissions → allow/deny"]
-    PM --> PR
-    PM --> POL
-  end
-  POL --> TR["ToolRegistry (RuntimeToolPort chain)"]
-  POL --> MR["ModelProviderRegistry.upsert"]
-  POL --> CR["ChannelHub.register"]
-  POL --> SR["Skill catalog"]
-  POL --> MEMR["Memory provider slot"]
-  POL --> AX["A2AExtensionRegistry / RemoteAgentRegistry"]
-  POL --> MCPR["IntegrationRegistry (MCP)"]
-  CORE["Agent runtime (unchanged)"] --> TR
-  CORE --> MR
-  subgraph Isolated["trust: isolated (default for external sources)"]
-    P1["plugin process / MCP server<br/>env allow-list, workdir, no secrets unless granted"]
-  end
-  subgraph Trusted["trust: trusted (operator-approved, pinned)"]
-    P2["in-process module: register(ctx)"]
-  end
-  PM --> P1
-  PM --> P2
-```
+![2. Arsitektur target](../../assets/diagrams/audit-phase-3-09-architecture-recommendations-1.svg)
 
 ### Kontrak plugin minimal
 

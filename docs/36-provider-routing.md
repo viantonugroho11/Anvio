@@ -4,13 +4,13 @@ Advanced model and runtime routing with strategy-based selection and automatic f
 
 ## Routing Strategies
 
-| Strategy | Optimizes For | Selection Criteria |
-|----------|---------------|-------------------|
-| `cheapest` | Cost | Lowest $/token |
-| `fastest` | Latency | Historical p95 latency |
-| `highest_quality` | Quality | Capability tier + benchmark scores |
-| `coding_optimized` | Code tasks | Models tuned for code |
-| `research_optimized` | Research tasks | Long context + reasoning |
+| Strategy             | Optimizes For  | Selection Criteria                 |
+| -------------------- | -------------- | ---------------------------------- |
+| `cheapest`           | Cost           | Lowest $/token                     |
+| `fastest`            | Latency        | Historical p95 latency             |
+| `highest_quality`    | Quality        | Capability tier + benchmark scores |
+| `coding_optimized`   | Code tasks     | Models tuned for code              |
+| `research_optimized` | Research tasks | Long context + reasoning           |
 
 ## Configuration
 
@@ -64,61 +64,11 @@ spec:
 
 ## Architecture
 
-```mermaid
-flowchart TB
-  subgraph request [Incoming Request]
-    agent[Agent Run]
-    skill[Skill Context]
-  end
-
-  subgraph router [Model Router]
-    classifier[Task Classifier]
-    strategy[Strategy Selector]
-    selector[Provider Selector]
-    fallback[Fallback Chain]
-  end
-
-  subgraph pools [Credential Pools]
-    credMgr[Pool Manager]
-  end
-
-  subgraph providers [Model Providers]
-    anthropic[Anthropic]
-    openai[OpenAI]
-    gemini[Gemini]
-    ollama[Ollama]
-  end
-
-  agent --> classifier
-  skill --> classifier
-  classifier --> strategy
-  strategy --> selector
-  selector --> credMgr
-  credMgr --> providers
-  selector --> fallback
-  fallback --> credMgr
-```
+![Architecture](assets/diagrams/36-provider-routing-1.svg)
 
 ## Sequence: Failover Chain
 
-```mermaid
-sequenceDiagram
-  participant Agent
-  participant Router
-  participant Primary
-  participant Fallback1
-  participant Fallback2
-
-  Agent->>Router: chat(taskType=coding)
-  Router->>Primary: anthropic.chat()
-  Primary-->>Router: Error (429 rate limit)
-  Router->>Router: log + mark rate limited
-  Router->>Fallback1: openai.chat()
-  Fallback1-->>Router: Error (timeout)
-  Router->>Fallback2: gemini.chat()
-  Fallback2-->>Router: Success
-  Router-->>Agent: response + metadata(failover=true)
-```
+![Sequence: Failover Chain](assets/diagrams/36-provider-routing-2.svg)
 
 ## Task Classification
 
@@ -135,20 +85,20 @@ Routes selected by:
 # workspace/agents/architect.yaml
 spec:
   model:
-    routing: coding          # Uses routes.coding
+    routing: coding # Uses routes.coding
     override:
-      provider: anthropic    # Force provider (skip routing)
+      provider: anthropic # Force provider (skip routing)
       model: claude-opus-4-20250514
 ```
 
 ## Fallback Rules
 
-| Condition | Action |
-|-----------|--------|
-| Rate limit (429) | Next in fallback chain |
+| Condition            | Action                                       |
+| -------------------- | -------------------------------------------- |
+| Rate limit (429)     | Next in fallback chain                       |
 | Auth error (401/403) | Rotate credential, retry once, then fallback |
-| Timeout | Next in fallback chain |
-| All exhausted | Return error with audit trail |
+| Timeout              | Next in fallback chain                       |
+| All exhausted        | Return error with audit trail                |
 
 ## Metrics & Observability
 
@@ -170,7 +120,7 @@ anvio routing stats --last 24h
 
 ## Extension Guide
 
-> **Status (2026-10-25):** items below that mention a *plugin* or *plugin manifest* describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
+> **Status (2026-10-25):** items below that mention a _plugin_ or _plugin manifest_ describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
 
 1. Add custom strategies via plugin
 2. Implement `TaskClassifier` for domain-specific routing

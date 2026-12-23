@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> idle: sessions.create
+  idle --> calling_model: worker menerima AGENT_RUN_REQUESTED
+  calling_model --> awaiting_approval: chunk approval_required (checkpoint disimpan)
+  awaiting_approval --> calling_model: APPROVAL_DECIDED → run ulang dengan resumeDecision
+  calling_model --> completed: chunk done
+  calling_model --> failed: chunk error / stop request
+  completed --> calling_model: pesan berikutnya
+  failed --> calling_model: pesan berikutnya
+  calling_model --> calling_model: crash proses (tidak pernah dipulihkan) ⚠

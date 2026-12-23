@@ -1,0 +1,12 @@
+flowchart TB
+  A[Task execution]:::ok --> B[Collect observations]:::partial
+  B --> C[Evaluate outcome]:::missing
+  C --> D[Identify success/failure]:::missing
+  D --> E[Extract reusable knowledge]:::ok
+  E --> F[Validate knowledge]:::missing
+  F --> G[Store memory / skill candidate]:::ok
+  G --> H[Retrieve on future tasks]:::partial
+  H --> I[Measure improvement]:::missing
+  classDef ok fill:#d4edda,stroke:#28a745;
+  classDef partial fill:#fff3cd,stroke:#ffc107;
+  classDef missing fill:#f8d7da,stroke:#dc3545;

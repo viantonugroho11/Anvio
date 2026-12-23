@@ -4,11 +4,11 @@ Execute large-scale operations with parallel execution, retry policies, and prog
 
 ## Use Cases
 
-| Scenario | Input | Output |
-|----------|-------|--------|
-| Review 50 repositories | `repos.txt` | 50 review reports |
-| Analyze 100 documents | `docs/` directory | Summary index |
-| Generate reports for projects | Goal slugs | Markdown reports |
+| Scenario                      | Input             | Output            |
+| ----------------------------- | ----------------- | ----------------- |
+| Review 50 repositories        | `repos.txt`       | 50 review reports |
+| Analyze 100 documents         | `docs/` directory | Summary index     |
+| Generate reports for projects | Goal slugs        | Markdown reports  |
 
 ## Batch Job Schema
 
@@ -17,7 +17,7 @@ apiVersion: anvio.io/v1
 kind: BatchJob
 metadata:
   id: batch-20260619-001
-  createdAt: "2026-06-19T08:00:00Z"
+  createdAt: '2026-06-19T08:00:00Z'
 spec:
   name: Review 50 repositories
   blueprint: repository-analysis
@@ -42,62 +42,11 @@ spec:
 
 ## Architecture
 
-```mermaid
-flowchart TB
-  subgraph input [Input]
-    file[File List]
-    dir[Directory Scan]
-    api[API Pagination]
-  end
-
-  subgraph engine [Batch Engine]
-    planner[Job Planner]
-    scheduler[Work Scheduler]
-    worker[Item Worker]
-    progress[Progress Tracker]
-    retry[Retry Manager]
-  end
-
-  subgraph execution [Execution]
-    blueprint[Blueprint Runner]
-    agent[Agent Runtime]
-  end
-
-  input --> planner
-  planner --> scheduler
-  scheduler --> worker
-  worker --> blueprint
-  worker --> agent
-  worker --> progress
-  worker --> retry
-  retry --> worker
-```
+![Architecture](assets/diagrams/32-batch-processing-1.svg)
 
 ## Sequence: Parallel Batch Run
 
-```mermaid
-sequenceDiagram
-  participant CLI
-  participant BatchEngine
-  participant Scheduler
-  participant Worker
-  participant Blueprint
-  participant Progress
-
-  CLI->>BatchEngine: run(batchJob)
-  BatchEngine->>Scheduler: planItems(input, concurrency=5)
-  loop Each wave (5 parallel)
-    Scheduler->>Worker: processItem(item)
-    Worker->>Blueprint: execute(blueprint, item)
-    Blueprint-->>Worker: result
-    Worker->>Progress: update(completed/total)
-    alt failure + retries left
-      Worker->>Worker: backoff + retry
-    end
-  end
-  BatchEngine->>Progress: finalize()
-  BatchEngine->>CLI: BatchResult
-```
+![Sequence: Parallel Batch Run](assets/diagrams/32-batch-processing-2.svg)
 
 ## Progress Tracking
 
@@ -119,8 +68,8 @@ workspace/batch/batch-20260619-001/
 
 ```yaml
 # status.yaml
-status: running          # pending | running | completed | failed | partial
-startedAt: "2026-06-19T08:00:00Z"
+status: running # pending | running | completed | failed | partial
+startedAt: '2026-06-19T08:00:00Z'
 completedAt: null
 stats:
   total: 50
@@ -132,12 +81,12 @@ stats:
 
 ## Retry Policies
 
-| Policy | Behavior |
-|--------|----------|
-| `maxAttempts: 3` | Up to 3 tries per item |
-| `backoff: exponential` | 1s, 2s, 4s, ... |
-| `backoff: fixed` | Constant delay |
-| `retryOn: [timeout, rate_limit]` | Selective retry |
+| Policy                           | Behavior               |
+| -------------------------------- | ---------------------- |
+| `maxAttempts: 3`                 | Up to 3 tries per item |
+| `backoff: exponential`           | 1s, 2s, 4s, ...        |
+| `backoff: fixed`                 | Constant delay         |
+| `retryOn: [timeout, rate_limit]` | Selective retry        |
 
 ## CLI
 
@@ -166,14 +115,14 @@ spec:
     type: file
     path: repos.txt
     itemTemplate:
-      repository: "{{line}}"
+      repository: '{{line}}'
 ```
 
 Blueprint receives `{ repository: "org/repo" }` per item.
 
 ## Extension Guide
 
-> **Status (2026-10-25):** items below that mention a *plugin* or *plugin manifest* describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
+> **Status (2026-10-25):** items below that mention a _plugin_ or _plugin manifest_ describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
 
 1. Add input types: `directory`, `json-array`, `api-pagination`
 2. Custom retry classifiers via plugin
@@ -181,12 +130,12 @@ Blueprint receives `{ repository: "org/repo" }` per item.
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Stuck batch | `anvio batch cancel <id>` then `resume --retry-failed` |
-| Rate limited | Reduce `concurrency`, increase backoff |
-| Partial failure | Check `errors/` directory, fix, resume |
-| Clean up | `anvio batch clean --older-than 30d` |
+| Scenario        | Action                                                 |
+| --------------- | ------------------------------------------------------ |
+| Stuck batch     | `anvio batch cancel <id>` then `resume --retry-failed` |
+| Rate limited    | Reduce `concurrency`, increase backoff                 |
+| Partial failure | Check `errors/` directory, fix, resume                 |
+| Clean up        | `anvio batch clean --older-than 30d`                   |
 
 ## Package Boundaries
 

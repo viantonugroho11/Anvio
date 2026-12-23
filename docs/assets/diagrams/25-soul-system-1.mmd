@@ -1,0 +1,9 @@
+flowchart LR
+  soul[Soul — persistent identity]
+  persona[Persona — template]
+  agent[Agent — executable config]
+
+  persona -.->|bootstrap| soul
+  soul --> agent
+  agent -->|runtime| session[Session]
+  soul -->|injects context| session

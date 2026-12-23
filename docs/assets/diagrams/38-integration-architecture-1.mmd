@@ -1,0 +1,31 @@
+flowchart TB
+  subgraph anvio [Anvio]
+    tools[Tool Registry]
+    channels[Channel Hub]
+    hooks[Hook Engine]
+    mcpClient[MCP Client]
+  end
+
+  subgraph integrations [Integration Layer]
+    registry[Integration Registry]
+    mcpBridge[MCP Bridge]
+    adapters[Direct Adapters]
+  end
+
+  subgraph external [External Services]
+    github[GitHub]
+    jira[Jira]
+    slack[Slack]
+    pg[PostgreSQL]
+  end
+
+  tools --> registry
+  channels --> registry
+  hooks --> registry
+  registry --> mcpBridge
+  registry --> adapters
+  mcpBridge --> mcpClient
+  mcpClient --> github
+  mcpClient --> jira
+  adapters --> slack
+  adapters --> pg

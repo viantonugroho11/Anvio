@@ -26,19 +26,19 @@ apiVersion: anvio.io/v1
 kind: Goal
 metadata:
   slug: project-refactor
-  createdAt: "2026-06-01T00:00:00Z"
-  updatedAt: "2026-06-19T08:00:00Z"
+  createdAt: '2026-06-01T00:00:00Z'
+  updatedAt: '2026-06-19T08:00:00Z'
 spec:
   title: Finish software project refactor
   description: Migrate monolith modules to packages with tests
-  status: active          # active | paused | completed | archived
-  priority: high          # critical | high | medium | low
+  status: active # active | paused | completed | archived
+  priority: high # critical | high | medium | low
   progress:
     percent: 35
     milestones:
       - name: Extract core package
         completed: true
-        completedAt: "2026-06-10"
+        completedAt: '2026-06-10'
       - name: Migrate agents package
         completed: false
   assignedAgents:
@@ -51,54 +51,27 @@ spec:
   tags:
     - engineering
     - q2-2026
-  dueDate: "2026-08-31"
+  dueDate: '2026-08-31'
 ```
 
 ## Lifecycle
 
-```mermaid
-stateDiagram-v2
-  [*] --> active: create
-  active --> paused: pause
-  paused --> active: resume
-  active --> completed: complete
-  completed --> archived: archive
-  paused --> archived: archive
-  active --> archived: archive
-```
+![Lifecycle](assets/diagrams/26-goal-system-1.svg)
 
 ## Architecture
 
-```mermaid
-sequenceDiagram
-  participant User
-  participant GoalEngine
-  participant GoalStore
-  participant EventBus
-  participant HookEngine
-
-  User->>GoalEngine: createGoal(spec)
-  GoalEngine->>GoalStore: write goals/{slug}.yaml
-  GoalEngine->>EventBus: GOAL_CREATED
-  EventBus->>HookEngine: onGoalCreated
-  User->>GoalEngine: updateProgress(35%)
-  GoalEngine->>GoalStore: patch progress
-  GoalEngine->>EventBus: GOAL_PROGRESS_UPDATED
-  User->>GoalEngine: complete()
-  GoalEngine->>EventBus: GOAL_COMPLETED
-  EventBus->>HookEngine: onGoalCompleted
-```
+![Architecture](assets/diagrams/26-goal-system-2.svg)
 
 ## Operations
 
-| Operation | CLI | Event |
-|-----------|-----|-------|
-| Create | `anvio goal create` | `GOAL_CREATED` |
-| Progress | `anvio goal progress <slug> --percent 35` | `GOAL_PROGRESS_UPDATED` |
-| Complete | `anvio goal complete <slug>` | `GOAL_COMPLETED` |
-| Pause | `anvio goal pause <slug>` | `GOAL_PAUSED` |
-| Resume | `anvio goal resume <slug>` | `GOAL_RESUMED` |
-| Prioritize | `anvio goal prioritize --order ...` | `GOAL_REPRIORITIZED` |
+| Operation  | CLI                                       | Event                   |
+| ---------- | ----------------------------------------- | ----------------------- |
+| Create     | `anvio goal create`                       | `GOAL_CREATED`          |
+| Progress   | `anvio goal progress <slug> --percent 35` | `GOAL_PROGRESS_UPDATED` |
+| Complete   | `anvio goal complete <slug>`              | `GOAL_COMPLETED`        |
+| Pause      | `anvio goal pause <slug>`                 | `GOAL_PAUSED`           |
+| Resume     | `anvio goal resume <slug>`                | `GOAL_RESUMED`          |
+| Prioritize | `anvio goal prioritize --order ...`       | `GOAL_REPRIORITIZED`    |
 
 ## Prioritization
 
@@ -122,12 +95,12 @@ spec:
 
 ## Integration Points
 
-| System | Integration |
-|--------|-------------|
-| **Kanban** | Tasks link via `linkedTasks` |
-| **Automation** | Goal triggers fire automations |
-| **Soul** | Soul long-term goals may sync bidirectionally |
-| **Batch** | Batch jobs can target goal slugs |
+| System         | Integration                                   |
+| -------------- | --------------------------------------------- |
+| **Kanban**     | Tasks link via `linkedTasks`                  |
+| **Automation** | Goal triggers fire automations                |
+| **Soul**       | Soul long-term goals may sync bidirectionally |
+| **Batch**      | Batch jobs can target goal slugs              |
 
 ## Extension Guide
 
@@ -137,11 +110,11 @@ spec:
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Audit active goals | `anvio goal list --status active` |
-| Export for report | `anvio goal export --format markdown` |
-| Recover deleted goal | Restore from git history |
+| Scenario             | Action                                |
+| -------------------- | ------------------------------------- |
+| Audit active goals   | `anvio goal list --status active`     |
+| Export for report    | `anvio goal export --format markdown` |
+| Recover deleted goal | Restore from git history              |
 
 ## Package Boundaries
 

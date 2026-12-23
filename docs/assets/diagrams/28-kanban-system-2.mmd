@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> idle
+  idle --> assigned: assign
+  assigned --> working: pick up
+  working --> blocked: dependency
+  blocked --> working: unblocked
+  working --> review: submit
+  review --> done: approved
+  review --> working: changes requested
+  done --> [*]

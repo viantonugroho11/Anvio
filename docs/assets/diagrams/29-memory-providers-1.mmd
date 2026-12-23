@@ -1,0 +1,25 @@
+flowchart TB
+  subgraph config [Configuration]
+    yaml[anvio.yaml]
+  end
+
+  subgraph factory [Memory Factory]
+    registry[Provider Registry]
+  end
+
+  subgraph providers [MemoryProvider Implementations]
+    fs[Filesystem]
+    sqlite[SQLite]
+    pg[PostgreSQL]
+    qdrant[Qdrant]
+    honcho[Honcho]
+    custom[Custom Plugin]
+  end
+
+  yaml --> registry
+  registry --> fs
+  registry --> sqlite
+  registry --> pg
+  registry --> qdrant
+  registry --> honcho
+  registry --> custom

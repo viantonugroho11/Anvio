@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant Cron
+  participant Automation
+  participant BlueprintExec
+  participant Agent
+  participant Channel
+
+  Cron->>Automation: trigger(daily-summary)
+  Automation->>BlueprintExec: run(daily-summary, inputs)
+  BlueprintExec->>Agent: step gather
+  Agent-->>BlueprintExec: summary text
+  BlueprintExec->>BlueprintExec: step format
+  BlueprintExec->>Channel: step deliver
+  BlueprintExec-->>Automation: completed

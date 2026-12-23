@@ -1,0 +1,32 @@
+flowchart TB
+  subgraph request [Incoming Request]
+    agent[Agent Run]
+    skill[Skill Context]
+  end
+
+  subgraph router [Model Router]
+    classifier[Task Classifier]
+    strategy[Strategy Selector]
+    selector[Provider Selector]
+    fallback[Fallback Chain]
+  end
+
+  subgraph pools [Credential Pools]
+    credMgr[Pool Manager]
+  end
+
+  subgraph providers [Model Providers]
+    anthropic[Anthropic]
+    openai[OpenAI]
+    gemini[Gemini]
+    ollama[Ollama]
+  end
+
+  agent --> classifier
+  skill --> classifier
+  classifier --> strategy
+  strategy --> selector
+  selector --> credMgr
+  credMgr --> providers
+  selector --> fallback
+  fallback --> credMgr

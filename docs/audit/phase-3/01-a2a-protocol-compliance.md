@@ -14,22 +14,7 @@ Poin spec yang dipakai sebagai acuan: header `A2A-Version` (kosong = 0.3), `A2A-
 
 ## 2. Arsitektur
 
-```mermaid
-flowchart LR
-  subgraph Gateway["gateway-http (port gateway)"]
-    R["/a2a, /.well-known/agent.json, /agent-card.json, /agents.json"]
-  end
-  R --> EX[A2AServer.handleRequest → express app]
-  EX --> CARD[agentCardHandler]
-  EX --> RPC[jsonRpcHandler]
-  EX --> REST[restHandler]
-  RPC --> DRH[DefaultRequestHandler<br/>InMemoryTaskStore<br/>InMemoryPushNotificationStore]
-  REST --> DRH
-  DRH --> EXE[AnvioAgentExecutor]
-  EXE --> ON[bootstrapA2A.onMessage]
-  ON --> SS[sessions.create userId='a2a-remote']
-  ON --> RT[runtime.run(defaultAgent) — non-streaming]
-```
+![2. Arsitektur](../../assets/diagrams/audit-phase-3-01-a2a-protocol-compliance-1.svg)
 
 Server A2A tidak listen sendiri; ia dipasang di HTTP gateway (`gateway-http.ts:308-316`), di belakang autentikasi gateway apa pun yang berlaku untuk path tersebut (tidak ditelusuri lebih lanjut).
 

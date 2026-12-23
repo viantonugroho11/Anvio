@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant CLI
+  participant AgentRuntime
+  participant CursorRuntime
+  participant ACP
+  participant Cursor
+
+  CLI->>AgentRuntime: run(session, agent, input)
+  AgentRuntime->>CursorRuntime: run(request)
+  CursorRuntime->>ACP: sendPrompt(context)
+  ACP->>Cursor: agent execution
+  Cursor-->>ACP: stream chunks
+  ACP-->>CursorRuntime: RuntimeStreamEvent
+  CursorRuntime-->>AgentRuntime: AgentResult

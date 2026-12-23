@@ -7,7 +7,7 @@ Vendor-agnostic runtime layer that decouples Anvio from any single coding agent 
 ```typescript
 // packages/core/src/ports/runtime-provider.port.ts (planned)
 interface RuntimeProvider {
-  readonly runtimeId: string;  // claude-code | cursor | codex | local
+  readonly runtimeId: string; // claude-code | cursor | codex | local
 
   capabilities(): RuntimeCapabilities;
 
@@ -30,13 +30,13 @@ interface RuntimeCapabilities {
 
 ## Implementations
 
-| Runtime | ID | Use Case |
-|---------|-----|----------|
-| **Claude Code Runtime** | `claude-code` | Anthropic CLI agent |
-| **Cursor Runtime** | `cursor` | Cursor agent via MCP/ACP |
-| **Codex Runtime** | `codex` | OpenAI Codex CLI (`codex exec`) |
-| **Antigravity Runtime** | `antigravity` | Google Antigravity CLI (`agy -p`) |
-| **Local Runtime** | `local` | Direct model provider (default Level 1) |
+| Runtime                 | ID            | Use Case                                |
+| ----------------------- | ------------- | --------------------------------------- |
+| **Claude Code Runtime** | `claude-code` | Anthropic CLI agent                     |
+| **Cursor Runtime**      | `cursor`      | Cursor agent via MCP/ACP                |
+| **Codex Runtime**       | `codex`       | OpenAI Codex CLI (`codex exec`)         |
+| **Antigravity Runtime** | `antigravity` | Google Antigravity CLI (`agy -p`)       |
+| **Local Runtime**       | `local`       | Direct model provider (default Level 1) |
 
 ## Configuration
 
@@ -69,7 +69,7 @@ spec:
 # workspace/agents/architect.yaml
 spec:
   runtime:
-    provider: cursor        # Override default
+    provider: cursor # Override default
     fallback: local
   model:
     provider: anthropic
@@ -101,13 +101,13 @@ anvio runtime test codex
 anvio runtime test antigravity
 ```
 
-| Flag | Official CLI | Auth stored as |
-|------|--------------|----------------|
-| `--claude` | `claude setup-token` | OAuth token (Pro/Max) |
-| `--cursor` | `agent login` | Cursor CLI session |
-| `--codex` | `codex login` | `~/.codex/auth.json` snapshot |
-| `--antigravity` | `agy auth login` (auto-installs CLI if missing) | Google Sign-In / system keyring snapshot |
-| `--nous` | none (browser 1-click) — local OAuth callback host | Nous Portal access token (model + tools grant) |
+| Flag            | Official CLI                                       | Auth stored as                                 |
+| --------------- | -------------------------------------------------- | ---------------------------------------------- |
+| `--claude`      | `claude setup-token`                               | OAuth token (Pro/Max)                          |
+| `--cursor`      | `agent login`                                      | Cursor CLI session                             |
+| `--codex`       | `codex login`                                      | `~/.codex/auth.json` snapshot                  |
+| `--antigravity` | `agy auth login` (auto-installs CLI if missing)    | Google Sign-In / system keyring snapshot       |
+| `--nous`        | none (browser 1-click) — local OAuth callback host | Nous Portal access token (model + tools grant) |
 
 Optional: `--token TOKEN` (claude/codex/antigravity/nous), `--binary NAME` (custom CLI path), `--no-install` (skip Antigravity auto-install).
 
@@ -135,8 +135,8 @@ Agent binding:
 ```yaml
 spec:
   runtime:
-    provider: claude-code   # or cursor | codex | antigravity
-    fallbacks: [cursor, codex, local]   # chain A → B → C (auth failover)
+    provider: claude-code # or cursor | codex | antigravity
+    fallbacks: [cursor, codex, local] # chain A → B → C (auth failover)
     # fallback: local                    # shorthand single hop
 ```
 
@@ -146,55 +146,11 @@ Server/Docker OAuth: see [ADR 0009 — Docker, server, and headless OAuth](./adr
 
 ## Architecture
 
-```mermaid
-flowchart TB
-  subgraph anvio [Anvio Core]
-    agentRuntime[AgentRuntime]
-    runtimeFactory[Runtime Factory]
-  end
-
-  subgraph providers [RuntimeProvider]
-    local[Local Runtime]
-    cursor[Cursor Runtime]
-    claude[Claude Code Runtime]
-    codex[Codex Runtime]
-  end
-
-  subgraph external [External Agents]
-    modelProv[Model Providers]
-    acp[ACP / MCP Bridge]
-    cli[External CLIs]
-  end
-
-  agentRuntime --> runtimeFactory
-  runtimeFactory --> local
-  runtimeFactory --> cursor
-  runtimeFactory --> claude
-  runtimeFactory --> codex
-  local --> modelProv
-  cursor --> acp
-  claude --> cli
-  codex --> cli
-```
+![Architecture](assets/diagrams/30-runtime-providers-1.svg)
 
 ## Sequence: Agent Run via Cursor Runtime
 
-```mermaid
-sequenceDiagram
-  participant CLI
-  participant AgentRuntime
-  participant CursorRuntime
-  participant ACP
-  participant Cursor
-
-  CLI->>AgentRuntime: run(session, agent, input)
-  AgentRuntime->>CursorRuntime: run(request)
-  CursorRuntime->>ACP: sendPrompt(context)
-  ACP->>Cursor: agent execution
-  Cursor-->>ACP: stream chunks
-  ACP-->>CursorRuntime: RuntimeStreamEvent
-  CursorRuntime-->>AgentRuntime: AgentResult
-```
+![Sequence: Agent Run via Cursor Runtime](assets/diagrams/30-runtime-providers-2.svg)
 
 ## Code Execution Engine
 
@@ -202,13 +158,13 @@ Separate from agent runtime — executes code in controlled environments.
 
 ### Supported Runtimes
 
-| Runtime | Sandbox | Default |
-|---------|---------|---------|
-| **Shell** | process limits | Yes |
-| **Python** | subprocess + limits | Yes |
-| **Node.js** | subprocess + limits | Yes |
-| **Go** | subprocess + limits | Yes |
-| **Docker** | container sandbox | Optional (Level 3) |
+| Runtime     | Sandbox             | Default            |
+| ----------- | ------------------- | ------------------ |
+| **Shell**   | process limits      | Yes                |
+| **Python**  | subprocess + limits | Yes                |
+| **Node.js** | subprocess + limits | Yes                |
+| **Go**      | subprocess + limits | Yes                |
+| **Docker**  | container sandbox   | Optional (Level 3) |
 
 ### Execution Port
 
@@ -238,14 +194,14 @@ interface CodeExecutionResult {
 
 ### Security Requirements
 
-| Control | Implementation |
-|---------|----------------|
-| **Sandboxing** | Process isolation; Docker optional |
-| **Limits** | CPU, memory, disk quotas |
-| **Timeouts** | Hard kill after `timeoutMs` |
-| **Auditing** | Every execution logged to `workspace/audit/executions/` |
-| **Network** | Disabled by default; opt-in per tool |
-| **Filesystem** | Scoped to workspace or worktree |
+| Control        | Implementation                                          |
+| -------------- | ------------------------------------------------------- |
+| **Sandboxing** | Process isolation; Docker optional                      |
+| **Limits**     | CPU, memory, disk quotas                                |
+| **Timeouts**   | Hard kill after `timeoutMs`                             |
+| **Auditing**   | Every execution logged to `workspace/audit/executions/` |
+| **Network**    | Disabled by default; opt-in per tool                    |
+| **Filesystem** | Scoped to workspace or worktree                         |
 
 ### Configuration
 
@@ -267,7 +223,7 @@ spec:
 
 ## Extension Guide
 
-> **Status (2026-10-25):** items below that mention a *plugin* or *plugin manifest* describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
+> **Status (2026-10-25):** items below that mention a _plugin_ or _plugin manifest_ describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
 
 1. Implement `RuntimeProvider` for new editor/agent CLIs
 2. Register via plugin manifest (`type: runtime-provider`)
@@ -275,12 +231,12 @@ spec:
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Switch runtime | Update agent YAML `spec.runtime.provider` |
-| Debug ACP connection | `anvio runtime test cursor` |
-| Audit executions | `anvio audit executions --last 24h` |
-| Kill runaway process | `anvio execution kill <auditId>` |
+| Scenario             | Action                                    |
+| -------------------- | ----------------------------------------- |
+| Switch runtime       | Update agent YAML `spec.runtime.provider` |
+| Debug ACP connection | `anvio runtime test cursor`               |
+| Audit executions     | `anvio audit executions --last 24h`       |
+| Kill runaway process | `anvio execution kill <auditId>`          |
 
 ## Package Boundaries
 

@@ -4,26 +4,26 @@ Event-driven hook system for extending Anvio behavior without modifying core cod
 
 ## Hook Events
 
-| Hook | Trigger | Payload |
-|------|---------|---------|
-| `onSessionStart` | Session created | `{ sessionId, agentId, userId }` |
-| `onSessionEnd` | Session closed | `{ sessionId, reason }` |
-| `onGoalCreated` | Goal created | `{ goalSlug, spec }` |
-| `onGoalCompleted` | Goal completed | `{ goalSlug }` |
-| `onTaskAssigned` | Kanban task assigned | `{ taskId, assignee }` |
-| `onTaskCompleted` | Task moved to done | `{ taskId }` |
-| `onToolExecuted` | Tool invocation | `{ sessionId, toolName, status }` |
-| `onWorkflowCompleted` | Blueprint/automation done | `{ workflowId, status }` |
-| `onSoulEvolved` | Soul updated | `{ soulSlug, changes }` |
-| `onAutomationFailed` | Automation error | `{ slug, error }` |
+| Hook                  | Trigger                   | Payload                           |
+| --------------------- | ------------------------- | --------------------------------- |
+| `onSessionStart`      | Session created           | `{ sessionId, agentId, userId }`  |
+| `onSessionEnd`        | Session closed            | `{ sessionId, reason }`           |
+| `onGoalCreated`       | Goal created              | `{ goalSlug, spec }`              |
+| `onGoalCompleted`     | Goal completed            | `{ goalSlug }`                    |
+| `onTaskAssigned`      | Kanban task assigned      | `{ taskId, assignee }`            |
+| `onTaskCompleted`     | Task moved to done        | `{ taskId }`                      |
+| `onToolExecuted`      | Tool invocation           | `{ sessionId, toolName, status }` |
+| `onWorkflowCompleted` | Blueprint/automation done | `{ workflowId, status }`          |
+| `onSoulEvolved`       | Soul updated              | `{ soulSlug, changes }`           |
+| `onAutomationFailed`  | Automation error          | `{ slug, error }`                 |
 
 ## Hook Types
 
-| Type | Description | Example |
-|------|-------------|---------|
-| **Local Script** | Shell/Node script | `hooks/on-session-start.sh` |
-| **MCP Integration** | Call MCP tool | `mcp://slack/post-message` |
-| **Webhook** | HTTP POST | `https://api.example.com/hooks` |
+| Type                | Description       | Example                         |
+| ------------------- | ----------------- | ------------------------------- |
+| **Local Script**    | Shell/Node script | `hooks/on-session-start.sh`     |
+| **MCP Integration** | Call MCP tool     | `mcp://slack/post-message`      |
+| **Webhook**         | HTTP POST         | `https://api.example.com/hooks` |
 
 ## File Layout
 
@@ -52,8 +52,8 @@ spec:
           server: slack
           tool: post_message
           args:
-            channel: "#anvio"
-            text: "Session started: {{sessionId}}"
+            channel: '#anvio'
+            text: 'Session started: {{sessionId}}'
 
     - event: onGoalCompleted
       handlers:
@@ -63,8 +63,8 @@ spec:
           headers:
             Authorization: Bearer ${WEBHOOK_TOKEN}
           body:
-            goal: "{{goalSlug}}"
-            completedAt: "{{timestamp}}"
+            goal: '{{goalSlug}}'
+            completedAt: '{{timestamp}}'
 
     - event: onToolExecuted
       handlers:
@@ -76,59 +76,11 @@ spec:
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph sources [Event Sources]
-    runtime[Agent Runtime]
-    goals[Goal Engine]
-    kanban[Kanban Engine]
-    automation[Automation Engine]
-  end
-
-  subgraph hooks [Hook Engine]
-    bus[Event Bus]
-    registry[Hook Registry]
-    dispatcher[Handler Dispatcher]
-  end
-
-  subgraph handlers [Handlers]
-    script[Local Scripts]
-    mcp[MCP Tools]
-    webhook[Webhooks]
-  end
-
-  runtime --> bus
-  goals --> bus
-  kanban --> bus
-  automation --> bus
-  bus --> registry
-  registry --> dispatcher
-  dispatcher --> script
-  dispatcher --> mcp
-  dispatcher --> webhook
-```
+![Architecture](assets/diagrams/31-event-hooks-1.svg)
 
 ## Sequence: Tool Executed Hook
 
-```mermaid
-sequenceDiagram
-  participant Runtime
-  participant EventBus
-  participant HookEngine
-  participant Script
-  participant MCP
-
-  Runtime->>EventBus: TOOL_EXECUTED
-  EventBus->>HookEngine: dispatch(onToolExecuted)
-  HookEngine->>HookEngine: match handlers + filters
-  par Script handler
-    HookEngine->>Script: exec audit-tool.sh
-    Script-->>HookEngine: exit 0
-  and MCP handler
-    HookEngine->>MCP: call tool (if configured)
-  end
-  HookEngine-->>EventBus: hooks completed
-```
+![Sequence: Tool Executed Hook](assets/diagrams/31-event-hooks-2.svg)
 
 ## Handler Contract
 
@@ -169,7 +121,7 @@ filter:
 
 ## Extension Guide
 
-> **Status (2026-10-25):** items below that mention a *plugin* or *plugin manifest* describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
+> **Status (2026-10-25):** items below that mention a _plugin_ or _plugin manifest_ describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
 
 1. Add hooks to `workspace/hooks/hooks.yaml`
 2. Create handler scripts with executable permissions
@@ -177,12 +129,12 @@ filter:
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Disable hook | Comment out in `hooks.yaml` |
-| Debug handler | `anvio hooks test onSessionStart --dry-run` |
-| View hook logs | `workspace/audit/hooks/` |
-| Handler timeout | Increase `timeoutMs` or optimize script |
+| Scenario        | Action                                      |
+| --------------- | ------------------------------------------- |
+| Disable hook    | Comment out in `hooks.yaml`                 |
+| Debug handler   | `anvio hooks test onSessionStart --dry-run` |
+| View hook logs  | `workspace/audit/hooks/`                    |
+| Handler timeout | Increase `timeoutMs` or optimize script     |
 
 ## Package Boundaries
 

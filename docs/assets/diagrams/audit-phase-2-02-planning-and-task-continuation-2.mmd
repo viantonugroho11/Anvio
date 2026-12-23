@@ -1,0 +1,13 @@
+stateDiagram-v2
+  [*] --> queued
+  queued --> running: lease diambil (per-session lock)
+  running --> waiting_approval
+  running --> waiting_event
+  running --> scheduled: "lanjutkan nanti"
+  waiting_approval --> queued: keputusan
+  waiting_event --> queued: event cocok
+  scheduled --> queued: waktu tiba
+  running --> succeeded
+  running --> failed
+  running --> cancelled
+  running --> queued: lease kedaluwarsa (crash) — retry ≤ N

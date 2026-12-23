@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant CLI
+  participant SoulEngine
+  participant SoulStore
+  participant MemoryProvider
+  participant Runtime
+
+  CLI->>SoulEngine: loadSoul(slug)
+  SoulEngine->>SoulStore: read workspace/souls/architect-soul.yaml
+  SoulEngine->>MemoryProvider: loadRelationshipMemory(soul, userId)
+  SoulEngine->>Runtime: assembleSoulContext(soul)
+  Runtime->>Runtime: merge soul context (not raw system prompt)
+  Note over Runtime: Soul context is structured metadata,<br/>separate from agent systemPrompt

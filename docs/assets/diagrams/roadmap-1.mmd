@@ -1,0 +1,9 @@
+flowchart LR
+  T007[T-007 env allow-list] --> T047[T-047 MCP and hook secrets]
+  T006[T-006 policy port] --> T058[T-058 plugin manager]
+  T047 --> T058
+  T048[T-048 A2A client auth] --> T056[T-056 remote registry]
+  T049[T-049 A2A sessions] --> T050[T-050 approval, stream, artifact]
+  T010[T-010 cancel I/O] --> T051[T-051 A2A cancel]
+  R01[R-01 shutdown drain] --> T067[T-067 readyz and drain]
+  T058 --> T057[T-057 A2A extensions]

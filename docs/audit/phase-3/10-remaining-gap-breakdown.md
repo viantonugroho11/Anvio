@@ -34,17 +34,4 @@ Melanjutkan backlog Phase 2 ([07](../phase-2/07-remaining-gap-breakdown.md)): **
 
 ## 3. Urutan dependensi
 
-```mermaid
-flowchart LR
-  T046[T-046 MCP stdio] --> T017[T-017 MCP fidelity]
-  T047[T-047 MCP secrets] --> T058
-  T007[T-007 env allow-list] --> T047
-  T006[T-006 PolicyToolPort] --> T058[T-058 PluginManager]
-  T046 --> T058
-  T048[T-048 A2A client auth] --> T056[T-056 remote registry]
-  T052[T-052 A2A secure defaults]
-  T049[T-049 A2A sessions] --> T050[T-050 approval/stream/artifact]
-  T010[T-010 cancel] --> T051[T-051 A2A cancel]
-  T058 --> T057[T-057 A2A extensions]
-  T058 --> T059[T-059 open channel/runtime types]
-```
+![3. Urutan dependensi](../../assets/diagrams/audit-phase-3-10-remaining-gap-breakdown-1.svg)

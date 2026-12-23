@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant Editor
+  participant ACPServer
+  participant RuntimeBridge
+  participant AgentRuntime
+  participant Workspace
+
+  Editor->>ACPServer: prompt(agent, message, context)
+  ACPServer->>RuntimeBridge: translate(request)
+  RuntimeBridge->>Workspace: loadAgent + soul + skills
+  RuntimeBridge->>AgentRuntime: run(session, agent, input)
+  AgentRuntime-->>RuntimeBridge: stream chunks
+  RuntimeBridge-->>ACPServer: ACP stream events
+  ACPServer-->>Editor: display response

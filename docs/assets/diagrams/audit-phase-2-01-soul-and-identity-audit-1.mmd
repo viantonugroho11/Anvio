@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  participant Op as Operator / CLI / API
+  participant FS as workspace/souls
+  participant SS as SoulService
+  participant RT as DefaultAgentRuntime
+  participant MEM as MemoryProvider
+  participant LE as LearningEngine
+  participant SG as soul-gate (harness)
+  Op->>FS: tulis SOUL.md (manual) / importFromMarkdown / create
+  Note over FS: tidak ada versi, overwrite langsung
+  SG->>FS: parse ## Approvers / ## Mandate (boot + reload)
+  RT->>SS: loadContext(agent.spec.soul, userId) setiap turn
+  SS->>FS: read + parse (frontmatter evolution, sections)
+  SS->>MEM: getByUser(userId, 'fact', 20)
+  SS-->>RT: SoulContext (identity + relationshipFacts)
+  RT->>RT: systemPrompt = persona ⟶ skills ⟶ soul (+facts) ⟶ tool instructions
+  RT->>RT: loop agent
+  Note over LE: setelah run: soul = spec.defaultSoul (bukan soul agent!)
+  LE->>MEM: nudge facts (regex atas pesan user)
+  LE->>FS: draft skill / auto-promote (bergantung evolution)
+  Note over RT: turn berikutnya memuat facts baru ke blok soul

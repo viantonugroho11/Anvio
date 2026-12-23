@@ -113,20 +113,7 @@ curl http://127.0.0.1:3001/health         # → {"status":"ok",...}
 
 ## How a turn runs
 
-```mermaid
-flowchart TD
-  U[Message<br/>CLI · channel · HTTP] --> H[Harness<br/>engagement rules]
-  H --> Q[Worker queue<br/>one turn per session]
-  Q --> C[Build context<br/>persona + soul + skills + memory]
-  C --> M[Model router<br/>provider · fallback · budget]
-  M -->|tool calls| G{Tool gateway<br/>allow-list · egress · approval}
-  G -->|needs approval| AP[Pause → anvio approve]
-  AP --> G
-  G --> X[Built-in tool · MCP tool · delegate_task · a2a_delegate]
-  X -->|result| M
-  M -->|final answer| R[Reply + session saved]
-  R --> L[Learning loop<br/>summary · memory nudge · skill draft]
-```
+![How a turn runs](assets/diagrams/getting-started-1.svg)
 
 The loop runs up to 5 tool rounds per turn by default. See [03 — Agent runtime](./03-runtime.md) for the full lifecycle.
 

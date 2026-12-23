@@ -11,16 +11,16 @@ Reusable workflow templates — installable, composable, and shareable without m
 
 ## Bundled Catalog
 
-| Blueprint | Description | Trigger Example |
-|-----------|-------------|-----------------|
-| `daily-summary` | Summarize notifications and activity | Cron 08:00 daily |
-| `weekly-review` | Review project progress and goals | Cron Monday 09:00 |
-| `github-triage` | Triage open issues and PRs | Event: schedule |
-| `repository-analysis` | Analyze repo structure and health | Batch input |
-| `documentation-generator` | Generate/update docs from codebase | Manual / goal |
-| `release-preparation` | Checklist for release readiness | Goal completed |
-| `security-audit` | Run security checks on codebase | Cron weekly |
-| `research-report` | Deep research on a topic | Manual |
+| Blueprint                 | Description                          | Trigger Example   |
+| ------------------------- | ------------------------------------ | ----------------- |
+| `daily-summary`           | Summarize notifications and activity | Cron 08:00 daily  |
+| `weekly-review`           | Review project progress and goals    | Cron Monday 09:00 |
+| `github-triage`           | Triage open issues and PRs           | Event: schedule   |
+| `repository-analysis`     | Analyze repo structure and health    | Batch input       |
+| `documentation-generator` | Generate/update docs from codebase   | Manual / goal     |
+| `release-preparation`     | Checklist for release readiness      | Goal completed    |
+| `security-audit`          | Run security checks on codebase      | Cron weekly       |
+| `research-report`         | Deep research on a topic             | Manual            |
 
 ## File Layout
 
@@ -43,8 +43,8 @@ apiVersion: anvio.io/v1
 kind: Blueprint
 metadata:
   slug: daily-summary
-  version: "1.0.0"
-  catalog: bundled              # bundled | community | team | private
+  version: '1.0.0'
+  catalog: bundled # bundled | community | team | private
 spec:
   description: Summarize notifications and recent activity
   inputs:
@@ -65,15 +65,15 @@ spec:
 
     - id: format
       type: transform
-      input: "{{steps.gather.output}}"
+      input: '{{steps.gather.output}}'
       template: |
         # Daily Summary — {{date}}
         {{steps.gather.output}}
 
     - id: deliver
       type: channel
-      channel: "{{channel}}"
-      message: "{{steps.format.output}}"
+      channel: '{{channel}}'
+      message: '{{steps.format.output}}'
 
   outputs:
     summary:
@@ -82,17 +82,17 @@ spec:
 
 ## Step Types
 
-| Type | Description |
-|------|-------------|
-| `agent` | Run an agent with templated input |
-| `blueprint` | Invoke nested blueprint |
-| `parallel` | Run steps concurrently |
-| `conditional` | Branch on expression |
-| `transform` | Template/format data |
-| `channel` | Send via channel hub |
-| `hook` | Execute hook handler |
-| `batch` | Fan-out over input list |
-| `mcp` | Call MCP tool |
+| Type          | Description                       |
+| ------------- | --------------------------------- |
+| `agent`       | Run an agent with templated input |
+| `blueprint`   | Invoke nested blueprint           |
+| `parallel`    | Run steps concurrently            |
+| `conditional` | Branch on expression              |
+| `transform`   | Template/format data              |
+| `channel`     | Send via channel hub              |
+| `hook`        | Execute hook handler              |
+| `batch`       | Fan-out over input list           |
+| `mcp`         | Call MCP tool                     |
 
 ## Example: Repository Analysis
 
@@ -112,7 +112,7 @@ spec:
       server: github
       tool: clone_repository
       args:
-        repo: "{{repository}}"
+        repo: '{{repository}}'
 
     - id: analyze
       type: agent
@@ -130,39 +130,12 @@ spec:
         # Repository Analysis: {{repository}}
         {{steps.analyze.output}}
       output: file
-      path: "reports/{{repository | slugify}}.md"
+      path: 'reports/{{repository | slugify}}.md'
 ```
 
 ## Architecture
 
-```mermaid
-flowchart TB
-  subgraph catalog [Blueprint Catalog]
-    bundled[Bundled configs/blueprints/]
-    workspace[User workspace/blueprints/]
-    registry[Catalog Registry]
-  end
-
-  subgraph executor [Blueprint Executor]
-    parser[Step Parser]
-    templater[Template Engine]
-    runner[Step Runner]
-  end
-
-  subgraph invokers [Invokers]
-    cli[CLI]
-    automation[Automation Engine]
-    batch[Batch Engine]
-    kanban[Kanban Actions]
-  end
-
-  bundled --> registry
-  workspace --> registry
-  invokers --> executor
-  executor --> registry
-  runner --> parser
-  runner --> templater
-```
+![Architecture](assets/diagrams/34-blueprint-catalog-1.svg)
 
 ## Installation
 
@@ -190,35 +163,20 @@ spec:
   installed:
     - slug: daily-summary
       source: bundled
-      version: "1.0.0"
-      installedAt: "2026-06-19"
+      version: '1.0.0'
+      installedAt: '2026-06-19'
     - slug: github-triage
       source: bundled
-      version: "1.0.0"
+      version: '1.0.0'
 ```
 
 ## Sequence: Automation Invokes Blueprint
 
-```mermaid
-sequenceDiagram
-  participant Cron
-  participant Automation
-  participant BlueprintExec
-  participant Agent
-  participant Channel
-
-  Cron->>Automation: trigger(daily-summary)
-  Automation->>BlueprintExec: run(daily-summary, inputs)
-  BlueprintExec->>Agent: step gather
-  Agent-->>BlueprintExec: summary text
-  BlueprintExec->>BlueprintExec: step format
-  BlueprintExec->>Channel: step deliver
-  BlueprintExec-->>Automation: completed
-```
+![Sequence: Automation Invokes Blueprint](assets/diagrams/34-blueprint-catalog-2.svg)
 
 ## Extension Guide
 
-> **Status (2026-10-25):** items below that mention a *plugin* or *plugin manifest* describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
+> **Status (2026-10-25):** items below that mention a _plugin_ or _plugin manifest_ describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
 
 1. Create blueprint YAML in `workspace/blueprints/`
 2. Add custom step types via plugin (`type: my-step`)
@@ -226,11 +184,11 @@ sequenceDiagram
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Update bundled blueprint | `anvio blueprint upgrade daily-summary` |
-| Debug step failure | `anvio blueprint run daily-summary --step gather --verbose` |
-| Validate blueprint | `anvio blueprint validate my-blueprint.yaml` |
+| Scenario                 | Action                                                      |
+| ------------------------ | ----------------------------------------------------------- |
+| Update bundled blueprint | `anvio blueprint upgrade daily-summary`                     |
+| Debug step failure       | `anvio blueprint run daily-summary --step gather --verbose` |
+| Validate blueprint       | `anvio blueprint validate my-blueprint.yaml`                |
 
 ## Package Boundaries
 

@@ -4,30 +4,20 @@ A **Soul** is the long-term identity of an agent. It is **not** a system prompt 
 
 ## What a Soul Contains
 
-| Dimension | Description | Example |
-|-----------|-------------|---------|
-| **Identity** | Display name, role, scope | `Architect Soul`, Senior Software Architect |
-| **Personality** | Behavioral traits | thoughtful, structured |
-| **Values** | Non-negotiable principles | simplicity, maintainability |
-| **Preferences** | Interaction defaults | professional conversation |
-| **Communication Style** | Tone, format, language | concise, structured rationale |
-| **Long-Term Goals** | Aspirations tied to the soul | help build maintainable systems |
-| **Behavioral Tendencies** | Recurring patterns | consider tradeoffs before recommending |
-| **Relationship Memory** | Facts about the user relationship | prefers diagrams in architecture reviews |
+| Dimension                 | Description                       | Example                                     |
+| ------------------------- | --------------------------------- | ------------------------------------------- |
+| **Identity**              | Display name, role, scope         | `Architect Soul`, Senior Software Architect |
+| **Personality**           | Behavioral traits                 | thoughtful, structured                      |
+| **Values**                | Non-negotiable principles         | simplicity, maintainability                 |
+| **Preferences**           | Interaction defaults              | professional conversation                   |
+| **Communication Style**   | Tone, format, language            | concise, structured rationale               |
+| **Long-Term Goals**       | Aspirations tied to the soul      | help build maintainable systems             |
+| **Behavioral Tendencies** | Recurring patterns                | consider tradeoffs before recommending      |
+| **Relationship Memory**   | Facts about the user relationship | prefers diagrams in architecture reviews    |
 
 ## Soul vs Persona vs Agent
 
-```mermaid
-flowchart LR
-  soul[Soul — persistent identity]
-  persona[Persona — template]
-  agent[Agent — executable config]
-
-  persona -.->|bootstrap| soul
-  soul --> agent
-  agent -->|runtime| session[Session]
-  soul -->|injects context| session
-```
+![Soul vs Persona vs Agent](assets/diagrams/25-soul-system-1.svg)
 
 - **Persona** (`kind: Persona`): reusable template; optional seed for a new soul
 - **Soul** (`kind: Soul`): persisted identity; evolves over time
@@ -52,9 +42,9 @@ apiVersion: anvio.io/v1
 kind: Soul
 metadata:
   slug: architect-soul
-  version: "1.0.0"
-  createdAt: "2026-06-19T00:00:00Z"
-  updatedAt: "2026-06-19T00:00:00Z"
+  version: '1.0.0'
+  createdAt: '2026-06-19T00:00:00Z'
+  updatedAt: '2026-06-19T00:00:00Z'
 spec:
   name: Architect Soul
   identity:
@@ -79,30 +69,16 @@ spec:
     - consider tradeoffs before recommending
     - prefer simplicity over cleverness
   relationshipMemory:
-    provider: filesystem          # or memory provider ref
+    provider: filesystem # or memory provider ref
     path: architect-soul/relationship
   evolution:
-    allowAutoUpdate: true         # soul can evolve from sessions
-    requireApproval: false        # gate changes behind approval hook
+    allowAutoUpdate: true # soul can evolve from sessions
+    requireApproval: false # gate changes behind approval hook
 ```
 
 ## Architecture
 
-```mermaid
-sequenceDiagram
-  participant CLI
-  participant SoulEngine
-  participant SoulStore
-  participant MemoryProvider
-  participant Runtime
-
-  CLI->>SoulEngine: loadSoul(slug)
-  SoulEngine->>SoulStore: read workspace/souls/architect-soul.yaml
-  SoulEngine->>MemoryProvider: loadRelationshipMemory(soul, userId)
-  SoulEngine->>Runtime: assembleSoulContext(soul)
-  Runtime->>Runtime: merge soul context (not raw system prompt)
-  Note over Runtime: Soul context is structured metadata,<br/>separate from agent systemPrompt
-```
+![Architecture](assets/diagrams/25-soul-system-2.svg)
 
 ## Soul Context Assembly
 
@@ -137,11 +113,11 @@ interface SoulContext {
 
 ## Evolution & Safety
 
-| Mode | Behavior |
-|------|----------|
-| `allowAutoUpdate: false` | Soul is read-only during runs |
-| `requireApproval: true` | Proposed changes go to approval workflow |
-| Hook `onSoulEvolved` | External scripts validate changes |
+| Mode                     | Behavior                                 |
+| ------------------------ | ---------------------------------------- |
+| `allowAutoUpdate: false` | Soul is read-only during runs            |
+| `requireApproval: true`  | Proposed changes go to approval workflow |
+| Hook `onSoulEvolved`     | External scripts validate changes        |
 
 ## CLI Examples
 
@@ -160,12 +136,12 @@ anvio soul show architect-soul --context
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Backup souls | `git add workspace/souls && git commit` |
-| Migrate workspace | Copy `workspace/souls/` to new machine |
-| Reset relationship memory | Delete `workspace/souls/{slug}/relationship/` |
-| Debug context | `anvio soul show architect-soul --context` dumps assembled context |
+| Scenario                  | Action                                                             |
+| ------------------------- | ------------------------------------------------------------------ |
+| Backup souls              | `git add workspace/souls && git commit`                            |
+| Migrate workspace         | Copy `workspace/souls/` to new machine                             |
+| Reset relationship memory | Delete `workspace/souls/{slug}/relationship/`                      |
+| Debug context             | `anvio soul show architect-soul --context` dumps assembled context |
 
 ## Package Boundaries
 

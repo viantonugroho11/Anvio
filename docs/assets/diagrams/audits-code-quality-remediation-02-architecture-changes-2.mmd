@@ -1,0 +1,14 @@
+flowchart LR
+  subgraph After
+    A2[Adapter inbound<br/>Telegram: per-chat queue] --> S2[SessionBridge<br/>per-thread queue]
+    S2 -->|publish| B2[Local bus]
+    B2 --> Q2[Worker: KeyedSerialQueue per session<br/>+ Semaphore 8 + runId]
+    Q2 --> D2[DefaultAgentRuntime<br/>AbortController per session]
+    D2 --> P2[prepareTurn]
+    D2 --> M2[streamModelIteration<br/>guardStream idle timeout]
+    D2 --> T2[executeToolRound<br/>one loop, all results checkpointed]
+    M2 -->|signal| F2[Provider fetch]
+    T2 -->|ctx.signal| G2[ToolGateway]
+    G2 --> EG[egress guard]
+    G2 --> SB[sandbox env allow-list]
+  end

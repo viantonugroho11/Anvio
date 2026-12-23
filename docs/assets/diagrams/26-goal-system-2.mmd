@@ -1,0 +1,17 @@
+sequenceDiagram
+  participant User
+  participant GoalEngine
+  participant GoalStore
+  participant EventBus
+  participant HookEngine
+
+  User->>GoalEngine: createGoal(spec)
+  GoalEngine->>GoalStore: write goals/{slug}.yaml
+  GoalEngine->>EventBus: GOAL_CREATED
+  EventBus->>HookEngine: onGoalCreated
+  User->>GoalEngine: updateProgress(35%)
+  GoalEngine->>GoalStore: patch progress
+  GoalEngine->>EventBus: GOAL_PROGRESS_UPDATED
+  User->>GoalEngine: complete()
+  GoalEngine->>EventBus: GOAL_COMPLETED
+  EventBus->>HookEngine: onGoalCompleted

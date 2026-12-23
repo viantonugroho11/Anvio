@@ -42,33 +42,7 @@ Anvio sebaliknya: platform multi-channel (15 adapter), multi-runtime (loop lokal
 
 ## 4. Alur turn (mode gateway + node)
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant SL as Slack
-  participant GW as Gateway (gateway.ts)
-  participant DB as DB (seen_events, sessions, pending_gates)
-  participant Q as BullMQ (Redis)
-  participant N as Node worker
-  participant M as AgentManager
-  participant SDK as Claude Agent SDK (CLI child)
-  SL->>GW: event (Socket Mode / HTTP)
-  GW->>DB: SeenEvents.tryInsert(channel:ts) — dedup atomik
-  GW->>GW: engagement / mention-only / slash command
-  GW->>DB: findByThread / createForThread
-  GW->>Q: enqueue turn (coalesce bila job pending)
-  N->>Q: claim job (+ session lock SET NX PX)
-  N->>M: pushUser(text) atau boot query({resume})
-  M->>SDK: query(prompt iterable, options{canUseTool, hooks, mcpServers, env: scrubbed})
-  SDK-->>M: tool call → canUseTool
-  M->>GW: /v1 can_use_tool (long-poll pending)
-  GW->>DB: pending_gates row; post kartu
-  SL->>GW: klik Approve/Deny
-  GW->>DB: guarded UPDATE status='pending'→approved
-  GW-->>M: keputusan (gate bus)
-  SDK-->>M: result
-  M->>SL: reply via MCP surface tool
-```
+![4. Alur turn](../../assets/diagrams/audit-phase-4-01-slaude-architecture-analysis-1.svg)
 
 ## 5. Yang SDK sediakan vs yang Slaude bangun
 

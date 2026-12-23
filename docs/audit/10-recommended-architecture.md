@@ -17,46 +17,7 @@ Prinsip: **pertahankan yang sudah bekerja**, tambahkan perubahan terkecil yang m
 
 Diagram kandidat di brief **sebagian besar sudah ada**. Yang perlu ditambahkan hanya kotak bertanda ★.
 
-```mermaid
-flowchart TB
-  subgraph Adapters["Protocol adapters"]
-    CLI[CLI]
-    CH[Channels / Gateway]
-    API[REST API]
-    ACPS["★ ACP stdio agent<br/>(@agentclientprotocol/sdk)"]
-    A2A[A2A]
-  end
-
-  subgraph Runtime["Agent runtime (packages/agents)"]
-    SQ["★ SessionRunQueue<br/>mutex per sessionId"]
-    LOOP[DefaultAgentRuntime loop]
-    BUD["★ RunBudget<br/>iterasi, token, waktu, AbortSignal"]
-    CTX["★ ContextBuilder<br/>token budget + compaction + recall injection"]
-    CP["★ RunJournal<br/>append-only per turn"]
-  end
-
-  subgraph ModelL["Model layer (packages/models)"]
-    SEL["★ ProviderSelector<br/>agent > session > route (opt-in)"]
-    CAPS["★ ModelCapabilities<br/>per model"]
-    MR[ModelRouter + breaker + pools]
-    AD[Adapters]
-  end
-
-  subgraph ToolL["Tool layer"]
-    POL["★ PolicyToolPort<br/>tool-bus policy + agent.spec.tools + approvals"]
-    MCP[McpToolPort + schema passthrough]
-    HAR[HarnessAwareToolPort]
-    GW[ToolGateway]
-    SBX["Sandbox<br/>★ env allow-list"]
-  end
-
-  Adapters --> SQ --> LOOP
-  LOOP --> BUD
-  LOOP --> CTX
-  LOOP --> CP
-  LOOP --> SEL --> CAPS --> MR --> AD
-  LOOP --> POL --> MCP --> HAR --> GW --> SBX
-```
+![2. Konsep target](../assets/diagrams/audit-10-recommended-architecture-1.svg)
 
 ## 3. Perubahan minimal per area
 

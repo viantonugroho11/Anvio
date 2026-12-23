@@ -2,30 +2,7 @@
 
 ## 1. Peta interaksi
 
-```mermaid
-flowchart LR
-  CH[Channels] -->|publish sinkron| BUS[(Event bus lokal)]
-  BUS --> W[gateway-worker]
-  W --> RR[RuntimeRoutingAgentRuntime]
-  RR --> RT[DefaultAgentRuntime]
-  RT --> SOUL[SoulService]
-  SOUL --> MEM[(MemoryProvider)]
-  RT --> MEM
-  RT --> SK[SkillRegistry / triggers]
-  RT --> TP[Tool port chain]
-  TP --> TG[ToolGateway]
-  TG -->|onToolCompleted| LE[LearningEngine]
-  BUS -->|AGENT_RUN_COMPLETED| LE
-  LE --> MEM
-  LE --> SKF[(skills/ + _drafts/)]
-  SKF --> SK
-  MEM -->|facts| SOUL
-  GOAL[GoalEngine] -->|active goal skills| RT
-  TG -->|skill_call| SKE[executeSkill] --> TG
-  SKE --> GOAL
-  AUTO[AutomationEngine] --> BUS
-  ACP[acp HTTP] --> RR
-```
+![1. Peta interaksi](../../assets/diagrams/audit-phase-2-06-cross-cutting-architecture-1.svg)
 
 ## 2. Interaksi yang dinilai
 

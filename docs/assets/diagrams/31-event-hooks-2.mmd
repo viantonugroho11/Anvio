@@ -1,0 +1,17 @@
+sequenceDiagram
+  participant Runtime
+  participant EventBus
+  participant HookEngine
+  participant Script
+  participant MCP
+
+  Runtime->>EventBus: TOOL_EXECUTED
+  EventBus->>HookEngine: dispatch(onToolExecuted)
+  HookEngine->>HookEngine: match handlers + filters
+  par Script handler
+    HookEngine->>Script: exec audit-tool.sh
+    Script-->>HookEngine: exit 0
+  and MCP handler
+    HookEngine->>MCP: call tool (if configured)
+  end
+  HookEngine-->>EventBus: hooks completed

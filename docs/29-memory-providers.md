@@ -34,14 +34,14 @@ interface MemoryProvider {
 
 ## Provider Matrix
 
-| Provider | Level | Storage | Semantic Search | Default |
-|----------|-------|---------|-----------------|---------|
-| **Filesystem** | 1 | JSON/YAML files | No | Yes |
-| **SQLite** | 2 | Single `.db` file | Optional FTS | No |
-| **PostgreSQL** | 3 | Server DB | pgvector optional | No |
-| **Qdrant** | 3 | Vector DB | Yes | No |
-| **Honcho** | 3 | Honcho API | Yes (via Honcho) | No |
-| **Custom** | * | Plugin-defined | Plugin-defined | No |
+| Provider       | Level | Storage           | Semantic Search   | Default |
+| -------------- | ----- | ----------------- | ----------------- | ------- |
+| **Filesystem** | 1     | JSON/YAML files   | No                | Yes     |
+| **SQLite**     | 2     | Single `.db` file | Optional FTS      | No      |
+| **PostgreSQL** | 3     | Server DB         | pgvector optional | No      |
+| **Qdrant**     | 3     | Vector DB         | Yes               | No      |
+| **Honcho**     | 3     | Honcho API        | Yes (via Honcho)  | No      |
+| **Custom**     | *     | Plugin-defined    | Plugin-defined    | No      |
 
 ## Configuration
 
@@ -80,53 +80,11 @@ workspace/memory/
 
 ## Architecture
 
-```mermaid
-flowchart TB
-  subgraph config [Configuration]
-    yaml[anvio.yaml]
-  end
-
-  subgraph factory [Memory Factory]
-    registry[Provider Registry]
-  end
-
-  subgraph providers [MemoryProvider Implementations]
-    fs[Filesystem]
-    sqlite[SQLite]
-    pg[PostgreSQL]
-    qdrant[Qdrant]
-    honcho[Honcho]
-    custom[Custom Plugin]
-  end
-
-  yaml --> registry
-  registry --> fs
-  registry --> sqlite
-  registry --> pg
-  registry --> qdrant
-  registry --> honcho
-  registry --> custom
-```
+![Architecture](assets/diagrams/29-memory-providers-1.svg)
 
 ## Provider Selection Sequence
 
-```mermaid
-sequenceDiagram
-  participant Platform
-  participant Factory
-  participant Config
-  participant Provider
-
-  Platform->>Factory: createMemoryProvider()
-  Factory->>Config: read spec.memory.provider
-  alt filesystem
-    Factory->>Provider: FilesystemMemoryProvider
-  else qdrant
-    Factory->>Provider: QdrantMemoryProvider
-  end
-  Provider-->>Platform: MemoryProvider instance
-  Platform->>Provider: healthCheck()
-```
+![Provider Selection Sequence](assets/diagrams/29-memory-providers-2.svg)
 
 ## Interchangeability Rules
 
@@ -150,10 +108,10 @@ spec:
 
 Maps Anvio concepts:
 
-| Anvio | Honcho |
-|-------|--------|
-| `userId` | Honcho user |
-| `sessionId` | Honcho session |
+| Anvio         | Honcho                  |
+| ------------- | ----------------------- |
+| `userId`      | Honcho user             |
+| `sessionId`   | Honcho session          |
 | `MemoryEntry` | Honcho message/metadata |
 
 ## Custom Provider Plugin
@@ -178,12 +136,12 @@ config:
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Backup memory | Copy `workspace/memory/` or git commit |
+| Scenario         | Action                                                  |
+| ---------------- | ------------------------------------------------------- |
+| Backup memory    | Copy `workspace/memory/` or git commit                  |
 | Switch to SQLite | Change provider, run `anvio memory migrate --to sqlite` |
-| Health check | `anvio providers memory --health` |
-| Clear session | `anvio memory clear-session <id>` |
+| Health check     | `anvio providers memory --health`                       |
+| Clear session    | `anvio memory clear-session <id>`                       |
 
 ## Relationship to Existing Code
 

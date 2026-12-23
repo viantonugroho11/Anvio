@@ -29,24 +29,16 @@ workspace/
 
 ## Portability Guarantees
 
-| Operation | Supported | Notes |
-|-----------|-----------|-------|
-| **Backup** | Yes | Copy or git clone entire `workspace/` |
-| **Git version** | Yes | All configs are human-readable YAML/JSON |
-| **Move machine** | Yes | No DB migration in Level 1 |
-| **Run elsewhere** | Yes | Same `anvio.yaml`, same behavior |
+| Operation         | Supported | Notes                                    |
+| ----------------- | --------- | ---------------------------------------- |
+| **Backup**        | Yes       | Copy or git clone entire `workspace/`    |
+| **Git version**   | Yes       | All configs are human-readable YAML/JSON |
+| **Move machine**  | Yes       | No DB migration in Level 1               |
+| **Run elsewhere** | Yes       | Same `anvio.yaml`, same behavior         |
 
 ## Configuration Hierarchy
 
-```mermaid
-flowchart TB
-  defaults[Platform Defaults]
-  bundled[configs/ — Bundled catalog]
-  workspace[workspace/ — User overrides]
-
-  defaults --> bundled
-  bundled --> workspace
-```
+![Configuration Hierarchy](assets/diagrams/35-workspace-architecture-1.svg)
 
 Resolution order (last wins):
 
@@ -61,7 +53,7 @@ apiVersion: anvio.io/v1
 kind: Workspace
 metadata:
   name: default
-  version: "2.0.0"
+  version: '2.0.0'
 spec:
   auth:
     enabled: false
@@ -92,9 +84,9 @@ All paths in workspace configs are **relative to workspace root**:
 ```yaml
 spec:
   memory:
-    basePath: memory          # → workspace/memory/
+    basePath: memory # → workspace/memory/
   storage:
-    basePath: .               # → workspace/
+    basePath: . # → workspace/
 ```
 
 Environment variable interpolation: `${VAR_NAME}` resolved at load time.
@@ -138,17 +130,17 @@ Safe to commit:
 
 ## Migration Between Levels
 
-| From | To | Action |
-|------|-----|--------|
-| Level 1 (filesystem) | Level 2 (SQLite) | `anvio migrate --memory sqlite` |
-| Level 1 | Level 3 (PostgreSQL) | `anvio migrate --all postgresql` |
-| Any | Any | Provider `migrate()` port method |
+| From                 | To                   | Action                           |
+| -------------------- | -------------------- | -------------------------------- |
+| Level 1 (filesystem) | Level 2 (SQLite)     | `anvio migrate --memory sqlite`  |
+| Level 1              | Level 3 (PostgreSQL) | `anvio migrate --all postgresql` |
+| Any                  | Any                  | Provider `migrate()` port method |
 
 No workspace restructure required — only config change + optional data migration.
 
 ## Extension Guide
 
-> **Status (2026-10-25):** items below that mention a *plugin* or *plugin manifest* describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
+> **Status (2026-10-25):** items below that mention a _plugin_ or _plugin manifest_ describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
 
 1. Add new top-level directories via plugin manifest
 2. Register loaders in `packages/workspace/src/workspace-loader.ts`
@@ -156,21 +148,21 @@ No workspace restructure required — only config change + optional data migrati
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Fresh workspace | `anvio init` creates scaffold + starter YAML configs |
-| Validate workspace | `anvio workspace validate` |
-| Export workspace | `tar czf anvio-workspace.tar.gz workspace/` |
-| Import workspace | Extract + `anvio workspace validate` |
+| Scenario           | Action                                               |
+| ------------------ | ---------------------------------------------------- |
+| Fresh workspace    | `anvio init` creates scaffold + starter YAML configs |
+| Validate workspace | `anvio workspace validate`                           |
+| Export workspace   | `tar czf anvio-workspace.tar.gz workspace/`          |
+| Import workspace   | Extract + `anvio workspace validate`                 |
 
 ### Files Created by `anvio init`
 
-| File | Purpose |
-|------|---------|
-| `anvio.yaml` | Workspace configuration |
+| File                     | Purpose                  |
+| ------------------------ | ------------------------ |
+| `anvio.yaml`             | Workspace configuration  |
 | `providers/routing.yaml` | Model routing & fallback |
-| `mcp/servers.yaml` | MCP server registry |
-| `hooks/hooks.yaml` | Event hook registry |
+| `mcp/servers.yaml`       | MCP server registry      |
+| `hooks/hooks.yaml`       | Event hook registry      |
 
 ## Package Boundaries
 

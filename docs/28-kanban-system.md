@@ -4,13 +4,13 @@ Kanban-style task management with multi-agent assignment, per-agent work state, 
 
 ## Kanban Columns
 
-| Column | Purpose |
-|--------|---------|
+| Column      | Purpose            |
+| ----------- | ------------------ |
 | **Backlog** | Unprioritized work |
-| **Todo** | Ready to start |
-| **Doing** | In progress |
-| **Review** | Awaiting review |
-| **Done** | Completed |
+| **Todo**    | Ready to start     |
+| **Doing**   | In progress        |
+| **Review**  | Awaiting review    |
+| **Done**    | Completed          |
 
 ## File Layout
 
@@ -54,7 +54,7 @@ apiVersion: anvio.io/v1
 kind: KanbanTask
 metadata:
   id: task-001
-  createdAt: "2026-06-19T00:00:00Z"
+  createdAt: '2026-06-19T00:00:00Z'
 spec:
   title: Refactor Authentication
   description: Migrate auth to plugin architecture
@@ -65,7 +65,7 @@ spec:
       id: architect
       state:
         status: researching
-        startedAt: "2026-06-19T08:00:00Z"
+        startedAt: '2026-06-19T08:00:00Z'
         sessionId: sess-abc123
     - type: agent
       id: software-engineer
@@ -87,35 +87,11 @@ spec:
 
 Each assigned agent maintains **independent work state**:
 
-```mermaid
-flowchart TB
-  task[Task: Refactor Authentication]
-
-  subgraph assignees [Assignees]
-    arch[Architect Agent<br/>state: researching]
-    coder[Coding Agent<br/>state: idle]
-    reviewer[Reviewer Agent<br/>state: waiting]
-  end
-
-  task --> arch
-  task --> coder
-  task --> reviewer
-```
+![Multi-Agent Board](assets/diagrams/28-kanban-system-1.svg)
 
 ### Per-Agent State Machine
 
-```mermaid
-stateDiagram-v2
-  [*] --> idle
-  idle --> assigned: assign
-  assigned --> working: pick up
-  working --> blocked: dependency
-  blocked --> working: unblocked
-  working --> review: submit
-  review --> done: approved
-  review --> working: changes requested
-  done --> [*]
-```
+![Per-Agent State Machine](assets/diagrams/28-kanban-system-2.svg)
 
 ## Worker Lanes
 
@@ -140,66 +116,31 @@ spec:
 
 ### Built-in Lanes
 
-| Lane | Skills | Typical Agents |
-|------|--------|----------------|
-| **Research** | research, planning | researcher, architect |
-| **Coding** | coding, debugging | software-engineer |
-| **Review** | code-review | code-reviewer |
-| **Testing** | testing, qa | qa-agent |
-| **Documentation** | documentation | technical-writer |
+| Lane              | Skills             | Typical Agents        |
+| ----------------- | ------------------ | --------------------- |
+| **Research**      | research, planning | researcher, architect |
+| **Coding**        | coding, debugging  | software-engineer     |
+| **Review**        | code-review        | code-reviewer         |
+| **Testing**       | testing, qa        | qa-agent              |
+| **Documentation** | documentation      | technical-writer      |
 
 ### Auto-Assignment Flow
 
-```mermaid
-sequenceDiagram
-  participant Kanban
-  participant LaneRouter
-  participant AgentPool
-  participant Runtime
-
-  Kanban->>LaneRouter: taskReady(task, lane=coding)
-  LaneRouter->>AgentPool: findCapableAgents(skills)
-  AgentPool-->>LaneRouter: [software-engineer]
-  LaneRouter->>Kanban: assign(task, agent)
-  Kanban->>Runtime: run(agent, task.input)
-  Runtime-->>Kanban: update agent state
-```
+![Auto-Assignment Flow](assets/diagrams/28-kanban-system-3.svg)
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph kanban_pkg [packages/kanban]
-    board[Board Manager]
-    taskStore[Task Store]
-    laneRouter[Lane Router]
-    assigner[Auto Assigner]
-  end
-
-  subgraph external [Integrations]
-    goals[Goal Engine]
-    automation[Automation Engine]
-    runtime[Agent Runtime]
-    hooks[Hook Engine]
-  end
-
-  board --> taskStore
-  laneRouter --> assigner
-  assigner --> runtime
-  board --> goals
-  board --> hooks
-  automation --> board
-```
+![Architecture](assets/diagrams/28-kanban-system-4.svg)
 
 ## Events
 
-| Event | When |
-|-------|------|
-| `TASK_CREATED` | New task in backlog |
-| `TASK_ASSIGNED` | Agent or human assigned |
-| `TASK_MOVED` | Column change |
-| `TASK_COMPLETED` | Moved to done |
-| `LANE_QUEUE_UPDATED` | Lane queue changed |
+| Event                | When                    |
+| -------------------- | ----------------------- |
+| `TASK_CREATED`       | New task in backlog     |
+| `TASK_ASSIGNED`      | Agent or human assigned |
+| `TASK_MOVED`         | Column change           |
+| `TASK_COMPLETED`     | Moved to done           |
+| `LANE_QUEUE_UPDATED` | Lane queue changed      |
 
 ## CLI
 
@@ -219,11 +160,11 @@ anvio kanban lanes
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| WIP limit exceeded | Tasks queue in Todo; check `wipLimits` |
-| Stuck agent state | `anvio kanban reset-state task-001 --agent architect` |
-| Board backup | Git commit `workspace/kanban/` |
+| Scenario           | Action                                                |
+| ------------------ | ----------------------------------------------------- |
+| WIP limit exceeded | Tasks queue in Todo; check `wipLimits`                |
+| Stuck agent state  | `anvio kanban reset-state task-001 --agent architect` |
+| Board backup       | Git commit `workspace/kanban/`                        |
 
 ## Package Boundaries
 

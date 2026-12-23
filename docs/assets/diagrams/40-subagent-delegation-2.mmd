@@ -1,0 +1,24 @@
+sequenceDiagram
+  participant Manager
+  participant Orchestrator
+  participant Research
+  participant Architect
+  participant Coder
+  participant EventBus
+
+  Manager->>Orchestrator: execute(plan)
+  Orchestrator->>EventBus: ORCHESTRATION_STARTED
+  Orchestrator->>Research: run(task research-1)
+  Research-->>Orchestrator: result
+  Orchestrator->>EventBus: DELEGATION_PROGRESS(1/4)
+  Orchestrator->>Architect: run(task design-1, context)
+  Architect-->>Orchestrator: result
+  Orchestrator->>Coder: run(task impl-1, worktree)
+  alt failure
+    Coder-->>Orchestrator: error
+    Orchestrator->>Orchestrator: apply onFailure policy
+  else success
+    Coder-->>Orchestrator: result
+  end
+  Orchestrator->>EventBus: ORCHESTRATION_COMPLETED
+  Orchestrator-->>Manager: aggregated results

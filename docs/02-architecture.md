@@ -12,79 +12,7 @@ This page describes the code as of 2026-10-25. Where a capability is partial, th
 
 The overview above follows one message from a chat app to the reply and shows where each package sits. An editable [SVG version](assets/architecture/anvio-architecture.svg) is next to it. The flowchart below is the same map in text form.
 
-```mermaid
-flowchart TB
-  subgraph Entry["Entry points (apps/)"]
-    CLI["cli<br/>anvio chat, run, gateway, ..."]
-    GW["gateway<br/>unified daemon: channels + worker + HTTP + WS"]
-    API["api (NestJS, optional)"]
-    WRK["worker (detached runs)"]
-    WEB["web (Next.js dashboard)"]
-  end
-
-  PLAT["platform<br/>composition root: createPlatform() wires everything from workspace/anvio.yaml"]
-
-  subgraph Runtime["Agent runtime"]
-    AG["agents<br/>tool loop, checkpoints, approvals"]
-    RT["runtimes<br/>local · claude-code · cursor · codex · antigravity · ssh · docker · singularity"]
-    MD["models<br/>18 providers, routing, fallback, budgets"]
-    TL["tools<br/>built-in tool gateway + egress policy"]
-  end
-
-  subgraph Agents["Agent management"]
-    DEL["delegation<br/>delegate_task, mixture_of_agents (depth-limited)"]
-    A2A["a2a<br/>server: Agent Card + JSON-RPC · client: a2a_delegate"]
-    ACP["acp<br/>editor bridge"]
-  end
-
-  subgraph Ext["Extension and knowledge"]
-    MCP["integrations<br/>MCP stdio + HTTP"]
-    SK["skills<br/>prose + composable YAML"]
-    HK["hooks · automation · workflows · blueprints"]
-  end
-
-  subgraph Identity["Identity and memory"]
-    SO["souls + soul-gate<br/>identity, policy, approvers"]
-    PE["personas<br/>system prompt"]
-    ME["memory<br/>filesystem · sqlite · honcho · gbrain"]
-    LE["learning<br/>summaries, nudges, skill drafts"]
-  end
-
-  subgraph Conn["Channels"]
-    CH["channels + harness<br/>15 adapters, engagement, approvals"]
-  end
-
-  subgraph State["State (workspace/)"]
-    WS["workspace + storage<br/>agents/*.md, sessions, config"]
-    EV["events<br/>in-process bus · NATS optional"]
-  end
-
-  CLI --> PLAT
-  GW --> PLAT
-  API --> PLAT
-  WRK --> PLAT
-  WEB -->|HTTP| API
-  PLAT --> AG
-  PLAT --> CH
-  PLAT --> A2A
-  AG --> RT
-  AG --> MD
-  AG --> TL
-  TL --> MCP
-  TL --> DEL
-  TL --> SK
-  DEL --> AG
-  A2A -->|serve| AG
-  A2A -->|delegate to remote agents| EXT["External A2A agents"]
-  RT -->|vendor CLIs| VEND["Claude Code · Cursor · Codex · Antigravity"]
-  AG --> PE
-  AG --> SO
-  AG --> ME
-  AG --> LE
-  CH --> EV
-  EV --> AG
-  AG --> WS
-```
+![System map](assets/diagrams/02-architecture-1.svg)
 
 ## Dependency rule
 
@@ -110,31 +38,7 @@ apps → platform → packages → core
 
 ## How a request is executed
 
-```mermaid
-sequenceDiagram
-  participant U as User / channel
-  participant H as Channel hub + harness
-  participant B as Event bus
-  participant W as Gateway worker
-  participant R as Agent runtime
-  participant M as Model provider
-  participant T as Tool gateway / MCP
-  U->>H: message (thread, user)
-  H->>H: engagement policy (mention / DM / 1on1)
-  H->>B: AGENT_RUN_REQUESTED
-  B->>W: dispatch
-  W->>W: per-session queue + global cap (ANVIO_MAX_CONCURRENT_RUNS)
-  W->>R: stream(session, agent, input)
-  loop until no tool calls (max 5 tool rounds by default)
-    R->>M: chat request (persona + soul + skills + memory)
-    M-->>R: text / tool_use
-    R->>T: execute tools (approval gate if required)
-    T-->>R: tool results
-  end
-  R-->>W: chunks, done(usage)
-  W->>H: reply
-  W->>B: AGENT_RUN_COMPLETED, learning loop
-```
+![How a request is executed](assets/diagrams/02-architecture-2.svg)
 
 Key properties, verified by the E2E suite in `tests/integration/e2e/`:
 

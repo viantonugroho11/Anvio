@@ -1,0 +1,28 @@
+flowchart TB
+  subgraph anvio [Anvio Core]
+    agentRuntime[AgentRuntime]
+    runtimeFactory[Runtime Factory]
+  end
+
+  subgraph providers [RuntimeProvider]
+    local[Local Runtime]
+    cursor[Cursor Runtime]
+    claude[Claude Code Runtime]
+    codex[Codex Runtime]
+  end
+
+  subgraph external [External Agents]
+    modelProv[Model Providers]
+    acp[ACP / MCP Bridge]
+    cli[External CLIs]
+  end
+
+  agentRuntime --> runtimeFactory
+  runtimeFactory --> local
+  runtimeFactory --> cursor
+  runtimeFactory --> claude
+  runtimeFactory --> codex
+  local --> modelProv
+  cursor --> acp
+  claude --> cli
+  codex --> cli

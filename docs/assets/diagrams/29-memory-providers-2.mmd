@@ -1,0 +1,15 @@
+sequenceDiagram
+  participant Platform
+  participant Factory
+  participant Config
+  participant Provider
+
+  Platform->>Factory: createMemoryProvider()
+  Factory->>Config: read spec.memory.provider
+  alt filesystem
+    Factory->>Provider: FilesystemMemoryProvider
+  else qdrant
+    Factory->>Provider: QdrantMemoryProvider
+  end
+  Provider-->>Platform: MemoryProvider instance
+  Platform->>Provider: healthCheck()

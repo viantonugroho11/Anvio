@@ -1,0 +1,59 @@
+flowchart TB
+  subgraph Clients
+    CLI[apps/cli<br/>anvio chat/run]
+    API[apps/api NestJS]
+    GW[apps/gateway<br/>unified daemon]
+    CH[14 channel adapters<br/>packages/channels]
+    ACPH[packages/acp<br/>HTTP+SSE kustom]
+    A2A[packages/a2a]
+  end
+
+  subgraph Platform["packages/platform (composition root, index.ts 1188 baris)"]
+    BUS[Event bus<br/>packages/events]
+    WORKER[gateway-worker.ts<br/>AGENT_RUN_REQUESTED consumer]
+    RR[RuntimeRoutingAgentRuntime]
+  end
+
+  subgraph Runtime
+    DAR[DefaultAgentRuntime<br/>packages/agents/runtime.ts]
+    VEND[Vendor runtimes<br/>claude-code / codex / cursor / antigravity / ssh / modal ...]
+    ORCH[SupervisorOrchestrator]
+  end
+
+  subgraph Model["packages/models"]
+    REG[ModelProviderRegistry]
+    ROUTER[ModelRouter<br/>+ CircuitBreaker + CredentialPools]
+    PROV[Anthropic / Gemini / OpenAI-compatible adapters]
+  end
+
+  subgraph Tools
+    MCPP[McpToolPort]
+    HAR[HarnessAwareToolPort]
+    TG[ToolGateway<br/>73 built-ins]
+    MCPB[McpBridge<br/>stdio/http/stub]
+    EXEC[CodeExecutor<br/>process/docker]
+  end
+
+  subgraph State
+    MEM[FilesystemMemoryProvider<br/>memory/sessions/*.json]
+    SESS[SessionStore<br/>sessions/*.jsonl or sqlite]
+    SOUL[SoulService]
+  end
+
+  CLI --> RR
+  API --> BUS
+  CH --> BUS
+  GW --> BUS
+  BUS --> WORKER --> RR
+  ACPH --> RR
+  A2A --> RR
+  RR -->|primary=local| DAR
+  RR -->|primary=vendor| VEND
+  DAR --> REG
+  DAR --> ROUTER --> PROV
+  DAR --> MCPP --> HAR --> TG --> EXEC
+  MCPP --> MCPB
+  DAR --> MEM
+  DAR --> SOUL
+  WORKER --> SESS
+  TG -. delegate_task / mixture_of_agents .-> RR

@@ -1,0 +1,12 @@
+flowchart LR
+  RT[DefaultAgentRuntime] --> CS[Composable skill port<br/>skill__slug]
+  CS --> MCP[McpToolPort<br/>anvio_mcp__server__tool]
+  MCP -->|non-MCP| HAR[HarnessAwareToolPort<br/>anvio_channel__*]
+  MCP -->|MCP + gate| BR[McpBridge]
+  BR --> STDIO[McpStdioClient]
+  BR --> HTTP[McpHttpClient]
+  BR --> STUB[Stub responder]
+  HAR --> TG[ToolGateway<br/>anvio_tools__*]
+  TG --> BI[runBuiltinTool switch]
+  TG --> REM[remote-dispatch<br/>/remote binding]
+  BI --> EX[CodeExecutor / process sandbox]

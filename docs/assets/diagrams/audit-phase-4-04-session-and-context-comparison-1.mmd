@@ -1,0 +1,23 @@
+erDiagram
+  CONVERSATION_KEY ||--|| SESSION : "unik"
+  CONVERSATION_KEY {
+    string surface "slack|telegram|web|acp|a2a|automation"
+    string tenant "team/bot id"
+    string conversation "channel/chat/contextId"
+    string thread "thread_ts/topic/taskId (opsional)"
+    string agent
+  }
+  SESSION {
+    string id
+    string userId
+    string status
+    json vendorSessions
+    bool engaged
+  }
+  SESSION ||--o{ RUN : "serial (lock)"
+  RUN {
+    string runId
+    string state "queued|running|succeeded|failed|cancelled"
+    int attempt
+    datetime leaseUntil
+  }

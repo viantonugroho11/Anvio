@@ -1,0 +1,28 @@
+flowchart TB
+  subgraph input [Input]
+    file[File List]
+    dir[Directory Scan]
+    api[API Pagination]
+  end
+
+  subgraph engine [Batch Engine]
+    planner[Job Planner]
+    scheduler[Work Scheduler]
+    worker[Item Worker]
+    progress[Progress Tracker]
+    retry[Retry Manager]
+  end
+
+  subgraph execution [Execution]
+    blueprint[Blueprint Runner]
+    agent[Agent Runtime]
+  end
+
+  input --> planner
+  planner --> scheduler
+  scheduler --> worker
+  worker --> blueprint
+  worker --> agent
+  worker --> progress
+  worker --> retry
+  retry --> worker

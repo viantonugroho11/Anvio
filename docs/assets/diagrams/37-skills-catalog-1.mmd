@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph catalogs [Skill Catalogs]
+    bundled[Bundled — configs/skills/]
+    community[Community Registry]
+    team[Team Private Registry]
+    private[User Private]
+  end
+
+  subgraph client [Anvio CLI]
+    resolver[Catalog Resolver]
+    installer[Skill Installer]
+    validator[Schema Validator]
+  end
+
+  subgraph workspace [Workspace]
+    installed[workspace/skills/]
+    manifest[_installed/manifest.yaml]
+  end
+
+  bundled --> resolver
+  community --> resolver
+  team --> resolver
+  private --> resolver
+  resolver --> validator
+  validator --> installer
+  installer --> installed
+  installer --> manifest

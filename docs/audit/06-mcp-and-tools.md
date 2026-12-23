@@ -4,20 +4,7 @@
 
 Urutan pembungkus (`packages/platform/src/index.ts:420-431`), dari luar ke dalam:
 
-```mermaid
-flowchart LR
-  RT[DefaultAgentRuntime] --> CS[Composable skill port<br/>skill__slug]
-  CS --> MCP[McpToolPort<br/>anvio_mcp__server__tool]
-  MCP -->|non-MCP| HAR[HarnessAwareToolPort<br/>anvio_channel__*]
-  MCP -->|MCP + gate| BR[McpBridge]
-  BR --> STDIO[McpStdioClient]
-  BR --> HTTP[McpHttpClient]
-  BR --> STUB[Stub responder]
-  HAR --> TG[ToolGateway<br/>anvio_tools__*]
-  TG --> BI[runBuiltinTool switch]
-  TG --> REM[remote-dispatch<br/>/remote binding]
-  BI --> EX[CodeExecutor / process sandbox]
-```
+![1. Rantai tool port](../assets/diagrams/audit-06-mcp-and-tools-1.svg)
 
 Satu `RuntimeToolPort` dipakai bersama oleh runtime lokal **dan** runtime vendor (`runtimeToolPort: toolPort`, `platform/src/index.ts:525`) — jadi ACP adapter di masa depan juga dapat memakainya tanpa duplikasi logika.
 

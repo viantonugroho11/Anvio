@@ -1,0 +1,21 @@
+sequenceDiagram
+  participant CLI
+  participant BatchEngine
+  participant Scheduler
+  participant Worker
+  participant Blueprint
+  participant Progress
+
+  CLI->>BatchEngine: run(batchJob)
+  BatchEngine->>Scheduler: planItems(input, concurrency=5)
+  loop Each wave (5 parallel)
+    Scheduler->>Worker: processItem(item)
+    Worker->>Blueprint: execute(blueprint, item)
+    Blueprint-->>Worker: result
+    Worker->>Progress: update(completed/total)
+    alt failure + retries left
+      Worker->>Worker: backoff + retry
+    end
+  end
+  BatchEngine->>Progress: finalize()
+  BatchEngine->>CLI: BatchResult

@@ -1,0 +1,14 @@
+flowchart LR
+  subgraph Gateway["gateway-http (port gateway)"]
+    R["/a2a, /.well-known/agent.json, /agent-card.json, /agents.json"]
+  end
+  R --> EX[A2AServer.handleRequest → express app]
+  EX --> CARD[agentCardHandler]
+  EX --> RPC[jsonRpcHandler]
+  EX --> REST[restHandler]
+  RPC --> DRH[DefaultRequestHandler<br/>InMemoryTaskStore<br/>InMemoryPushNotificationStore]
+  REST --> DRH
+  DRH --> EXE[AnvioAgentExecutor]
+  EXE --> ON[bootstrapA2A.onMessage]
+  ON --> SS[sessions.create userId='a2a-remote']
+  ON --> RT["runtime.run(defaultAgent) — non-streaming"]

@@ -42,26 +42,7 @@ Sebuah plugin dapat **menyediakan** extension, tetapi negosiasinya harus dimilik
 
 ## 4. Desain yang disarankan
 
-```mermaid
-flowchart TB
-  subgraph Core["packages/a2a (core, tetap)"]
-    CB[AgentCardBuilder] --> CARD[(Agent Card)]
-    NEG[ExtensionNegotiator<br/>parse A2A-Extensions, cek required,<br/>set response header]
-    EXE[AnvioAgentExecutor]
-    REG[A2AExtensionRegistry]
-    RR[RemoteAgentRegistry<br/>card cache, health, auth via credentials]
-  end
-  subgraph Plugin["Plugin (in-process, trusted)"]
-    PX["registerA2AExtension({uri, description, required, params,<br/>onRequest(ctx, metadata), onTaskEvent(evt)})"]
-    PR["registerRemoteAgent({alias, url, credentialRef})"]
-  end
-  PX --> REG
-  REG --> CB
-  REG --> NEG
-  NEG --> EXE
-  PR --> RR
-  RR --> TOOL[a2a_delegate / a2a_list_agents]
-```
+![4. Desain yang disarankan](../../assets/diagrams/audit-phase-3-05-a2a-plugin-integration-1.svg)
 
 Aturan:
 

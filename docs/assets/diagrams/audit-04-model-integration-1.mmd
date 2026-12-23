@@ -1,0 +1,38 @@
+sequenceDiagram
+  autonumber
+  participant R as DefaultAgentRuntime
+  participant Reg as ModelProviderRegistry
+  participant MR as ModelRouter
+  participant FC as walkFallbackChain
+  participant CB as CircuitBreaker
+  participant P as Provider adapter
+  participant API as LLM HTTP API
+  R->>R: classifyTask(agent, hints, message)
+  R->>Reg: resolveForRoute(route)
+  alt route preferensi tersedia
+    Reg-->>R: provider route (menimpa agent) ⚠
+  else
+    R->>Reg: resolveForAgent(agent)
+    Reg-->>R: provider agent
+  end
+  R->>R: useNativeTools = provider.supportsNativeTools && tools>0
+  R->>MR: stream(request + agent + message, directProvider)
+  MR->>MR: loadRouting() (routing.yaml, sekali)
+  alt tidak ada routeDef
+    MR->>P: directProvider.stream(request)
+  else routeDef ada
+    MR->>FC: walk(primary, ...fallback)
+    loop setiap target
+      FC->>CB: canAttempt(provider)?
+      FC->>P: primeStream → stream sampai chunk konten pertama
+      P->>API: HTTP (tanpa timeout untuk fetch adapter)
+      API-->>P: SSE
+      alt error retryable sebelum konten
+        P-->>FC: throw → CB.recordFailure, target berikutnya
+      else konten pertama
+        FC->>CB: recordSuccess
+      end
+    end
+    MR-->>R: chunk {type: failover} (jika berpindah)
+  end
+  MR-->>R: replay buffered + drain (stamp provider/model di done)
