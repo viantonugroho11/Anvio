@@ -20,6 +20,9 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/** npm rejects the bare name `anvio` as too similar to `ansis`; the command stays `anvio`. */
+const PACKAGE_NAME = '@viantech/anvio';
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function arg(name) {
@@ -140,7 +143,7 @@ async function main() {
 
   const rootManifest = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
   const manifest = {
-    name: 'anvio',
+    name: PACKAGE_NAME,
     version,
     description:
       'Anvio — extensible AI agent platform. Agents in Markdown, infra in YAML, one CLI.',
@@ -163,7 +166,7 @@ async function main() {
 
   const bytes = Object.values(result.metafile.outputs)[0]?.bytes ?? 0;
   console.log(
-    `[bundle-cli] anvio@${version} → ${path.relative(root, out)} ` +
+    `[bundle-cli] ${PACKAGE_NAME}@${version} → ${path.relative(root, out)} ` +
       `(${(bytes / 1024 / 1024).toFixed(1)} MB, ${Object.keys(dependencies).length} deps, ` +
       `${Object.keys(optionalDependencies).length} optional)`,
   );

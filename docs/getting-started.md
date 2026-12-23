@@ -17,7 +17,7 @@ Docker, PostgreSQL, Redis and NATS are **not** needed for the default tier.
 ::: code-group
 
 ```bash [npm]
-npm install -g anvio
+npm install -g @viantech/anvio
 # use: anvio <args>
 ```
 

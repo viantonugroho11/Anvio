@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.15.1] - 2026-12-23
+
+**First version on npm, as `@viantech/anvio`.** No release before this one reached npm.
+
+### Changed
+
+- **The npm package is `@viantech/anvio`**: `npm install -g @viantech/anvio`. npm rejects the bare name `anvio` as too similar to an existing package. The command is still `anvio`, and `scripts/install.sh` uses the new name.
+
 ## [2.15.0] - 2026-12-23
 
 **Plugin bundles, enforced tool approvals, and agent instructions that reach the model.**
@@ -77,7 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.13.1] - 2026-11-30
 
-**First npm release of the `anvio` package.** v2.13.0 was tagged but its release workflow failed validation, so it was never published to npm; this release ships the same features.
+**Release workflow fix.** v2.13.0 was tagged but its release workflow failed validation; this release ships the same features. _Correction (2026-12-23): publishing this version to npm failed too. The first version on npm is 2.15.1, as `@viantech/anvio`._
 
 ### Fixed
 

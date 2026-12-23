@@ -22,7 +22,7 @@ Anvio runs and manages your agents, delegates work to sub-agents, external A2A a
 <br />
 
 ```console
-$ npm install -g anvio
+$ npm install -g @viantech/anvio
 $ anvio agents list
 [anvio] Created workspace at ~/.anvio/workspace with a starter agent "assistant".
 assistant — General-purpose assistant
@@ -221,7 +221,7 @@ The dependency rule is `apps → platform → packages → core`. See [docs/02-a
 Requires Node.js 20 or newer. No pnpm, git or build step:
 
 ```bash
-npm install -g anvio
+npm install -g @viantech/anvio
 ```
 
 Or with the install script, which needs no sudo (it installs under `~/.anvio` and links `~/.local/bin/anvio`):
@@ -485,10 +485,10 @@ pnpm test:integration          # tests/integration only
 npx vitest run tests/integration/e2e         # end-to-end suite (scripted model)
 pnpm cli <args>                # run the CLI from source (tsx)
 pnpm anvio <args>              # run the built CLI (apps/cli/dist)
-pnpm cli:bundle                # bundle the publishable `anvio` package into dist-cli/
+pnpm cli:bundle                # bundle the publishable `@viantech/anvio` package into dist-cli/
 ```
 
-To try the packaged CLI locally: `pnpm build && pnpm cli:bundle && (cd dist-cli && npm pack)`, then `npm install -g ./anvio-<version>.tgz`. Tagged releases publish the same bundle to npm and attach the tarball to the GitHub Release.
+To try the packaged CLI locally: `pnpm build && pnpm cli:bundle && (cd dist-cli && npm pack)`, then `npm install -g ./viantech-anvio-<version>.tgz`. Tagged releases publish the same bundle to npm and attach the tarball to the GitHub Release.
 
 Unit tests sit next to the source as `*.spec.ts`. Integration and E2E tests live in `tests/integration/`. CI runs lint, build and typecheck, tests on Node 22 and 24, and a dependency audit. See [docs/21-development-guide.md](docs/21-development-guide.md).
 
