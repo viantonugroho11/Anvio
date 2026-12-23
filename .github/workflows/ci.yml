@@ -67,11 +67,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # Critical only for now: zod 3 (used by @anvio/core schemas) carries a
-      # high-severity advisory fixed only in zod 4 — see
-      # docs/audits/code-quality/remediation/05-remaining-issues.md. Raise to
-      # `high` once that migration lands.
-      - run: pnpm audit --prod --audit-level=critical
+      - run: pnpm audit --prod --audit-level=high
 
   all-green:
     name: All checks passed

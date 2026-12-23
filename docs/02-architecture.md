@@ -34,7 +34,6 @@ apps → platform → packages → core
 | Identity and learning   | `souls`, `soul-gate`, `personas`, `learning`, `skills`, `knowledge`                                                                                         |
 | Planning and automation | `goals`, `automation`, `workflows`, `blueprints`, `kanban`, `batch`, `hooks`                                                                                |
 | Connectivity            | `channels`, `integrations` (MCP), `voice`, `credentials`                                                                                                    |
-| Not wired               | `tool-bus` (see audit CQ-024)                                                                                                                               |
 
 ## How a request is executed
 

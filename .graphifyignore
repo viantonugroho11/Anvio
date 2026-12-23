@@ -1,0 +1,4 @@
+# Nested ".gitignore" containing "*" here makes graphify ignore the whole repo
+.github/modernize/
+# Historical, non-authoritative docs (see CLAUDE.md)
+docs/_detached/

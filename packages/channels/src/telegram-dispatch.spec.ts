@@ -60,7 +60,7 @@ describe('TelegramChannel update dispatch (CQ-007)', () => {
     });
     channel.dispatchUpdate(msg(1, 100));
     channel.dispatchUpdate(msg(2, 100));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.waitFor(() => expect(handled).toHaveLength(2), { timeout: 2000 });
     expect(handled).toEqual([1, 2]);
   });
 

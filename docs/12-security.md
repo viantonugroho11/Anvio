@@ -34,12 +34,12 @@ Tool execution audit logs stored in `workspace/` (filesystem) or PostgreSQL (Lev
 
 Environment variables for API keys. Vault/SSM for Level 4.
 
-## Tool Bus policy layer (since v1.26.0)
+## Tool policy layer (since v1.26.0)
 
-`@anvio/tool-bus` provides a layered `ToolPolicy` schema that gates which tools an agent may invoke. Precedence chain: **default → tenant → project → agent**.
+`@anvio/core` (`packages/core/src/tool-policy.ts`) provides a layered `ToolPolicy` schema that gates which tools an agent may invoke. Precedence chain: **default → tenant → project → agent**.
 
 ```ts
-import { mergeToolPolicies, decideToolCall } from '@anvio/tool-bus';
+import { mergeToolPolicies, decideToolCall } from '@anvio/core';
 
 const policy = mergeToolPolicies([
   { layer: 'default', policy: { denied: ['fs_delete'], requireApproval: ['exec'] } },
@@ -54,7 +54,7 @@ const verdict = decideToolCall(policy, 'exec');
 // { allowed: false, reason: 'notInAllowList' }
 ```
 
-Merge semantics — enforced by 11 tests in `packages/tool-bus/src/policy.spec.ts`:
+Merge semantics — enforced by the tests in `packages/core/src/tool-policy.spec.ts`:
 
 - **`allowed`**: intersects across layers; agent cannot broaden beyond project. Glob (`fs_*`) matches by prefix.
 - **`denied`**: union — denies never soften.
@@ -63,7 +63,7 @@ Merge semantics — enforced by 11 tests in `packages/tool-bus/src/policy.spec.t
 
 `decideToolCall(policy, name)` returns `{ allowed: true, requiresApproval }` or `{ allowed: false, reason: 'blocked' | 'notInAllowList' }`. Denies win over the allow-list (a tool in `allowed` but also `denied` is `blocked`).
 
-Runtime enforcement wiring is pending — schema + merge shipped v1.26.0, `DefaultAgentRuntime` consumption is the next slice.
+Enforcement: `createPolicyEnforcingToolPort` (`packages/platform/src/tool-policy-port.ts`) checks the agent `tools` allow-list on every runtime tool call. `approvals.requiredFor` and skill `permissions` are not enforced yet (T-006 in the [roadmap](ROADMAP.md)).
 
 ## Spend budget enforcement (since v1.27.0)
 
