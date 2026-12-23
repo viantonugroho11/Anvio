@@ -1,5 +1,4 @@
-import type { ChannelType } from '@anvio/core';
-import { KeyedSerialQueue, Semaphore } from '@anvio/core';
+import { isInlineApprovalPending, type ChannelType, type StoredSession } from '@anvio/core';
 import {
   EventSubjects,
   type AgentInboxInjectedData,
@@ -15,7 +14,8 @@ import { createLogger, withSpan, type Logger } from '@anvio/observability';
 import { finalizeAgentRun } from './agent-run.js';
 import { loadAgent, storedSessionToRuntime } from './session-runtime.js';
 import type { PlatformContext } from './platform-context.js';
-import { RunDrain, resolveDrainTimeoutMs, type DrainResult } from './run-drain.js';
+import { resolveLearningIdleMs } from './session-idle-queue.js';
+import { type RunDrain, resolveDrainTimeoutMs, type DrainResult } from './run-drain.js';
 
 export interface GatewayWorkerHandle {
   /**
@@ -77,20 +77,14 @@ async function deliver(
 
 const workerLog = createLogger('platform:gateway-worker');
 
-/** Concurrent agent turns across all sessions in one worker process. */
-export const DEFAULT_MAX_CONCURRENT_RUNS = 8;
-
-function resolveMaxConcurrentRuns(): number {
-  const parsed = Number.parseInt(process.env.ANVIO_MAX_CONCURRENT_RUNS ?? '', 10);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_CONCURRENT_RUNS;
-}
-
 /** Agent run consumer — Hermes GatewayRunner agent dispatch equivalent. */
 export async function registerGatewayWorker(
   platform: PlatformContext,
 ): Promise<GatewayWorkerHandle> {
   const { runtime, eventBus, workspace, channelHub, inbox, harness, mcpFirstCallGate } = platform;
-  const runDrain = new RunDrain();
+  // Shared with the A2A server, so the cap and the drain cover both (R-08).
+  const admission = platform.runAdmission;
+  const runDrain = admission.drain;
   platform.runDrain = runDrain;
 
   /** A turn that will not run because of shutdown must end visibly, never vanish. */
@@ -114,7 +108,12 @@ export async function registerGatewayWorker(
     );
   };
 
-  await repairInterruptedSessions(platform);
+  // This process outlives its turns, so learning can wait for the conversation to end.
+  platform.learningQueue.setIdleMs(resolveLearningIdleMs());
+
+  for (const session of await repairInterruptedSessions(platform)) {
+    await failForShutdown(session.id, session.channel);
+  }
 
   const emailAdapter = channelHub.getAdapter('email');
   if (emailAdapter instanceof EmailChannel) {
@@ -180,6 +179,8 @@ export async function registerGatewayWorker(
         await mcpFirstCallGate.approveToolName(event.data.sessionId, pendingToolName);
       }
 
+      platform.toolApprovals.decide(event.data.requestId, event.data.approved);
+
       // A runtime that gates its own tools is still inside the turn,
       // blocked on the decision — it continues by itself (issue #69).
       // Re-dispatching the run here would execute the turn twice.
@@ -201,37 +202,16 @@ export async function registerGatewayWorker(
     },
   );
 
-  // One turn per session at a time, a bounded number overall. Without this two
-  // messages in one Slack thread ran concurrently and the second history write
-  // discarded the first turn (audit CQ-007).
-  const runQueue = new KeyedSerialQueue();
-  const runSlots = new Semaphore(resolveMaxConcurrentRuns());
   const runSerialized = async (
     sessionId: string,
     channel: string,
     task: () => Promise<void>,
   ): Promise<void> => {
-    if (!runDrain.accepting) {
+    const queuedBehindAnotherTurn = admission.isBusy(sessionId);
+    const job = admission.run(sessionId, task, async () => {
       workerLog.warn({ sessionId }, 'run refused: worker is shutting down');
       await failForShutdown(sessionId, channel);
-      return;
-    }
-    const queuedBehindAnotherTurn = runQueue.isBusy(sessionId);
-    // Tracked from acceptance, not from start: a turn waiting behind the
-    // concurrency cap is exactly the one shutdown used to lose (R-01).
-    const job = runDrain.track(sessionId, (markStarted) =>
-      runQueue.run(sessionId, () =>
-        runSlots.use(async () => {
-          if (runDrain.closed) {
-            // The drain deadline passed while this turn was still queued.
-            await failForShutdown(sessionId, channel);
-            return;
-          }
-          markStarted();
-          await task();
-        }),
-      ),
-    );
+    });
     if (queuedBehindAnotherTurn) {
       // Do not block the publisher on the turn ahead of it: it may be the very
       // turn that is waiting for this publisher (an approval answered mid-turn).
@@ -565,12 +545,20 @@ export async function registerGatewayWorker(
  * A process that dies mid-turn leaves its sessions in calling_model forever: the
  * session API reports them busy and nothing will ever finish them. On start no
  * turn of this worker is running yet, so any such session was interrupted.
- * awaiting_approval is a real paused state and is left alone.
+ * awaiting_approval is a real paused state and is left alone, unless the approval
+ * was an inline one: that turn was blocked in memory, has no checkpoint, and can
+ * never continue (T-065). Those are returned so the user can be told.
  */
-async function repairInterruptedSessions(platform: PlatformContext): Promise<void> {
+async function repairInterruptedSessions(platform: PlatformContext): Promise<StoredSession[]> {
   const { workspace } = platform;
   const interruptedAt = new Date().toISOString();
+  const lostApprovals: StoredSession[] = [];
   for (const session of await workspace.sessions.list()) {
+    if (session.status === 'awaiting_approval' && isInlineApprovalPending(session)) {
+      await workspace.sessions.update(session.id, { pendingApproval: undefined });
+      lostApprovals.push(session);
+      continue;
+    }
     if (session.status !== 'calling_model') continue;
     await workspace.sessions.update(session.id, {
       status: 'failed',
@@ -581,4 +569,5 @@ async function repairInterruptedSessions(platform: PlatformContext): Promise<voi
       'session was interrupted by a restart; marked failed',
     );
   }
+  return lostApprovals;
 }

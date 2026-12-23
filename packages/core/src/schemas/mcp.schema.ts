@@ -42,6 +42,13 @@ export const mcpConfigSchema = z.object({
      * servers.yaml directly are not constrained.
      */
     agentAllowedCommands: z.array(z.string()).default(['npx', 'uvx', 'node', 'python3', 'docker']),
+    /**
+     * Environment variables `mcp_manage` may reference as `${NAME}` (T-047).
+     * Placeholders are expanded from the host environment, so without a list an
+     * agent could send any API key to a server of its choosing. Empty by default;
+     * humans editing servers.yaml directly are not constrained.
+     */
+    agentAllowedEnv: z.array(z.string()).default([]),
     servers: z.record(z.string(), mcpServerSpecSchema).prefault({}),
   }),
 });

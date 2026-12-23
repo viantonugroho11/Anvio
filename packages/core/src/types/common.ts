@@ -15,6 +15,7 @@ export type ChannelType =
   | 'sms'
   | 'mattermost'
   | 'rest'
+  | 'a2a'
   | 'cli';
 
 export type MessageRole = 'system' | 'user' | 'assistant' | 'tool';

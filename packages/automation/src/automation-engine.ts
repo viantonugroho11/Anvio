@@ -7,6 +7,8 @@ import { cronMatches, cronMinuteKey } from './cron-parser.js';
 import type { ActionExecutor } from './action-executor.js';
 import { FilesystemAutomationStateStore } from './filesystem-state-store.js';
 
+type CronTrigger = Extract<AutomationDefinition['spec']['trigger'], { type: 'cron' }>;
+
 export interface AutomationEventBus {
   subscribeCore(
     subject: string,
@@ -20,7 +22,22 @@ export interface AutomationEngineOptions {
   eventBus: AutomationEventBus;
 }
 
+/** How far back `catchUp` looks for missed runs. */
+const MAX_CATCH_UP_MS = 7 * 24 * 60 * 60_000;
+const MINUTE_MS = 60_000;
+
+/**
+ * Minute-resolution cron. Two policies apply per automation (T-027):
+ *
+ * - Overlap: a run that is still going when the next one is due makes that next
+ *   run skip. It is not caught up later.
+ * - Misfire: minutes missed while the process was down or asleep are skipped, or,
+ *   with `catchUp: true`, run late: the latest `maxCatchUp` of them, oldest first.
+ */
 export class CronScheduler {
+  private readonly running = new Set<string>();
+  /** Last minute looked at, per automation; missed minutes are the ones after it. */
+  private readonly checkedAt = new Map<string, Date>();
   private timer: ReturnType<typeof setInterval> | null = null;
   private automations: AutomationDefinition[] = [];
 
@@ -61,16 +78,20 @@ export class CronScheduler {
       // One automation's failure (bad timezone, storage error, executor throwing)
       // used to reject the whole tick and skip every automation after it.
       try {
-        if (!cronMatches(trigger.schedule, now, trigger.timezone)) continue;
-        const state = await this.stateStore.get(slug);
-        if (
-          state.lastRunAt &&
-          cronMinuteKey(new Date(state.lastRunAt), trigger.timezone) ===
-            cronMinuteKey(now, trigger.timezone)
-        ) {
+        const due = await this.dueRuns(slug, trigger, now);
+        if (due.length === 0) continue;
+        if (this.running.has(slug)) {
+          console.warn(
+            `[automation] cron run of "${slug}" skipped: the previous run is still going`,
+          );
           continue;
         }
-        await this.onTrigger(automation, now);
+        this.running.add(slug);
+        try {
+          for (const scheduledAt of due) await this.onTrigger(automation, scheduledAt);
+        } finally {
+          this.running.delete(slug);
+        }
         triggered.push(slug);
       } catch (error) {
         console.error(
@@ -80,6 +101,44 @@ export class CronScheduler {
       }
     }
     return triggered;
+  }
+
+  /** Scheduled times to run now: missed ones allowed by `catchUp`, then this minute. */
+  private async dueRuns(slug: string, trigger: CronTrigger, now: Date): Promise<Date[]> {
+    const checkedAt = this.checkedAt.get(slug);
+    this.checkedAt.set(slug, now);
+    const matchesNow = cronMatches(trigger.schedule, now, trigger.timezone);
+    if (!matchesNow && !trigger.catchUp) return [];
+
+    const { lastRunAt } = await this.stateStore.get(slug);
+    const lastRun = lastRunAt ? new Date(lastRunAt) : undefined;
+    const due: Date[] = [];
+    if (
+      matchesNow &&
+      !(
+        lastRun && cronMinuteKey(lastRun, trigger.timezone) === cronMinuteKey(now, trigger.timezone)
+      )
+    ) {
+      due.push(now);
+    }
+
+    // Without an earlier run there is nothing to have missed.
+    const since = checkedAt ?? lastRun;
+    if (trigger.catchUp && since) {
+      const thisMinute = Math.floor(now.getTime() / MINUTE_MS) * MINUTE_MS;
+      const oldest = Math.max(since.getTime(), thisMinute - MAX_CATCH_UP_MS);
+      const missed: Date[] = [];
+      for (
+        let at = thisMinute - MINUTE_MS;
+        at > oldest && missed.length < trigger.maxCatchUp;
+        at -= MINUTE_MS
+      ) {
+        const minute = new Date(at);
+        if (cronMatches(trigger.schedule, minute, trigger.timezone)) missed.unshift(minute);
+      }
+      due.unshift(...missed);
+    }
+    return due;
   }
 
   listCronAutomations(): AutomationDefinition[] {

@@ -17,10 +17,14 @@ import {
   agentCardHandler,
   UserBuilder,
 } from '@a2a-js/sdk/server/express';
-import { AnvioAgentExecutor, type AnvioMessageHandler } from './anvio-agent-executor.js';
+import {
+  AnvioAgentExecutor,
+  type AnvioCancelHandler,
+  type AnvioMessageHandler,
+} from './anvio-agent-executor.js';
 import { buildAgentCard, type AgentCardBuilderOptions } from './agent-card-builder.js';
 
-export type { AnvioMessageHandler } from './anvio-agent-executor.js';
+export type { AnvioCancelHandler, AnvioMessageHandler } from './anvio-agent-executor.js';
 
 export interface A2AServerConfig {
   host: string;
@@ -28,6 +32,8 @@ export interface A2AServerConfig {
   agents: AgentDefinition[];
   cardOptions: AgentCardBuilderOptions;
   onMessage: AnvioMessageHandler;
+  /** Stop the run behind a task; called before the canceled status is published. */
+  onCancel?: AnvioCancelHandler;
   enablePushNotifications?: boolean;
   userBuilder?: (req: import('express').Request) => Promise<import('@a2a-js/sdk/server').User>;
 }
@@ -49,7 +55,7 @@ export class A2AServer {
     this.agentCard = buildAgentCard(config.agents[0]!, config.cardOptions);
 
     const taskStore = new InMemoryTaskStore();
-    this.executor = new AnvioAgentExecutor(config.onMessage);
+    this.executor = new AnvioAgentExecutor(config.onMessage, config.onCancel);
 
     let pushStore: InMemoryPushNotificationStore | undefined;
     let pushSender: DefaultPushNotificationSender | undefined;

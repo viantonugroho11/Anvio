@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isInlineApprovalPending } from '@anvio/core';
 import type {
   BuiltinToolCall,
   BuiltinToolResult,
@@ -332,14 +333,9 @@ export class HarnessGateway implements HarnessGatewayPort {
 
     const approved = await this.approvalGate.waitFor(requestId);
 
-    const after = await this.sessions.get(sessionId);
-    const metadata = { ...after?.metadata };
-    delete metadata.inlineApprovalRequestId;
-    await this.sessions.update(sessionId, {
-      status: 'calling_model',
-      pendingApproval: undefined,
-      metadata,
-    });
+    // `inlineApprovalRequestId` stays: the APPROVAL_DECIDED consumer reads it
+    // concurrently, and clearing it here made that consumer run the turn again.
+    await this.sessions.update(sessionId, { status: 'calling_model', pendingApproval: undefined });
 
     return approved;
   }
@@ -387,6 +383,9 @@ export class HarnessGateway implements HarnessGatewayPort {
     const records: import('./approval-gate.js').PendingApprovalRecord[] = [];
     for (const session of sessions) {
       if (!session.pendingApproval) continue;
+      // Nothing waits for an inline approval of an earlier process; restoring it
+      // would offer buttons that do nothing. The worker fails that turn visibly.
+      if (isInlineApprovalPending(session)) continue;
       records.push({
         requestId: session.pendingApproval.id,
         sessionId: session.id,

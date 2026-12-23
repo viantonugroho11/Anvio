@@ -37,6 +37,12 @@ export interface PlatformContext {
   learningEngine: LearningEngine;
   toolGateway: ToolGateway;
   mcpFirstCallGate: McpFirstCallGate;
+  /** Human approvals of single tool calls (`approvals.requiredFor`). */
+  toolApprovals: import('./tool-approval-gate.js').ToolApprovalGate;
+  /** Session-end work waiting for its session to go quiet. */
+  learningQueue: import('./session-idle-queue.js').SessionIdleQueue;
+  /** Per-session queue, concurrency cap and shutdown drain for every agent turn. */
+  runAdmission: import('./run-admission.js').RunAdmission;
   /**
    * Cross-channel slash-command router — see ADR-0023. Every adapter with
    * slash-prefixed traffic dispatches through this before the harness

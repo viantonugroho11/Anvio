@@ -109,13 +109,14 @@ trigger:
   type: cron
   schedule: '0 9 * * MON'
   timezone: UTC
-  catchUp: false # skip missed runs after long downtime
-  maxCatchUp: 1 # max catch-up executions
+  catchUp: false # true: run missed schedules late (looks back 7 days at most)
+  maxCatchUp: 1 # how many missed runs, latest ones, oldest first
 ```
 
 ### Implementation Notes
 
-- **Level 1:** in-process `node-cron` or lightweight scheduler in `packages/automation`
+- **Level 1:** in-process minute scheduler (`CronScheduler` in `packages/automation`)
+- **Overlap:** when a run is still going at the next scheduled time, that next run is skipped with a warning and is not caught up later
 - **Level 3:** optional distributed lock via Redis for multi-worker deployments
 - Cron definitions live in automation YAML — no code changes to add schedules
 

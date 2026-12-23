@@ -7,6 +7,7 @@ import {
   type RuntimeToolPort,
   type ToolPolicyResolver,
 } from '@anvio/core';
+import { ToolApprovalGate } from './tool-approval-gate.js';
 
 /**
  * Channel output tools carry the agent's reply and approval requests. Denying
@@ -19,11 +20,13 @@ const ALWAYS_ALLOWED_PREFIX = 'anvio_channel__';
  * the local loop and on vendor runtimes that call back into Anvio tools — goes
  * through one policy decision (T-006). Listing is per-process and has no agent
  * context, so enforcement is at call time; a denied call returns a failed result
- * the model can read and route around.
+ * the model can read and route around. A call the policy wants a human to see pauses
+ * the run; after approval the agent repeats the call, which then runs once.
  */
 export function createPolicyEnforcingToolPort(
   inner: RuntimeToolPort,
   resolver: ToolPolicyResolver,
+  approvals: ToolApprovalGate = new ToolApprovalGate(),
 ): RuntimeToolPort {
   return {
     listTools: () => inner.listTools(),
@@ -46,6 +49,9 @@ export function createPolicyEnforcingToolPort(
                   ? `Tool ${call.name} is blocked by the tool policy for agent ${ctx.agentId}`
                   : `Tool ${call.name} is not in the tools allow-list of agent ${ctx.agentId}`,
             };
+          }
+          if (decision.requiresApproval && !approvals.consume(ctx.sessionId, call)) {
+            return approvals.request(ctx.sessionId, call);
           }
         }
       }

@@ -4,15 +4,15 @@
 
 Anvio implements [Google's Agent-to-Agent (A2A) protocol v1.0](https://a2a-protocol.org/latest/) for cross-platform agent interoperability. Where MCP connects agents to **tools** and ACP connects agents to **editors**, A2A connects agents to **other agents**.
 
-## Current limitations (verified 2026-10-25)
+## Current limitations (verified 2026-12-23)
 
 These are checked against the code; see [ROADMAP](ROADMAP.md#p1-reliability-and-interoperability) for status.
 
-- **Client credentials (T-048).** The A2A client accepts `apiKey` / `bearerToken` in `a2a.remotes` but does not send them. Remotes that require auth fail. `timeoutMs` is ignored. Source: `packages/a2a/src/client/a2a-client.ts`.
-- **Cancel (T-051).** `cancelTask` publishes a canceled status but does not stop the running agent turn. Source: `packages/a2a/src/server/anvio-agent-executor.ts`.
-- **Secure defaults (T-052).** Server auth defaults to off and push notifications default to on (`packages/core/src/schemas/workspace.schema.ts`). Enable `a2a.auth` before exposing the gateway.
-- **Agent selection (T-053).** Requests run on the first exposed agent (`packages/platform/src/a2a-bootstrap.ts`).
-- **Not re-verified here:** session-per-message, approval reporting and streaming semantics (T-049, T-050). See [audit phase 3, doc 01](audit/phase-3/01-a2a-protocol-compliance.md).
+- **Cancel (T-051).** `cancelTask` stops a run on the `local` runtime. Vendor runtimes (Claude Code, Cursor, Codex, Antigravity) have no abort path, so their run ends at its next stream event.
+- **Agent selection (T-053).** One agent answers all requests: the workspace `defaultAgent` when it is exposed, otherwise the first exposed agent (`packages/platform/src/a2a-bootstrap.ts`).
+- **Approvals (T-050).** A run that needs human approval ends as `failed`; `input-required` is not implemented. Streaming semantics are not re-verified, see [audit phase 3, doc 01](audit/phase-3/01-a2a-protocol-compliance.md).
+
+Messages with the same caller, agent and `contextId` continue one session. A2A runs share the per-session queue, the `ANVIO_MAX_CONCURRENT_RUNS` cap and the shutdown drain with channel runs.
 
 ## Protocol Overview
 

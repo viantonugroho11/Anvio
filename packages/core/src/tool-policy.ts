@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TOOL_EFFECTS, toolEffects, type ToolEffect } from './tool-effects.js';
 
 /**
  * Epic 5 F1 — Tool Bus policy layer.
@@ -22,6 +23,8 @@ export const toolPolicySchema = z
     argumentOverrides: z.record(z.string(), z.unknown()).prefault({}),
     /** Require explicit user approval for these tools even when allowed. */
     requireApproval: z.array(z.string()).default([]),
+    /** Require approval for every tool with one of these effects (`approvals.requiredFor`). */
+    requireApprovalFor: z.array(z.enum(TOOL_EFFECTS)).default([]),
     /** Free-form annotation for auditing. */
     note: z.string().optional(),
   })
@@ -47,7 +50,7 @@ export interface LayeredPolicy {
  *   over-broadening its own allow-list would silently escape the project's contract.
  * - `denied`: union across all layers. Denies never soften.
  * - `argumentOverrides`, `note`: last non-empty layer wins.
- * - `requireApproval`: union — approval is a safety guard that only tightens.
+ * - `requireApproval`, `requireApprovalFor`: union — approval is a safety guard that only tightens.
  */
 export function mergeToolPolicies(layered: LayeredPolicy[]): ToolPolicy {
   const sorted = [...layered].sort(
@@ -56,6 +59,7 @@ export function mergeToolPolicies(layered: LayeredPolicy[]): ToolPolicy {
   let allowed: string[] | undefined;
   const denied = new Set<string>();
   const requireApproval = new Set<string>();
+  const requireApprovalFor = new Set<ToolEffect>();
   let argumentOverrides: Record<string, unknown> = {};
   let note: string | undefined;
 
@@ -72,6 +76,7 @@ export function mergeToolPolicies(layered: LayeredPolicy[]): ToolPolicy {
     }
     for (const d of policy.denied) denied.add(d);
     for (const a of policy.requireApproval) requireApproval.add(a);
+    for (const effect of policy.requireApprovalFor) requireApprovalFor.add(effect);
     if (Object.keys(policy.argumentOverrides).length > 0) {
       argumentOverrides = { ...argumentOverrides, ...policy.argumentOverrides };
     }
@@ -82,6 +87,7 @@ export function mergeToolPolicies(layered: LayeredPolicy[]): ToolPolicy {
     allowed,
     denied: [...denied],
     requireApproval: [...requireApproval],
+    requireApprovalFor: [...requireApprovalFor],
     argumentOverrides,
     ...(note ? { note } : {}),
   };
@@ -111,7 +117,10 @@ export function decideToolCall(policy: ToolPolicy, toolName: string): PolicyDeci
   }
   return {
     allowed: true,
-    requiresApproval: policy.requireApproval.some((p) => matchesTool(toolName, p)),
+    requiresApproval:
+      policy.requireApproval.some((p) => matchesTool(toolName, p)) ||
+      (policy.requireApprovalFor.length > 0 &&
+        toolEffects(toolName).some((effect) => policy.requireApprovalFor.includes(effect))),
   };
 }
 
@@ -121,12 +130,22 @@ export interface ToolPolicyResolver {
 }
 
 /**
- * The agent-layer policy declared by an agent's `tools` frontmatter. An empty
- * list declares nothing, so existing agents keep every tool.
+ * The agent-layer policy declared by an agent's `tools` and
+ * `approvals.requiredFor` frontmatter. An empty `tools` list declares nothing, so
+ * existing agents keep every tool.
  */
-export function agentToolPolicy(tools: readonly string[]): ToolPolicy | undefined {
-  if (tools.length === 0) return undefined;
-  return { allowed: [...tools], denied: [], requireApproval: [], argumentOverrides: {} };
+export function agentToolPolicy(
+  tools: readonly string[],
+  requireApprovalFor: readonly ToolEffect[] = [],
+): ToolPolicy | undefined {
+  if (tools.length === 0 && requireApprovalFor.length === 0) return undefined;
+  return {
+    ...(tools.length > 0 ? { allowed: [...tools] } : {}),
+    denied: [],
+    requireApproval: [],
+    requireApprovalFor: [...requireApprovalFor],
+    argumentOverrides: {},
+  };
 }
 
 /** Glob-lite: `*` matches any run of chars. Case-sensitive, no `?` or char classes. */
@@ -138,41 +157,4 @@ function matches(name: string, pattern: string): boolean {
 
 function escapeRegex(s: string): string {
   return s.replace(/[.+^${}()|[\]\\]/g, '\\$&');
-}
-
-/**
- * Built-in tools that only read: no file, process, network-write or state
- * change. Consecutive calls to these may run concurrently within one tool round
- * (T-029). Deliberately conservative: `http_request` can POST, `browser_*`
- * shares one page, MCP tools are opaque — all stay sequential.
- */
-export const READ_ONLY_BUILTIN_TOOLS: ReadonlySet<string> = new Set([
-  'web_fetch',
-  'web_search',
-  'web_extract',
-  'file_read',
-  'glob_files',
-  'grep_search',
-  'search_files',
-  'list_dir',
-  'path_exists',
-  'json_parse',
-  'datetime_now',
-  'memory_recall',
-  'session_search',
-  'skills_list',
-  'skill_view',
-  'kanban_list',
-  'kanban_show',
-  'ha_list_entities',
-  'ha_get_state',
-  'ha_list_services',
-  'x_search',
-  'spotify_search',
-  'feishu_doc_read',
-]);
-
-export function isReadOnlyTool(toolName: string): boolean {
-  if (!toolName.startsWith('anvio_tools__')) return false;
-  return READ_ONLY_BUILTIN_TOOLS.has(toolName.slice('anvio_tools__'.length));
 }

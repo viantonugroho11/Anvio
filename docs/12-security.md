@@ -63,7 +63,20 @@ Merge semantics — enforced by the tests in `packages/core/src/tool-policy.spec
 
 `decideToolCall(policy, name)` returns `{ allowed: true, requiresApproval }` or `{ allowed: false, reason: 'blocked' | 'notInAllowList' }`. Denies win over the allow-list (a tool in `allowed` but also `denied` is `blocked`).
 
-Enforcement: `createPolicyEnforcingToolPort` (`packages/platform/src/tool-policy-port.ts`) checks the agent `tools` allow-list on every runtime tool call. `approvals.requiredFor` and skill `permissions` are not enforced yet (T-006 in the [roadmap](ROADMAP.md)).
+Enforcement: `createPolicyEnforcingToolPort` (`packages/platform/src/tool-policy-port.ts`) checks the agent `tools` allow-list and `approvals.requiredFor` on every runtime tool call. Skill `permissions` are not enforced yet (T-006 in the [roadmap](ROADMAP.md)).
+
+### Approval by effect
+
+```yaml
+approvals:
+  requiredFor: [destructive, external-write] # also: filesystem, database
+```
+
+The default is `[]`: nothing pauses unless the agent asks for it. Effects per built-in are in `packages/core/src/tool-effects.ts`. Shell, code execution, MCP and unknown tools count as every effect. Writing a file is `filesystem`; deleting one is also `destructive`.
+
+- An approval covers one call: same session, tool and arguments, once. After a restart the agent has to ask again.
+- Runs with nobody to answer (automations, A2A) stop at the approval. Do not set `requiredFor` on their agents unless that is what you want.
+- Tools that a vendor runtime runs itself (Claude Code built-ins, Cursor, Codex) do not pass through this check.
 
 ## Spend budget enforcement (since v1.27.0)
 

@@ -83,6 +83,25 @@ describe('createRunCompletedHandler', () => {
     );
   });
 
+  it('waits for the session to go quiet, except after an explicit /capture (issue #64)', async () => {
+    const touch = vi.fn(async () => {});
+    const { base, record, onSessionCompleted } = deps({ learningQueue: { touch } });
+    await createRunCompletedHandler(base)({ data: { sessionId: 's1', usage } });
+    expect(record).toHaveBeenCalledOnce();
+    expect(onSessionCompleted).not.toHaveBeenCalled();
+    expect(touch).toHaveBeenCalledWith('s1', expect.any(Function), { now: false });
+
+    const captured = { ...(await base.sessions.get('s1'))! };
+    captured.messages = [
+      { role: 'user', content: 'keep this /capture' },
+      { role: 'assistant', content: 'ok' },
+    ];
+    await createRunCompletedHandler({ ...base, sessions: { get: async () => captured } })({
+      data: { sessionId: 's1' },
+    });
+    expect(touch).toHaveBeenLastCalledWith('s1', expect.any(Function), { now: true });
+  });
+
   it('ignores events for unknown sessions', async () => {
     const { base, onSessionCompleted } = deps({ sessions: { get: async () => null } });
     await createRunCompletedHandler(base)({ data: { sessionId: 'nope' } });

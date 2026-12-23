@@ -116,7 +116,8 @@ describe('runtime-originated approvals', () => {
 
     const after = await ws.sessions.get(session.id);
     expect(after?.pendingApproval).toBeUndefined();
-    expect(after?.metadata?.inlineApprovalRequestId).toBeUndefined();
+    // Kept: the APPROVAL_DECIDED consumer reads it after the turn has moved on.
+    expect(after?.metadata?.inlineApprovalRequestId).toBe(requests[0]!.requestId);
   });
 
   it('denies requestApprovalAndWait when the approver rejects', async () => {
