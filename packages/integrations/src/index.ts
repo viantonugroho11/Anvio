@@ -26,5 +26,5 @@ export {
   type McpServerCatalogEntry,
   type McpToolPortOptions,
 } from './mcp-tool-port.js';
-export { assertAgentPlaceholdersAllowed } from './agent-placeholder-policy.js';
+export { assertAgentPlaceholdersAllowed, unsetPlaceholders } from './agent-placeholder-policy.js';
 export { listMcpPresets, applyMcpPreset } from './mcp-preset.js';

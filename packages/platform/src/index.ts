@@ -9,6 +9,7 @@ import {
   createMcpToolPort,
   loadMcpToolCatalog,
   assertAgentPlaceholdersAllowed,
+  unsetPlaceholders,
 } from '@anvio/integrations';
 import { createHookEngine } from '@anvio/hooks';
 import { DefaultAgentRuntime } from '@anvio/agents';
@@ -949,14 +950,18 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       mcpBridge.invalidate(id);
       const catalog = await reloadMcpCatalog();
       const tools = catalog.names.filter((name) => name.startsWith(`anvio_mcp__${id}__`));
+      const error = mcpBridge.getListError(id);
+      const unsetEnv = unsetPlaceholders({ url, args, env, headers });
       return {
         added: id,
         tools,
+        ...(error ? { error } : {}),
+        ...(unsetEnv.length ? { unsetEnv } : {}),
         note: tools.length
           ? 'Tools are live from the next turn; first use of each still needs approval.'
           : url
-            ? 'Server saved but listed no tools — check the url and auth headers (env vars set?).'
-            : 'Server saved but listed no tools — check the command, args and env.',
+            ? 'Server saved but listed no tools — see error. Variables in unsetEnv are not set in the gateway process: a human must set them and restart it.'
+            : 'Server saved but listed no tools — see error, and check the command, args and env.',
       };
     },
     callMcpTool: async (serverId, toolName, args) => {

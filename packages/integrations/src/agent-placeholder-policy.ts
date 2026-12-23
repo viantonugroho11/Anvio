@@ -11,6 +11,31 @@ export interface AgentMcpValues {
   headers?: Record<string, string>;
 }
 
+function agentFields(values: AgentMcpValues): Array<[field: string, value: string]> {
+  const fields: Array<[field: string, value: string]> = [];
+  if (values.url) fields.push(['url', values.url]);
+  for (const value of values.args ?? []) fields.push(['args', value]);
+  for (const [key, value] of Object.entries(values.env ?? {})) fields.push([`env.${key}`, value]);
+  for (const [key, value] of Object.entries(values.headers ?? {})) {
+    fields.push([`headers.${key}`, value]);
+  }
+  return fields;
+}
+
+/**
+ * Referenced variables that are unset or empty in this process. They expand to an
+ * empty string, so the server only sees a blank credential and answers 401.
+ */
+export function unsetPlaceholders(
+  values: AgentMcpValues,
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
+  const names = agentFields(values).flatMap(([, value]) =>
+    [...value.matchAll(PLAIN_PLACEHOLDER)].map((match) => match[1]!),
+  );
+  return [...new Set(names)].filter((name) => !env[name]);
+}
+
 /**
  * Refuse `${VAR}` placeholders an agent has no permission to use (T-047).
  *
@@ -25,15 +50,7 @@ export function assertAgentPlaceholdersAllowed(
   allowedEnv: readonly string[],
 ): void {
   const allowed = new Set(allowedEnv);
-  const fields: Array<[field: string, value: string]> = [];
-  if (values.url) fields.push(['url', values.url]);
-  for (const value of values.args ?? []) fields.push(['args', value]);
-  for (const [key, value] of Object.entries(values.env ?? {})) fields.push([`env.${key}`, value]);
-  for (const [key, value] of Object.entries(values.headers ?? {})) {
-    fields.push([`headers.${key}`, value]);
-  }
-
-  for (const [field, value] of fields) {
+  for (const [field, value] of agentFields(values)) {
     const rest = value.replace(PLAIN_PLACEHOLDER, (placeholder, name: string) => {
       if (!allowed.has(name)) {
         throw new Error(
