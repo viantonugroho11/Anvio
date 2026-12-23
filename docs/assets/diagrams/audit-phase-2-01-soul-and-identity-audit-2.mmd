@@ -1,0 +1,14 @@
+flowchart TB
+  subgraph Protected["Protected (hanya operator, versioned)"]
+    ID[soul/identity.md<br/>name, role, values, style]
+    POL[soul/policy.md<br/>approvers, mandate, tool boundaries]
+  end
+  subgraph Learned["Learned (dapat berubah, berlabel untrusted)"]
+    PREF[user preferences<br/>dedup, scan, TTL]
+    PROP[soul refinement proposals]
+  end
+  ID --> CTX[ContextBuilder]
+  POL --> GATE[Harness / PolicyToolPort]
+  PREF -->|blok terpisah 'retrieved memory'| CTX
+  LE[LearningEngine] --> PREF
+  LE --> PROP -->|review + diff + approve| ID

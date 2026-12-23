@@ -19,20 +19,7 @@ Karena tidak ada plugin manager ([03](03-plugin-system-architecture.md)), skenar
 
 ## 2. Lifecycle aktual (MCP, satu-satunya yang hot)
 
-```mermaid
-flowchart TD
-  A[Operator edit mcp/servers.yaml<br/>atau agent mcp_manage add] --> B{Jalur agent?}
-  B -->|ya| C[validasi id regex<br/>command ∈ agentAllowedCommands<br/>url https]
-  B -->|tidak| D[tanpa validasi]
-  C --> E[integrationRegistry.upsert]
-  D --> E
-  E --> F[mcpBridge.invalidate + reloadMcpCatalog]
-  F --> G[spawn proses: env = process.env + resolve ${VAR}]
-  G --> H{initialize stdio}
-  H -->|framing Content-Length tidak cocok server standar| I[timeout 30 s → fallback tool stub ⚠ G-33]
-  H -->|server memakai framing yang sama| J[tools/list → katalog]
-  J --> K[first-call approval per sesi]
-```
+![2. Lifecycle aktual](../../assets/diagrams/audit-phase-3-04-plugin-installation-lifecycle-1.svg)
 
 Hot load: **ya** untuk MCP (katalog di-swap tanpa restart, ADR-0036) dan skill (dibaca dari disk, trigger cache berbasis mtime). Hot unload: MCP `remove` + `invalidate`. Tidak ada rollback, health check periodik, atau quarantine.
 

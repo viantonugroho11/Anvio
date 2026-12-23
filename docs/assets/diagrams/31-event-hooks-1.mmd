@@ -1,0 +1,29 @@
+flowchart LR
+  subgraph sources [Event Sources]
+    runtime[Agent Runtime]
+    goals[Goal Engine]
+    kanban[Kanban Engine]
+    automation[Automation Engine]
+  end
+
+  subgraph hooks [Hook Engine]
+    bus[Event Bus]
+    registry[Hook Registry]
+    dispatcher[Handler Dispatcher]
+  end
+
+  subgraph handlers [Handlers]
+    script[Local Scripts]
+    mcp[MCP Tools]
+    webhook[Webhooks]
+  end
+
+  runtime --> bus
+  goals --> bus
+  kanban --> bus
+  automation --> bus
+  bus --> registry
+  registry --> dispatcher
+  dispatcher --> script
+  dispatcher --> mcp
+  dispatcher --> webhook

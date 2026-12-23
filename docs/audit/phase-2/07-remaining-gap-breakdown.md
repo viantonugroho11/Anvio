@@ -73,23 +73,7 @@ Prioritas: **P0** korektness/keamanan yang sudah dapat dieksploitasi atau kehila
 
 ## Urutan implementasi (dependency-aware)
 
-```mermaid
-flowchart LR
-  T001[T-001 stop auto-publish] --> T019[T-019 versioned skills]
-  T002[T-002 facts hygiene] --> T016[T-016 context builder]
-  T003[T-003 soul round-trip] --> T034[T-034 soul history]
-  T005[T-005 crash guard]
-  T012[T-012 allSettled]
-  T004[T-004 session run queue] --> T010[T-010 cancel]
-  T004 --> T011[T-011 recovery]
-  T004 --> T009[T-009 checkpoint]
-  T009 --> T015[T-015 ACP]
-  T010 --> T015
-  T006[T-006 policy port] --> T018[T-018 skill perms]
-  T006 --> T021[T-021 delegation guard]
-  T013[T-013 reconnect] --> T014[T-014 dedup]
-  T024[T-024 outbound timeout] --> T025[T-025 outbox]
-```
+![Urutan implementasi](../../assets/diagrams/audit-phase-2-07-remaining-gap-breakdown-1.svg)
 
 Gelombang 1 (bisa paralel, tanpa dependensi, S): T-001, T-002, T-003, T-005, T-007, T-012, T-017, T-020, T-022.
 Gelombang 2 (fondasi): T-004 → T-010, T-011; T-006; T-008; T-009.

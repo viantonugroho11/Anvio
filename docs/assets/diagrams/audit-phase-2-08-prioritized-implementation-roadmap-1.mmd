@@ -1,0 +1,34 @@
+gantt
+  dateFormat  X
+  axisFormat  %s
+  section M1 Hotfix keamanan & data
+  T-001 stop auto-publish skill       :m1a, 0, 1
+  T-002 facts hygiene                 :m1b, 0, 1
+  T-003 soul round-trip lossless      :m1c, 0, 2
+  T-005 crash guard WS + global       :m1d, 0, 1
+  T-007 sandbox env allow-list        :m1e, 0, 1
+  T-012 startAll allSettled           :m1f, 0, 1
+  T-020 satu resolver soul learning   :m1g, 0, 1
+  section M2 Fondasi eksekusi
+  T-004 SessionRunQueue               :m2a, 2, 4
+  T-010 cancel nyata                  :m2b, after m2a, 2
+  T-011 recovery boot sweep           :m2c, after m2a, 2
+  T-006 PolicyToolPort                :m2d, 2, 3
+  T-008 budget + penutup              :m2e, 2, 2
+  T-009 checkpoint lengkap            :m2f, after m2a, 2
+  section M3 Reliabilitas channel & tool
+  T-013 reconnect & stop              :m3a, 6, 2
+  T-014 dedup inbound                 :m3b, after m3a, 2
+  T-024 outbound timeout/jitter       :m3c, 6, 1
+  T-017 MCP fidelity                  :m3d, 6, 1
+  T-021 guard delegasi                :m3e, 6, 2
+  T-022 override + stream             :m3f, 6, 1
+  section M4 Kemampuan
+  T-016 ContextBuilder + recall       :m4a, 9, 3
+  T-019 versioned skills + validator  :m4b, 9, 3
+  T-018 skill permissions             :m4c, after m4b, 2
+  T-015 ACP stdio                     :m4d, 9, 4
+  T-027 cron timezone/overlap         :m4e, 9, 2
+  section M5 Learning terukur
+  T-025 outbox + DLQ                  :m5a, 13, 3
+  T-044 pattern detector + metrik     :m5b, 13, 3

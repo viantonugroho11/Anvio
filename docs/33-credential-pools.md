@@ -30,14 +30,14 @@ metadata:
   slug: anthropic
 spec:
   provider: anthropic
-  strategy: round_robin     # round_robin | least_used | random
+  strategy: round_robin # round_robin | least_used | random
   credentials:
     - id: key1
       encryptedRef: encrypted/anthropic.pool.enc#key1
       quota:
         requestsPerMinute: 60
         tokensPerDay: 1000000
-      status: active        # active | rate_limited | disabled
+      status: active # active | rate_limited | disabled
     - id: key2
       encryptedRef: encrypted/anthropic.pool.enc#key2
       status: active
@@ -45,7 +45,7 @@ spec:
       encryptedRef: encrypted/anthropic.pool.enc#key3
       status: active
   rotation:
-    onRateLimit: rotate     # rotate | wait | fail
+    onRateLimit: rotate # rotate | wait | fail
     cooldownSeconds: 60
   failover:
     enabled: true
@@ -54,59 +54,11 @@ spec:
 
 ## Architecture
 
-```mermaid
-flowchart TB
-  subgraph request [Request Path]
-    router[Model Router]
-    credPool[Credential Pool Manager]
-  end
-
-  subgraph pools [Pools]
-    anthropic[Anthropic Pool]
-    openai[OpenAI Pool]
-    gemini[Gemini Pool]
-  end
-
-  subgraph storage [Secure Storage]
-    encrypted[Encrypted Files]
-    env[Environment Vars]
-  end
-
-  router --> credPool
-  credPool --> anthropic
-  credPool --> openai
-  credPool --> gemini
-  anthropic --> encrypted
-  openai --> encrypted
-  env -.->|bootstrap| credPool
-```
+![Architecture](assets/diagrams/33-credential-pools-1.svg)
 
 ## Sequence: Credential Selection with Failover
 
-```mermaid
-sequenceDiagram
-  participant Router
-  participant PoolMgr
-  participant Pool
-  participant Provider
-  participant Fallback
-
-  Router->>PoolMgr: acquire(provider=anthropic)
-  PoolMgr->>Pool: selectCredential(strategy)
-  Pool-->>PoolMgr: key2
-  PoolMgr->>Provider: chat(apiKey=key2)
-  alt rate limited
-    Provider-->>PoolMgr: 429 Rate Limited
-    PoolMgr->>Pool: markRateLimited(key2)
-    PoolMgr->>Pool: selectCredential()
-    Pool-->>PoolMgr: key3
-    PoolMgr->>Provider: chat(apiKey=key3)
-  else all exhausted
-    PoolMgr->>Fallback: acquire(openai)
-    Fallback-->>PoolMgr: openai key
-    PoolMgr->>Provider: chat via fallback
-  end
-```
+![Sequence: Credential Selection with Failover](assets/diagrams/33-credential-pools-2.svg)
 
 ## Encrypted Filesystem Storage (Level 1)
 
@@ -129,12 +81,12 @@ Encryption details:
 
 ## Rate Limit Handling
 
-| Event | Action |
-|-------|--------|
-| HTTP 429 | Mark credential `rate_limited`, rotate |
-| Quota exceeded | Disable credential, alert via hook |
-| All pool exhausted | Failover to fallback pool |
-| Cooldown elapsed | Restore credential to `active` |
+| Event              | Action                                 |
+| ------------------ | -------------------------------------- |
+| HTTP 429           | Mark credential `rate_limited`, rotate |
+| Quota exceeded     | Disable credential, alert via hook     |
+| All pool exhausted | Failover to fallback pool              |
+| Cooldown elapsed   | Restore credential to `active`         |
 
 ## Quota Tracking
 
@@ -151,7 +103,13 @@ quota:
 Usage logged to `workspace/credentials/audit/usage.jsonl`:
 
 ```json
-{"ts":"2026-06-19T08:00:00Z","pool":"anthropic","credId":"key2","tokens":1523,"status":"ok"}
+{
+  "ts": "2026-06-19T08:00:00Z",
+  "pool": "anthropic",
+  "credId": "key2",
+  "tokens": 1523,
+  "status": "ok"
+}
 ```
 
 ## Fallback Chains
@@ -187,7 +145,7 @@ anvio credentials test <pool>
 
 ## Extension Guide
 
-> **Status (2026-10-25):** items below that mention a *plugin* or *plugin manifest* describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
+> **Status (2026-10-25):** items below that mention a _plugin_ or _plugin manifest_ describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
 
 1. Implement `CredentialStore` port for HashiCorp Vault (Level 4)
 2. Custom selection strategies via plugin
@@ -195,12 +153,12 @@ anvio credentials test <pool>
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Key compromised | `anvio credentials disable anthropic --id key2` + rotate |
-| All keys rate limited | Check fallback chain; reduce concurrency |
-| Backup credentials | Backup `encrypted/` + secure passphrase separately |
-| Migrate machine | Copy `credentials/` + re-enter passphrase |
+| Scenario              | Action                                                   |
+| --------------------- | -------------------------------------------------------- |
+| Key compromised       | `anvio credentials disable anthropic --id key2` + rotate |
+| All keys rate limited | Check fallback chain; reduce concurrency                 |
+| Backup credentials    | Backup `encrypted/` + secure passphrase separately       |
+| Migrate machine       | Copy `credentials/` + re-enter passphrase                |
 
 ## Security Requirements
 

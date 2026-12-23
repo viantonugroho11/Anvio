@@ -8,15 +8,7 @@ Anvio does **not** ship a standalone MCP server. You cannot point Claude Desktop
 The one MCP server in the codebase is an **in-process** bridge named `anvio`, created only for the Claude Code runtime (see [below](#in-process-server-for-the-claude-code-runtime)).
 :::
 
-```mermaid
-flowchart LR
-  A[Agent tool loop<br/>packages/agents] --> P[Runtime tool port]
-  P --> G[Tool gateway<br/>built-in tools]
-  P --> R[Integration registry<br/>mcp/servers.yaml]
-  R -->|stdio NDJSON| S1[Local MCP server<br/>npx / uvx / docker]
-  R -->|Streamable HTTP<br/>fallback HTTP+SSE| S2[Remote MCP server]
-  A -. first call .-> AP{{Approval gate}}
-```
+![MCP reference](../assets/diagrams/reference-mcp-1.svg)
 
 ## Configuration — `workspace/mcp/servers.yaml`
 

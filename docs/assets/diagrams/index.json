@@ -1,0 +1,286 @@
+{
+  "02-architecture-1": {
+    "title": "System map",
+    "source": "docs/02-architecture.md"
+  },
+  "02-architecture-2": {
+    "title": "How a request is executed",
+    "source": "docs/02-architecture.md"
+  },
+  "24-advanced-agent-os-overview-1": {
+    "title": "System Map",
+    "source": "docs/24-advanced-agent-os-overview.md"
+  },
+  "24-advanced-agent-os-overview-2": {
+    "title": "Layered Delivery",
+    "source": "docs/24-advanced-agent-os-overview.md"
+  },
+  "25-soul-system-1": {
+    "title": "Soul vs Persona vs Agent",
+    "source": "docs/25-soul-system.md"
+  },
+  "25-soul-system-2": {
+    "title": "Architecture",
+    "source": "docs/25-soul-system.md"
+  },
+  "26-goal-system-1": {
+    "title": "Lifecycle",
+    "source": "docs/26-goal-system.md"
+  },
+  "26-goal-system-2": {
+    "title": "Architecture",
+    "source": "docs/26-goal-system.md"
+  },
+  "27-automation-engine-1": {
+    "title": "Architecture",
+    "source": "docs/27-automation-engine.md"
+  },
+  "27-automation-engine-2": {
+    "title": "Sequence: Scheduled Run",
+    "source": "docs/27-automation-engine.md"
+  },
+  "28-kanban-system-1": {
+    "title": "Multi-Agent Board",
+    "source": "docs/28-kanban-system.md"
+  },
+  "28-kanban-system-2": {
+    "title": "Per-Agent State Machine",
+    "source": "docs/28-kanban-system.md"
+  },
+  "28-kanban-system-3": {
+    "title": "Auto-Assignment Flow",
+    "source": "docs/28-kanban-system.md"
+  },
+  "28-kanban-system-4": {
+    "title": "Architecture",
+    "source": "docs/28-kanban-system.md"
+  },
+  "29-memory-providers-1": {
+    "title": "Architecture",
+    "source": "docs/29-memory-providers.md"
+  },
+  "29-memory-providers-2": {
+    "title": "Provider Selection Sequence",
+    "source": "docs/29-memory-providers.md"
+  },
+  "30-runtime-providers-1": {
+    "title": "Architecture",
+    "source": "docs/30-runtime-providers.md"
+  },
+  "30-runtime-providers-2": {
+    "title": "Sequence: Agent Run via Cursor Runtime",
+    "source": "docs/30-runtime-providers.md"
+  },
+  "31-event-hooks-1": {
+    "title": "Architecture",
+    "source": "docs/31-event-hooks.md"
+  },
+  "31-event-hooks-2": {
+    "title": "Sequence: Tool Executed Hook",
+    "source": "docs/31-event-hooks.md"
+  },
+  "32-batch-processing-1": {
+    "title": "Architecture",
+    "source": "docs/32-batch-processing.md"
+  },
+  "32-batch-processing-2": {
+    "title": "Sequence: Parallel Batch Run",
+    "source": "docs/32-batch-processing.md"
+  },
+  "33-credential-pools-1": {
+    "title": "Architecture",
+    "source": "docs/33-credential-pools.md"
+  },
+  "33-credential-pools-2": {
+    "title": "Sequence: Credential Selection with Failover",
+    "source": "docs/33-credential-pools.md"
+  },
+  "34-blueprint-catalog-1": {
+    "title": "Architecture",
+    "source": "docs/34-blueprint-catalog.md"
+  },
+  "34-blueprint-catalog-2": {
+    "title": "Sequence: Automation Invokes Blueprint",
+    "source": "docs/34-blueprint-catalog.md"
+  },
+  "35-workspace-architecture-1": {
+    "title": "Configuration Hierarchy",
+    "source": "docs/35-workspace-architecture.md"
+  },
+  "36-provider-routing-1": {
+    "title": "Architecture",
+    "source": "docs/36-provider-routing.md"
+  },
+  "36-provider-routing-2": {
+    "title": "Sequence: Failover Chain",
+    "source": "docs/36-provider-routing.md"
+  },
+  "37-skills-catalog-1": {
+    "title": "Marketplace Architecture",
+    "source": "docs/37-skills-catalog.md"
+  },
+  "38-integration-architecture-1": {
+    "title": "Architecture",
+    "source": "docs/38-integration-architecture.md"
+  },
+  "39-editor-integration-1": {
+    "title": "Architecture",
+    "source": "docs/39-editor-integration.md"
+  },
+  "39-editor-integration-2": {
+    "title": "Sequence: Editor Request via ACP",
+    "source": "docs/39-editor-integration.md"
+  },
+  "40-subagent-delegation-1": {
+    "title": "Architecture",
+    "source": "docs/40-subagent-delegation.md"
+  },
+  "40-subagent-delegation-2": {
+    "title": "Sequence: Hierarchical Delegation",
+    "source": "docs/40-subagent-delegation.md"
+  },
+  "43-learning-loop-1": {
+    "title": "Flow",
+    "source": "docs/43-learning-loop.md"
+  },
+  "roadmap-1": {
+    "title": "6. Dependencies",
+    "source": "docs/ROADMAP.md"
+  },
+  "audit-01-current-architecture-1": {
+    "title": "2. Diagram komponen",
+    "source": "docs/audit/01-current-architecture.md"
+  },
+  "audit-01-current-architecture-2": {
+    "title": "4. Jalur eksekusi yang ditrace",
+    "source": "docs/audit/01-current-architecture.md"
+  },
+  "audit-02-agent-brain-and-loop-1": {
+    "title": "1. Anatomi loop",
+    "source": "docs/audit/02-agent-brain-and-loop.md"
+  },
+  "audit-04-model-integration-1": {
+    "title": "7. Sequence diagram: invokasi model aktual",
+    "source": "docs/audit/04-model-integration.md"
+  },
+  "audit-05-acp-compatibility-1": {
+    "title": "7. Arsitektur integrasi yang direkomendasikan",
+    "source": "docs/audit/05-acp-compatibility.md"
+  },
+  "audit-06-mcp-and-tools-1": {
+    "title": "1. Rantai tool port",
+    "source": "docs/audit/06-mcp-and-tools.md"
+  },
+  "audit-07-multi-agent-orchestration-1": {
+    "title": "5. Perbandingan",
+    "source": "docs/audit/07-multi-agent-orchestration.md"
+  },
+  "audit-10-recommended-architecture-1": {
+    "title": "2. Konsep target",
+    "source": "docs/audit/10-recommended-architecture.md"
+  },
+  "audit-11-implementation-roadmap-1": {
+    "title": "Urutan & dependensi",
+    "source": "docs/audit/11-implementation-roadmap.md"
+  },
+  "audit-phase-2-01-soul-and-identity-audit-1": {
+    "title": "3. Lifecycle",
+    "source": "docs/audit/phase-2/01-soul-and-identity-audit.md"
+  },
+  "audit-phase-2-01-soul-and-identity-audit-2": {
+    "title": "6. Arsitektur yang direkomendasikan",
+    "source": "docs/audit/phase-2/01-soul-and-identity-audit.md"
+  },
+  "audit-phase-2-02-planning-and-task-continuation-1": {
+    "title": "4. State machine aktual",
+    "source": "docs/audit/phase-2/02-planning-and-task-continuation.md"
+  },
+  "audit-phase-2-02-planning-and-task-continuation-2": {
+    "title": "6. Arsitektur yang diusulkan",
+    "source": "docs/audit/phase-2/02-planning-and-task-continuation.md"
+  },
+  "audit-phase-2-03-learning-loop-audit-1": {
+    "title": "2. Lifecycle: konseptual vs aktual",
+    "source": "docs/audit/phase-2/03-learning-loop-audit.md"
+  },
+  "audit-phase-2-03-learning-loop-audit-2": {
+    "title": "7. Usulan loop pembelajaran yang aman",
+    "source": "docs/audit/phase-2/03-learning-loop-audit.md"
+  },
+  "audit-phase-2-04-auto-skill-lifecycle-1": {
+    "title": "5. Evaluasi arsitektur kandidat",
+    "source": "docs/audit/phase-2/04-auto-skill-lifecycle.md"
+  },
+  "audit-phase-2-05-channel-inventory-and-error-handling-1": {
+    "title": "4. Lifecycle channel & titik kegagalan",
+    "source": "docs/audit/phase-2/05-channel-inventory-and-error-handling.md"
+  },
+  "audit-phase-2-06-cross-cutting-architecture-1": {
+    "title": "1. Peta interaksi",
+    "source": "docs/audit/phase-2/06-cross-cutting-architecture.md"
+  },
+  "audit-phase-2-07-remaining-gap-breakdown-1": {
+    "title": "Urutan implementasi",
+    "source": "docs/audit/phase-2/07-remaining-gap-breakdown.md"
+  },
+  "audit-phase-2-08-prioritized-implementation-roadmap-1": {
+    "title": "Milestone",
+    "source": "docs/audit/phase-2/08-prioritized-implementation-roadmap.md"
+  },
+  "audit-phase-3-01-a2a-protocol-compliance-1": {
+    "title": "2. Arsitektur",
+    "source": "docs/audit/phase-3/01-a2a-protocol-compliance.md"
+  },
+  "audit-phase-3-04-plugin-installation-lifecycle-1": {
+    "title": "2. Lifecycle aktual",
+    "source": "docs/audit/phase-3/04-plugin-installation-lifecycle.md"
+  },
+  "audit-phase-3-05-a2a-plugin-integration-1": {
+    "title": "4. Desain yang disarankan",
+    "source": "docs/audit/phase-3/05-a2a-plugin-integration.md"
+  },
+  "audit-phase-3-09-architecture-recommendations-1": {
+    "title": "2. Arsitektur target",
+    "source": "docs/audit/phase-3/09-architecture-recommendations.md"
+  },
+  "audit-phase-3-10-remaining-gap-breakdown-1": {
+    "title": "3. Urutan dependensi",
+    "source": "docs/audit/phase-3/10-remaining-gap-breakdown.md"
+  },
+  "audit-phase-4-01-slaude-architecture-analysis-1": {
+    "title": "4. Alur turn",
+    "source": "docs/audit/phase-4/01-slaude-architecture-analysis.md"
+  },
+  "audit-phase-4-04-session-and-context-comparison-1": {
+    "title": "4. Model sesi yang direkomendasikan",
+    "source": "docs/audit/phase-4/04-session-and-context-comparison.md"
+  },
+  "audit-phase-4-06-tool-and-approval-comparison-1": {
+    "title": "1. Di mana otorisasi ditegakkan",
+    "source": "docs/audit/phase-4/06-tool-and-approval-comparison.md"
+  },
+  "audit-phase-4-14-prioritized-roadmap-1": {
+    "title": "3. Urutan",
+    "source": "docs/audit/phase-4/14-prioritized-roadmap.md"
+  },
+  "audits-code-quality-01-repository-architecture-1": {
+    "title": "6. Mermaid diagram",
+    "source": "docs/audits/code-quality/01-repository-architecture.md"
+  },
+  "audits-code-quality-remediation-02-architecture-changes-1": {
+    "title": "1. Before / after — turn execution path",
+    "source": "docs/audits/code-quality/remediation/02-architecture-changes.md"
+  },
+  "audits-code-quality-remediation-02-architecture-changes-2": {
+    "title": "1. Before / after — turn execution path",
+    "source": "docs/audits/code-quality/remediation/02-architecture-changes.md"
+  },
+  "getting-started-1": {
+    "title": "How a turn runs",
+    "source": "docs/getting-started.md"
+  },
+  "reference-mcp-1": {
+    "title": "MCP reference",
+    "source": "docs/reference/mcp.md"
+  }
+}

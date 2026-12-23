@@ -1,0 +1,7 @@
+flowchart LR
+  A[Agent tool loop<br/>packages/agents] --> P[Runtime tool port]
+  P --> G[Tool gateway<br/>built-in tools]
+  P --> R[Integration registry<br/>mcp/servers.yaml]
+  R -->|stdio NDJSON| S1[Local MCP server<br/>npx / uvx / docker]
+  R -->|Streamable HTTP<br/>fallback HTTP+SSE| S2[Remote MCP server]
+  A -. first call .-> AP{{Approval gate}}

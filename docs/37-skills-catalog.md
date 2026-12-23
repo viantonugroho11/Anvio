@@ -6,35 +6,35 @@ Bundled skills ship with Anvio; optional skills install without runtime code cha
 
 Shipped in `configs/skills/` — available immediately after install:
 
-| Skill | Category | Description |
-|-------|----------|-------------|
-| `coding` | Engineering | Write and modify code |
-| `architecture` | Engineering | System design and tradeoffs |
-| `debugging` | Engineering | Diagnose and fix issues |
-| `code-review` | Engineering | Review PRs and code quality |
-| `research` | Knowledge | Deep research and synthesis |
-| `planning` | Productivity | Break down work and plan |
-| `documentation` | Knowledge | Write and maintain docs |
-| `finance` | Domain | Financial analysis |
-| `coach` | Personal | Coaching and growth |
-| `assistant` | General | General assistance |
+| Skill             | Category     | Description                       |
+| ----------------- | ------------ | --------------------------------- |
+| `coding`          | Engineering  | Write and modify code             |
+| `architecture`    | Engineering  | System design and tradeoffs       |
+| `debugging`       | Engineering  | Diagnose and fix issues           |
+| `code-review`     | Engineering  | Review PRs and code quality       |
+| `research`        | Knowledge    | Deep research and synthesis       |
+| `planning`        | Productivity | Break down work and plan          |
+| `documentation`   | Knowledge    | Write and maintain docs           |
+| `finance`         | Domain       | Financial analysis                |
+| `coach`           | Personal     | Coaching and growth               |
+| `assistant`       | General      | General assistance                |
 | `project-manager` | Productivity | Project tracking and coordination |
 
 ## Optional Skills Catalog
 
 Installable via CLI — no core code changes:
 
-| Skill | Domain |
-|-------|--------|
-| `aws` | Cloud |
-| `gcp` | Cloud |
+| Skill        | Domain         |
+| ------------ | -------------- |
+| `aws`        | Cloud          |
+| `gcp`        | Cloud          |
 | `kubernetes` | Infrastructure |
-| `flutter` | Mobile |
-| `golang` | Language |
-| `postgresql` | Database |
-| `terraform` | Infrastructure |
-| `github` | Integration |
-| `jira` | Integration |
+| `flutter`    | Mobile         |
+| `golang`     | Language       |
+| `postgresql` | Database       |
+| `terraform`  | Infrastructure |
+| `github`     | Integration    |
+| `jira`       | Integration    |
 
 ## File Layout
 
@@ -65,8 +65,8 @@ apiVersion: anvio.io/v1
 kind: Skill
 metadata:
   slug: code-review
-  version: "2.0.0"
-  catalog: bundled           # bundled | community | team | private
+  version: '2.0.0'
+  catalog: bundled # bundled | community | team | private
 spec:
   name: Code Review
   description: Structured code review with findings output
@@ -82,7 +82,7 @@ spec:
       type: string
       required: false
       enum: [correctness, security, performance, style, all]
-      default: "all"
+      default: 'all'
   steps:
     - id: gather
       action: Read code changes
@@ -135,44 +135,16 @@ anvio skill install https://skills.example.com/golang.yaml
 
 ## Marketplace Architecture (Future)
 
-```mermaid
-flowchart TB
-  subgraph catalogs [Skill Catalogs]
-    bundled[Bundled — configs/skills/]
-    community[Community Registry]
-    team[Team Private Registry]
-    private[User Private]
-  end
-
-  subgraph client [Anvio CLI]
-    resolver[Catalog Resolver]
-    installer[Skill Installer]
-    validator[Schema Validator]
-  end
-
-  subgraph workspace [Workspace]
-    installed[workspace/skills/]
-    manifest[_installed/manifest.yaml]
-  end
-
-  bundled --> resolver
-  community --> resolver
-  team --> resolver
-  private --> resolver
-  resolver --> validator
-  validator --> installer
-  installer --> installed
-  installer --> manifest
-```
+![Marketplace Architecture](assets/diagrams/37-skills-catalog-1.svg)
 
 ### Catalog Types
 
-| Type | Source | Trust | Access |
-|------|--------|-------|--------|
-| **Bundled** | Platform release | Signed, verified | Offline |
-| **Community** | Public registry | Community review + signatures | Online |
-| **Team** | Private git/registry | Org-controlled | Authenticated |
-| **Private** | Local/URL | User responsibility | Any |
+| Type          | Source               | Trust                         | Access        |
+| ------------- | -------------------- | ----------------------------- | ------------- |
+| **Bundled**   | Platform release     | Signed, verified              | Offline       |
+| **Community** | Public registry      | Community review + signatures | Online        |
+| **Team**      | Private git/registry | Org-controlled                | Authenticated |
+| **Private**   | Local/URL            | User responsibility           | Any           |
 
 ### Plugin Manifest for Skills
 
@@ -210,11 +182,11 @@ When agent runs, skills resolved in order:
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Update skill | `anvio skill upgrade architecture` |
+| Scenario       | Action                               |
+| -------------- | ------------------------------------ |
+| Update skill   | `anvio skill upgrade architecture`   |
 | Validate skill | `anvio skill validate my-skill.yaml` |
-| Remove skill | `anvio skill remove aws` |
+| Remove skill   | `anvio skill remove aws`             |
 
 ## Package Boundaries
 

@@ -6,29 +6,7 @@ Area prioritas tertinggi. Fokus pada runtime `local` (`DefaultAgentRuntime`). Ru
 
 Satu-satunya loop agent milik Anvio: `DefaultAgentRuntime.stream()` di `packages/agents/src/runtime.ts:114-381`.
 
-```mermaid
-stateDiagram-v2
-  [*] --> CheckStop: stream()
-  CheckStop --> Error: stopRequests.has(id)
-  CheckStop --> Assemble
-  Assemble --> SelectProvider: persona+skills+soul
-  SelectProvider --> LoadHistory
-  LoadHistory --> Resume: resumeDecision && checkpoint
-  LoadHistory --> Fresh: else (getContext + storeConversation([user]))
-  Resume --> Iterate
-  Fresh --> Iterate
-  Iterate --> CallModel: iteration < maxIterations(5)
-  Iterate --> Finalize: budget habis
-  CallModel --> Error: error sebelum konten
-  CallModel --> Finalize: error setelah konten (partial + notice)
-  CallModel --> ExecTools: ada tool call
-  CallModel --> Finalize: tanpa tool call
-  ExecTools --> Approval: pending_approval
-  ExecTools --> Iterate: hasil ditambahkan ke messages
-  Approval --> [*]: yield approval_required + checkpoint
-  Finalize --> [*]: storeConversation + done(usage)
-  Error --> [*]
-```
+![1. Anatomi loop](../assets/diagrams/audit-02-agent-brain-and-loop-1.svg)
 
 ### Fakta implementasi
 

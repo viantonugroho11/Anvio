@@ -1,0 +1,12 @@
+flowchart TB
+  task[Task: Refactor Authentication]
+
+  subgraph assignees [Assignees]
+    arch[Architect Agent<br/>state: researching]
+    coder[Coding Agent<br/>state: idle]
+    reviewer[Reviewer Agent<br/>state: waiting]
+  end
+
+  task --> arch
+  task --> coder
+  task --> reviewer

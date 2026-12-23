@@ -1,0 +1,26 @@
+flowchart TB
+  subgraph catalog [Blueprint Catalog]
+    bundled[Bundled configs/blueprints/]
+    workspace[User workspace/blueprints/]
+    registry[Catalog Registry]
+  end
+
+  subgraph executor [Blueprint Executor]
+    parser[Step Parser]
+    templater[Template Engine]
+    runner[Step Runner]
+  end
+
+  subgraph invokers [Invokers]
+    cli[CLI]
+    automation[Automation Engine]
+    batch[Batch Engine]
+    kanban[Kanban Actions]
+  end
+
+  bundled --> registry
+  workspace --> registry
+  invokers --> executor
+  executor --> registry
+  runner --> parser
+  runner --> templater

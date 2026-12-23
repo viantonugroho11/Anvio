@@ -1,0 +1,36 @@
+sequenceDiagram
+  autonumber
+  participant U as User / Channel
+  participant HUB as ChannelHub
+  participant BUS as EventBus
+  participant W as gateway-worker
+  participant RR as RuntimeRoutingAgentRuntime
+  participant R as DefaultAgentRuntime
+  participant M as MemoryProvider
+  participant MR as ModelRouter/Provider
+  participant TP as ToolPort chain
+  U->>HUB: pesan
+  HUB->>BUS: AGENT_RUN_REQUESTED
+  BUS->>W: subscribe handler
+  W->>W: load stored session + agent
+  W->>RR: stream(session, agent, input)
+  RR->>RR: applySessionOverrides, pilih runtime chain
+  RR->>R: stream (jika primary = local)
+  R->>R: assembleSystemPrompt (persona+skills+soul)
+  R->>R: classifyTask → resolveForRoute ?? resolveForAgent
+  R->>M: getContext(sessionId)
+  R->>M: storeConversation([userMsg])  ⚠ overwrite
+  loop iteration < 5
+    R->>MR: stream(systemPrompt, messages, tools)
+    MR-->>R: text_delta / tool_use / done / error / failover
+    alt ada tool call
+      R->>TP: call() serial per tool
+      TP-->>R: result | pending_approval
+    else tanpa tool call
+      R->>R: break
+    end
+  end
+  R->>M: storeConversation(messages + assistant)
+  R-->>W: chunk... done(usage)
+  W->>W: sessions.update(messages, status)
+  W->>HUB: sendMessage chunk/final

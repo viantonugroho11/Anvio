@@ -4,12 +4,12 @@ The Automation Engine executes recurring and event-driven workflows without manu
 
 ## Trigger Types
 
-| Type | Example | Config Key |
-|------|---------|------------|
-| **Scheduled (Cron)** | Every day at 08:00 | `schedule: "0 8 * * *"` |
-| **Event** | On every commit | `on: git.commit` |
-| **Workflow** | After blueprint completes | `on: workflow.completed` |
-| **Goal** | When goal reaches 100% | `on: goal.completed` |
+| Type                 | Example                   | Config Key               |
+| -------------------- | ------------------------- | ------------------------ |
+| **Scheduled (Cron)** | Every day at 08:00        | `schedule: "0 8 * * *"`  |
+| **Event**            | On every commit           | `on: git.commit`         |
+| **Workflow**         | After blueprint completes | `on: workflow.completed` |
+| **Goal**             | When goal reaches 100%    | `on: goal.completed`     |
 
 ## File Layout
 
@@ -36,7 +36,7 @@ spec:
   description: Summarize notifications every morning
   trigger:
     type: cron
-    schedule: "0 8 * * *"
+    schedule: '0 8 * * *'
     timezone: Asia/Jakarta
   action:
     type: blueprint
@@ -67,7 +67,7 @@ spec:
   action:
     type: agent
     agent: code-reviewer
-    input: "Review the latest commit"
+    input: 'Review the latest commit'
 ```
 
 ## Goal Trigger Example
@@ -85,55 +85,11 @@ spec:
 
 ## Architecture
 
-```mermaid
-flowchart TB
-  subgraph triggers [Triggers]
-    cron[Cron Scheduler]
-    events[Event Bus]
-    goals[Goal Engine]
-    workflows[Workflow Engine]
-  end
-
-  subgraph engine [Automation Engine]
-    registry[Automation Registry]
-    executor[Action Executor]
-    state[State Store]
-  end
-
-  subgraph actions [Actions]
-    blueprint[Run Blueprint]
-    agent[Run Agent]
-    hook[Run Hook]
-    batch[Run Batch]
-  end
-
-  cron --> registry
-  events --> registry
-  goals --> registry
-  workflows --> registry
-  registry --> executor
-  executor --> actions
-  executor --> state
-```
+![Architecture](assets/diagrams/27-automation-engine-1.svg)
 
 ## Sequence: Scheduled Run
 
-```mermaid
-sequenceDiagram
-  participant Cron
-  participant AutoEngine
-  participant StateStore
-  participant Blueprint
-  participant EventBus
-
-  Cron->>AutoEngine: tick(now)
-  AutoEngine->>StateStore: shouldRun(slug, schedule)?
-  StateStore-->>AutoEngine: yes
-  AutoEngine->>Blueprint: execute(daily-summary)
-  Blueprint-->>AutoEngine: result
-  AutoEngine->>StateStore: recordLastRun(slug, now)
-  AutoEngine->>EventBus: AUTOMATION_COMPLETED
-```
+![Sequence: Scheduled Run](assets/diagrams/27-automation-engine-2.svg)
 
 ## Cron Scheduler
 
@@ -151,10 +107,10 @@ Native cron scheduling with **restart-safe** persistence.
 ```yaml
 trigger:
   type: cron
-  schedule: "0 9 * * MON"
+  schedule: '0 9 * * MON'
   timezone: UTC
-  catchUp: false          # skip missed runs after long downtime
-  maxCatchUp: 1           # max catch-up executions
+  catchUp: false # skip missed runs after long downtime
+  maxCatchUp: 1 # max catch-up executions
 ```
 
 ### Implementation Notes
@@ -174,15 +130,15 @@ anvio cron next-runs --limit 5
 
 ## Failure Handling
 
-| Policy | Behavior |
-|--------|----------|
-| `retry.maxAttempts` | Retry with backoff |
-| `onFailure.notify` | Send notification via channel hub |
-| `onFailure.hook` | Execute local script |
+| Policy              | Behavior                          |
+| ------------------- | --------------------------------- |
+| `retry.maxAttempts` | Retry with backoff                |
+| `onFailure.notify`  | Send notification via channel hub |
+| `onFailure.hook`    | Execute local script              |
 
 ## Extension Guide
 
-> **Status (2026-10-25):** items below that mention a *plugin* or *plugin manifest* describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
+> **Status (2026-10-25):** items below that mention a _plugin_ or _plugin manifest_ describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
 
 1. Register custom trigger types via plugin manifest
 2. Register custom action types (`type: webhook`, `type: mcp-tool`)
@@ -190,12 +146,12 @@ anvio cron next-runs --limit 5
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Disable automation | Set `metadata.enabled: false` |
-| Debug missed run | Check `automations/_state/{slug}.last-run` |
-| Force run | `anvio automation run daily-summary --force` |
-| View logs | `anvio logs --automation daily-summary` |
+| Scenario           | Action                                       |
+| ------------------ | -------------------------------------------- |
+| Disable automation | Set `metadata.enabled: false`                |
+| Debug missed run   | Check `automations/_state/{slug}.last-run`   |
+| Force run          | `anvio automation run daily-summary --force` |
+| View logs          | `anvio logs --automation daily-summary`      |
 
 ## Package Boundaries
 

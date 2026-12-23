@@ -1,0 +1,9 @@
+flowchart LR
+  subgraph Before
+    A1[Adapter inbound] -->|await publish| B1[Local bus: handlers run inline]
+    B1 --> C1[Worker: run turn]
+    C1 --> D1[DefaultAgentRuntime.stream ~290 lines]
+    D1 --> E1[tool-loop.ts / native-tool-loop.ts]
+    D1 -.no signal.-> F1[Provider fetch]
+    E1 -.no signal.-> G1[ToolGateway → fetch / sandbox]
+  end

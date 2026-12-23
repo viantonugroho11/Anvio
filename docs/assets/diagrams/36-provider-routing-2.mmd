@@ -1,0 +1,16 @@
+sequenceDiagram
+  participant Agent
+  participant Router
+  participant Primary
+  participant Fallback1
+  participant Fallback2
+
+  Agent->>Router: chat(taskType=coding)
+  Router->>Primary: anthropic.chat()
+  Primary-->>Router: Error (429 rate limit)
+  Router->>Router: log + mark rate limited
+  Router->>Fallback1: openai.chat()
+  Fallback1-->>Router: Error (timeout)
+  Router->>Fallback2: gemini.chat()
+  Fallback2-->>Router: Success
+  Router-->>Agent: response + metadata(failover=true)

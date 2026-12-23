@@ -84,19 +84,7 @@ Probe P8: `POST /` dengan `{"jsonrpc":"2.0","id":0,"method":"initialize","params
 
 ## 7. Arsitektur integrasi yang direkomendasikan
 
-```mermaid
-flowchart LR
-  ED[Zed / JetBrains / VS Code<br/>ACP client] -- stdio JSON-RPC --> AD[AcpStdioAgent<br/>packages/acp v2]
-  AD --> SM[Session mapper]
-  AD --> PB[Permission bridge]
-  AD --> CB[Cancel bridge]
-  SM --> PLAT[platform.runtime<br/>RuntimeRoutingAgentRuntime]
-  PB --> PLAT
-  CB --> PLAT
-  PLAT --> ET[Event translator] --> AD
-  PLAT --> TP[RuntimeToolPort]
-  TP -. fs/terminal capability .-> AD
-```
+![7. Arsitektur integrasi yang direkomendasikan](../assets/diagrams/audit-05-acp-compatibility-1.svg)
 
 Prinsip: adapter **tidak** menduplikasi logika agent; ia hanya menerjemahkan protokol ke port yang sudah ada (`AgentRuntime.stream/resume/stop`, `RuntimeToolPort`). API HTTP kustom yang ada sebaiknya di-rename (mis. `editor-bridge`) atau dipertahankan di belakang flag dengan token auth.
 

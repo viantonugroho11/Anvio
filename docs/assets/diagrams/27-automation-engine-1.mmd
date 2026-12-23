@@ -1,0 +1,28 @@
+flowchart TB
+  subgraph triggers [Triggers]
+    cron[Cron Scheduler]
+    events[Event Bus]
+    goals[Goal Engine]
+    workflows[Workflow Engine]
+  end
+
+  subgraph engine [Automation Engine]
+    registry[Automation Registry]
+    executor[Action Executor]
+    state[State Store]
+  end
+
+  subgraph actions [Actions]
+    blueprint[Run Blueprint]
+    agent[Run Agent]
+    hook[Run Hook]
+    batch[Run Batch]
+  end
+
+  cron --> registry
+  events --> registry
+  goals --> registry
+  workflows --> registry
+  registry --> executor
+  executor --> actions
+  executor --> state

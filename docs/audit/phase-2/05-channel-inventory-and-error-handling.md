@@ -130,23 +130,7 @@ Tool integration: semua channel memakai jalur agent yang sama (worker → runtim
 
 ## 4. Lifecycle channel & titik kegagalan
 
-```mermaid
-flowchart TB
-  S[Channel startup<br/>startAll Promise.all] -->|reject| BOOT[(boot gagal ⚠ Q5)]
-  S --> C[Connect/auth]
-  C -->|WS close| RC[reconnect 5s tetap<br/>tanpa backoff/jitter; juga setelah stop ⚠]
-  C --> R[Receive event]
-  R -->|JSON.parse/handler throw di onmessage| CRASH[(unhandled rejection → proses mati ⚠)]
-  R --> V[Validate & dedup<br/>Telegram offset, IMAP uid; lainnya tidak ada ⚠]
-  V --> SR[Resolve session<br/>channel-session-bridge]
-  SR --> HG[Slash / harness gate]
-  HG --> D[publish AGENT_RUN_REQUESTED<br/>await seluruh turn ⚠ P2-CH-01]
-  D --> AO[Agent output chunks]
-  AO --> T[Transform: buffer, split, markdown fallback]
-  T --> SEND[Send: fetchWithRetry 3x, tanpa timeout ⚠]
-  SEND -->|gagal| LOG[deliver(): console.error saja<br/>tanpa DLQ / retry lanjutan]
-  SEND --> REC[Record delivery: tidak ada]
-```
+![4. Lifecycle channel & titik kegagalan](../../assets/diagrams/audit-phase-2-05-channel-inventory-and-error-handling-1.svg)
 
 | Tahap                   | Ditangkap                 | Diteruskan                    | Di-retry        | Di-log   | Diam-diam diabaikan               |
 | ----------------------- | ------------------------- | ----------------------------- | --------------- | -------- | --------------------------------- |

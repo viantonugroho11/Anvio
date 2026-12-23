@@ -18,20 +18,7 @@ Catatan: tool MCP dan channel tool tidak melewati `ToolGateway.call`, jadi tidak
 
 ## 2. Lifecycle: konseptual vs aktual
 
-```mermaid
-flowchart TB
-  A[Task execution]:::ok --> B[Collect observations]:::partial
-  B --> C[Evaluate outcome]:::missing
-  C --> D[Identify success/failure]:::missing
-  D --> E[Extract reusable knowledge]:::ok
-  E --> F[Validate knowledge]:::missing
-  F --> G[Store memory / skill candidate]:::ok
-  G --> H[Retrieve on future tasks]:::partial
-  H --> I[Measure improvement]:::missing
-  classDef ok fill:#d4edda,stroke:#28a745;
-  classDef partial fill:#fff3cd,stroke:#ffc107;
-  classDef missing fill:#f8d7da,stroke:#dc3545;
-```
+![2. Lifecycle: konseptual vs aktual](../../assets/diagrams/audit-phase-2-03-learning-loop-audit-1.svg)
 
 | Tahap                      | Status      | Bukti                                                                                                                                                        |
 | -------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -130,23 +117,7 @@ Kegagalan tool (status `failed`) tidak pernah sampai ke learning (`gateway.ts:27
 
 ## 7. Usulan loop pembelajaran yang aman
 
-```mermaid
-flowchart LR
-  RUN[Run selesai] --> OBS[Observation record<br/>goal, tools, errors, user feedback, tokens]
-  OBS --> EVAL{Outcome}
-  EVAL -->|success| EXT[Extractor]
-  EVAL -->|failure| FEX[Failure-pattern extractor]
-  EXT --> SAN[Sanitizer<br/>trust label, injection scan, dedup, size cap]
-  FEX --> SAN
-  SAN --> CLS{Klasifikasi}
-  CLS -->|user preference| UMEM[User memory<br/>auto, capped, TTL]
-  CLS -->|procedure| CAND[Skill candidate]
-  CAND --> VAL[Validation & tests] --> APP{Policy}
-  APP -->|low risk, non-executable| PUB[Publish versioned]
-  APP -->|otherwise| REV[Human review]
-  PUB --> MET[Metrics: reuse, failure rate, regressions]
-  UMEM --> MET
-```
+![7. Usulan loop pembelajaran yang aman](../../assets/diagrams/audit-phase-2-03-learning-loop-audit-2.svg)
 
 Acceptance criteria terukur:
 

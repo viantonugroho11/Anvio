@@ -4,59 +4,34 @@ No new architectural layer was introduced. Changes are new small shared primitiv
 
 ## 1. Before / after — turn execution path
 
-```mermaid
-flowchart LR
-  subgraph Before
-    A1[Adapter inbound] -->|await publish| B1[Local bus: handlers run inline]
-    B1 --> C1[Worker: run turn]
-    C1 --> D1[DefaultAgentRuntime.stream ~290 lines]
-    D1 --> E1[tool-loop.ts / native-tool-loop.ts]
-    D1 -.no signal.-> F1[Provider fetch]
-    E1 -.no signal.-> G1[ToolGateway → fetch / sandbox]
-  end
-```
+![1. Before / after — turn execution path](../../../assets/diagrams/audits-code-quality-remediation-02-architecture-changes-1.svg)
 
-```mermaid
-flowchart LR
-  subgraph After
-    A2[Adapter inbound<br/>Telegram: per-chat queue] --> S2[SessionBridge<br/>per-thread queue]
-    S2 -->|publish| B2[Local bus]
-    B2 --> Q2[Worker: KeyedSerialQueue per session<br/>+ Semaphore 8 + runId]
-    Q2 --> D2[DefaultAgentRuntime<br/>AbortController per session]
-    D2 --> P2[prepareTurn]
-    D2 --> M2[streamModelIteration<br/>guardStream idle timeout]
-    D2 --> T2[executeToolRound<br/>one loop, all results checkpointed]
-    M2 -->|signal| F2[Provider fetch]
-    T2 -->|ctx.signal| G2[ToolGateway]
-    G2 --> EG[egress guard]
-    G2 --> SB[sandbox env allow-list]
-  end
-```
+![1. Before / after — turn execution path](../../../assets/diagrams/audits-code-quality-remediation-02-architecture-changes-2.svg)
 
 ## 2. New shared primitives (`@anvio/core`, no new dependencies)
 
-| Module | Purpose | Replaces |
-|---|---|---|
-| `fs-paths.ts` | `resolveInsideRoot`, `resolveRealInsideRoot` | 4 copies of a prefix-bug check; 6 unchecked `path.join`s |
-| `fs-atomic.ts` | `writeFileAtomic`, `IN_FLIGHT_WRITE_SUFFIX` | direct `writeFile` in storage; colliding pid-only temp files in harness |
-| `sandbox-env.ts` | `buildSandboxEnv` | `{ ...process.env }` in two spawn sites |
-| `concurrency.ts` | `KeyedSerialQueue`, `Semaphore` | none (concurrency was unbounded) |
+| Module           | Purpose                                      | Replaces                                                                |
+| ---------------- | -------------------------------------------- | ----------------------------------------------------------------------- |
+| `fs-paths.ts`    | `resolveInsideRoot`, `resolveRealInsideRoot` | 4 copies of a prefix-bug check; 6 unchecked `path.join`s                |
+| `fs-atomic.ts`   | `writeFileAtomic`, `IN_FLIGHT_WRITE_SUFFIX`  | direct `writeFile` in storage; colliding pid-only temp files in harness |
+| `sandbox-env.ts` | `buildSandboxEnv`                            | `{ ...process.env }` in two spawn sites                                 |
+| `concurrency.ts` | `KeyedSerialQueue`, `Semaphore`              | none (concurrency was unbounded)                                        |
 
 `core` still has no internal dependencies; these are pure Node-stdlib helpers.
 
 ## 3. Module boundary changes
 
-| Area | Before | After |
-|---|---|---|
-| Agent loop | `runtime.ts` (stream generator + barrel re-export of orchestrator), `tool-loop.ts`, `native-tool-loop.ts` | `runtime.ts` (phases as private methods + `guardStream`), `tool-round.ts` (single tool round), `run-checkpoint.ts` (validated, versioned) |
-| Tool egress | none | `tools/src/builtins/egress.ts`, policy in `ToolGatewaySpec.network` |
-| Skill conditions | `new Function` inside `executor.ts` | `skills/src/condition-expression.ts` |
-| Channel reconnects | inline `setTimeout(start)` per adapter | `channels/src/reconnect.ts` (`ReconnectScheduler`, `RecentIds`) |
-| Remote exec | `spawnSync` per runtime | `runtimes/src/exec-command.ts` |
-| Platform | session-completed closure + mock provider inside `createPlatform` | `platform/src/handlers/run-completed.ts`, `platform/src/mock-model-provider.ts` |
-| Shutdown | ad-hoc per app | `runShutdownSteps`, `exitOnShutdownSignals` in `platform/src/process-guards.ts` |
-| CLI | `main.ts` 2 883 lines | `main.ts` (dispatch + help, 262 lines), `cli-context.ts`, `commands/{sessions,identity,planning,runtime,skills,gateway}.ts` |
-| Memory | three copies of "store last two messages" | `memory/src/conversation-entries.ts` used by all three |
+| Area               | Before                                                                                                    | After                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent loop         | `runtime.ts` (stream generator + barrel re-export of orchestrator), `tool-loop.ts`, `native-tool-loop.ts` | `runtime.ts` (phases as private methods + `guardStream`), `tool-round.ts` (single tool round), `run-checkpoint.ts` (validated, versioned) |
+| Tool egress        | none                                                                                                      | `tools/src/builtins/egress.ts`, policy in `ToolGatewaySpec.network`                                                                       |
+| Skill conditions   | `new Function` inside `executor.ts`                                                                       | `skills/src/condition-expression.ts`                                                                                                      |
+| Channel reconnects | inline `setTimeout(start)` per adapter                                                                    | `channels/src/reconnect.ts` (`ReconnectScheduler`, `RecentIds`)                                                                           |
+| Remote exec        | `spawnSync` per runtime                                                                                   | `runtimes/src/exec-command.ts`                                                                                                            |
+| Platform           | session-completed closure + mock provider inside `createPlatform`                                         | `platform/src/handlers/run-completed.ts`, `platform/src/mock-model-provider.ts`                                                           |
+| Shutdown           | ad-hoc per app                                                                                            | `runShutdownSteps`, `exitOnShutdownSignals` in `platform/src/process-guards.ts`                                                           |
+| CLI                | `main.ts` 2 883 lines                                                                                     | `main.ts` (dispatch + help, 262 lines), `cli-context.ts`, `commands/{sessions,identity,planning,runtime,skills,gateway}.ts`               |
+| Memory             | three copies of "store last two messages"                                                                 | `memory/src/conversation-entries.ts` used by all three                                                                                    |
 
 ## 4. Dependency changes
 

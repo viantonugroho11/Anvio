@@ -68,26 +68,7 @@ Bandingkan Hermes: `skill_manage` dengan `create`/`patch`(old_string/new_string)
 
 Kandidat di brief cocok **dengan modifikasi**: langkah "Pattern Detection" tidak perlu ML; cukup frekuensi (tool sequence yang sama ≥ N kali sukses di sesi berbeda). "Validation and Sandbox Tests" untuk skill **prosa** = scan + lint; untuk skill **berlangkah** = `SkillTestRunner` dengan `MockToolPort` yang sudah ada.
 
-```mermaid
-flowchart TB
-  EX[Run/tool events] --> COL[Experience collector<br/>learning/experience.jsonl]
-  COL --> PAT[Pattern detector<br/>tool-sequence frequency ≥ N sukses]
-  PAT --> GEN[Candidate generator<br/>LLM; input diberi label untrusted]
-  GEN --> DUP{Ada skill serupa?}
-  DUP -->|ya| PATCH[Proposal patch + diff]
-  DUP -->|tidak| NEW[Proposal skill baru]
-  PATCH --> VAL
-  NEW --> VAL[Validation<br/>schema, injection scan, size cap, SkillTestRunner]
-  VAL -->|gagal| REJ[Rejected + alasan]
-  VAL -->|lulus| POL{Policy}
-  POL -->|prosa, scope private, tanpa tool| AUTO[Auto-publish (opsional, opt-in)]
-  POL -->|berlangkah / tool berisiko / skill shared| HUM[Human approval]
-  AUTO --> REG[(Versioned registry<br/>skills/slug/vN.md + current)]
-  HUM --> REG
-  REG --> DISC[Discovery: triggers + metrics]
-  DISC --> MET[Metrics: reuse, failure, regression]
-  MET --> PAT
-```
+![5. Evaluasi arsitektur kandidat](../../assets/diagrams/audit-phase-2-04-auto-skill-lifecycle-1.svg)
 
 Kebijakan:
 

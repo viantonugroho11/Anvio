@@ -1,0 +1,15 @@
+flowchart LR
+  RUN[Run selesai] --> OBS[Observation record<br/>goal, tools, errors, user feedback, tokens]
+  OBS --> EVAL{Outcome}
+  EVAL -->|success| EXT[Extractor]
+  EVAL -->|failure| FEX[Failure-pattern extractor]
+  EXT --> SAN[Sanitizer<br/>trust label, injection scan, dedup, size cap]
+  FEX --> SAN
+  SAN --> CLS{Klasifikasi}
+  CLS -->|user preference| UMEM[User memory<br/>auto, capped, TTL]
+  CLS -->|procedure| CAND[Skill candidate]
+  CAND --> VAL[Validation & tests] --> APP{Policy}
+  APP -->|low risk, non-executable| PUB[Publish versioned]
+  APP -->|otherwise| REV[Human review]
+  PUB --> MET[Metrics: reuse, failure rate, regressions]
+  UMEM --> MET

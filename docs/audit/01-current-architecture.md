@@ -8,67 +8,7 @@ Aturan `apps → platform → packages → core` (CLAUDE.md) **dipatuhi** di jal
 
 ## 2. Diagram komponen
 
-```mermaid
-flowchart TB
-  subgraph Clients
-    CLI[apps/cli<br/>anvio chat/run]
-    API[apps/api NestJS]
-    GW[apps/gateway<br/>unified daemon]
-    CH[14 channel adapters<br/>packages/channels]
-    ACPH[packages/acp<br/>HTTP+SSE kustom]
-    A2A[packages/a2a]
-  end
-
-  subgraph Platform["packages/platform (composition root, index.ts 1188 baris)"]
-    BUS[Event bus<br/>packages/events]
-    WORKER[gateway-worker.ts<br/>AGENT_RUN_REQUESTED consumer]
-    RR[RuntimeRoutingAgentRuntime]
-  end
-
-  subgraph Runtime
-    DAR[DefaultAgentRuntime<br/>packages/agents/runtime.ts]
-    VEND[Vendor runtimes<br/>claude-code / codex / cursor / antigravity / ssh / modal ...]
-    ORCH[SupervisorOrchestrator]
-  end
-
-  subgraph Model["packages/models"]
-    REG[ModelProviderRegistry]
-    ROUTER[ModelRouter<br/>+ CircuitBreaker + CredentialPools]
-    PROV[Anthropic / Gemini / OpenAI-compatible adapters]
-  end
-
-  subgraph Tools
-    MCPP[McpToolPort]
-    HAR[HarnessAwareToolPort]
-    TG[ToolGateway<br/>73 built-ins]
-    MCPB[McpBridge<br/>stdio/http/stub]
-    EXEC[CodeExecutor<br/>process/docker]
-  end
-
-  subgraph State
-    MEM[FilesystemMemoryProvider<br/>memory/sessions/*.json]
-    SESS[SessionStore<br/>sessions/*.jsonl or sqlite]
-    SOUL[SoulService]
-  end
-
-  CLI --> RR
-  API --> BUS
-  CH --> BUS
-  GW --> BUS
-  BUS --> WORKER --> RR
-  ACPH --> RR
-  A2A --> RR
-  RR -->|primary=local| DAR
-  RR -->|primary=vendor| VEND
-  DAR --> REG
-  DAR --> ROUTER --> PROV
-  DAR --> MCPP --> HAR --> TG --> EXEC
-  MCPP --> MCPB
-  DAR --> MEM
-  DAR --> SOUL
-  WORKER --> SESS
-  TG -. delegate_task / mixture_of_agents .-> RR
-```
+![2. Diagram komponen](../assets/diagrams/audit-01-current-architecture-1.svg)
 
 Catatan: tanda panah `TG -.-> RR` adalah rekursi — tool `delegate_task` memanggil `runtime.run` lagi (`packages/platform/src/index.ts:715-729`).
 
@@ -90,44 +30,7 @@ Catatan: tanda panah `TG -.-> RR` adalah rekursi — tool `delegate_task` memang
 
 Ditrace untuk channel gateway (jalur paling lengkap). CLI `anvio chat` dan ACP melewati langkah 1–3 secara berbeda tetapi bertemu di langkah 4.
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant U as User / Channel
-  participant HUB as ChannelHub
-  participant BUS as EventBus
-  participant W as gateway-worker
-  participant RR as RuntimeRoutingAgentRuntime
-  participant R as DefaultAgentRuntime
-  participant M as MemoryProvider
-  participant MR as ModelRouter/Provider
-  participant TP as ToolPort chain
-  U->>HUB: pesan
-  HUB->>BUS: AGENT_RUN_REQUESTED
-  BUS->>W: subscribe handler
-  W->>W: load stored session + agent
-  W->>RR: stream(session, agent, input)
-  RR->>RR: applySessionOverrides, pilih runtime chain
-  RR->>R: stream (jika primary = local)
-  R->>R: assembleSystemPrompt (persona+skills+soul)
-  R->>R: classifyTask → resolveForRoute ?? resolveForAgent
-  R->>M: getContext(sessionId)
-  R->>M: storeConversation([userMsg])  ⚠ overwrite
-  loop iteration < 5
-    R->>MR: stream(systemPrompt, messages, tools)
-    MR-->>R: text_delta / tool_use / done / error / failover
-    alt ada tool call
-      R->>TP: call() serial per tool
-      TP-->>R: result | pending_approval
-    else tanpa tool call
-      R->>R: break
-    end
-  end
-  R->>M: storeConversation(messages + assistant)
-  R-->>W: chunk... done(usage)
-  W->>W: sessions.update(messages, status)
-  W->>HUB: sendMessage chunk/final
-```
+![4. Jalur eksekusi yang ditrace](../assets/diagrams/audit-01-current-architecture-2.svg)
 
 Verifikasi tiap transisi:
 

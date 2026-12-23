@@ -1,0 +1,8 @@
+stateDiagram-v2
+  [*] --> active: create
+  active --> paused: pause
+  paused --> active: resume
+  active --> completed: complete
+  completed --> archived: archive
+  paused --> archived: archive
+  active --> archived: archive

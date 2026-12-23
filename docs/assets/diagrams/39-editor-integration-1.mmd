@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph editors [Editors]
+    cursor[Cursor]
+    vscode[VS Code]
+    zed[Zed]
+  end
+
+  subgraph acp [ACP Layer — packages/acp]
+    server[ACP Server]
+    protocol[Protocol Handler]
+    bridge[Runtime Bridge]
+  end
+
+  subgraph anvio [Anvio Core]
+    runtime[Agent Runtime]
+    workspace[Workspace]
+    tools[Tool Registry]
+  end
+
+  cursor -->|ACP| server
+  vscode -->|ACP| server
+  zed -->|ACP| server
+  server --> protocol
+  protocol --> bridge
+  bridge --> runtime
+  runtime --> workspace
+  runtime --> tools

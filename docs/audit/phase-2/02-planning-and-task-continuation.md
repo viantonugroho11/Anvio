@@ -69,18 +69,7 @@ Prinsip audit: **rencana ≠ eksekusi otonom di masa depan.** Kapabilitas dinila
 
 State yang benar-benar ada di kode (tidak menambah state baru):
 
-```mermaid
-stateDiagram-v2
-  [*] --> idle: sessions.create
-  idle --> calling_model: worker menerima AGENT_RUN_REQUESTED
-  calling_model --> awaiting_approval: chunk approval_required (checkpoint disimpan)
-  awaiting_approval --> calling_model: APPROVAL_DECIDED → run ulang dengan resumeDecision
-  calling_model --> completed: chunk done
-  calling_model --> failed: chunk error / stop request
-  completed --> calling_model: pesan berikutnya
-  failed --> calling_model: pesan berikutnya
-  calling_model --> calling_model: crash proses (tidak pernah dipulihkan) ⚠
-```
+![4. State machine aktual](../../assets/diagrams/audit-phase-2-02-planning-and-task-continuation-1.svg)
 
 Catatan:
 
@@ -114,21 +103,7 @@ Tidak ada pengambil tugas otomatis maupun reclaim lease untuk `working` yang bas
 
 Usulan state (terpisah dari state aktual di §4):
 
-```mermaid
-stateDiagram-v2
-  [*] --> queued
-  queued --> running: lease diambil (per-session lock)
-  running --> waiting_approval
-  running --> waiting_event
-  running --> scheduled: "lanjutkan nanti"
-  waiting_approval --> queued: keputusan
-  waiting_event --> queued: event cocok
-  scheduled --> queued: waktu tiba
-  running --> succeeded
-  running --> failed
-  running --> cancelled
-  running --> queued: lease kedaluwarsa (crash) — retry ≤ N
-```
+![6. Arsitektur yang diusulkan](../../assets/diagrams/audit-phase-2-02-planning-and-task-continuation-2.svg)
 
 Komponen minimal (Level 1, filesystem):
 

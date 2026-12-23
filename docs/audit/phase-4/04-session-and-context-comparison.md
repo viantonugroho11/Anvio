@@ -42,31 +42,7 @@ Slaude hanya punya Slack, sehingga model sesinya tidak perlu generik. Anvio butu
 
 ## 4. Model sesi yang direkomendasikan (channel-independent)
 
-```mermaid
-erDiagram
-  CONVERSATION_KEY ||--|| SESSION : "unik"
-  CONVERSATION_KEY {
-    string surface "slack|telegram|web|acp|a2a|automation"
-    string tenant "team/bot id"
-    string conversation "channel/chat/contextId"
-    string thread "thread_ts/topic/taskId (opsional)"
-    string agent
-  }
-  SESSION {
-    string id
-    string userId
-    string status
-    json vendorSessions
-    bool engaged
-  }
-  SESSION ||--o{ RUN : "serial (lock)"
-  RUN {
-    string runId
-    string state "queued|running|succeeded|failed|cancelled"
-    int attempt
-    datetime leaseUntil
-  }
-```
+![4. Model sesi yang direkomendasikan](../../assets/diagrams/audit-phase-4-04-session-and-context-comparison-1.svg)
 
 - Kunci unik **komposit per surface** (mirip indeks unik Slaude) — dibuat oleh adapter, bukan oleh core; A2A memakai `contextId`, ACP memakai `sessionId` protokol, automation memakai slug + periode.
 - **Run** terserialisasi per sesi (lock), dengan lease untuk recovery — ini T-004/T-011.

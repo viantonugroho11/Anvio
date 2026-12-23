@@ -1,0 +1,62 @@
+flowchart TB
+  subgraph Apps
+    CLI[apps/cli]:::god
+    API[apps/api NestJS]
+    GW[apps/gateway]
+    WK[apps/worker]
+    WEB[apps/web Next.js]
+  end
+
+  subgraph Platform[packages/platform — composition root]
+    CP[createPlatform]:::god
+    GWW[gateway-worker]
+    SLX[slash-commands-extras]:::god
+    UG[unified-gateway HTTP/WS]
+  end
+
+  subgraph Runtime
+    AG[agents: DefaultAgentRuntime / Orchestrator]
+    MD[models: router · fallback · breaker · providers]
+    RT[runtimes: claude-code · cursor · codex · ssh · docker]
+  end
+
+  subgraph ToolsLayer[Tools & Extensions]
+    TG[tools: ToolGateway + builtins]
+    MCP[integrations: MCP]
+    SK[skills: composable executor]
+    EX[execution: sandbox]
+    HN[harness: channel tools / approval]
+  end
+
+  subgraph State
+    MEM[memory]
+    WS[workspace: loader · sessions]
+    ST[storage: filesystem]
+    CR[credentials]
+  end
+
+  subgraph IO
+    CH[channels: 14 adapters + ChannelHub]
+    EV[events: local bus / NATS]
+  end
+
+  CORE[(core: schemas + ports)]
+
+  CLI --> CP
+  CLI -.27 direct deps.-> Runtime & ToolsLayer & State
+  API --> CP
+  GW --> UG --> CP
+  WK --> GWW
+  CP --> AG & TG & CH & EV & MEM & WS & HN & MCP & CR
+  CH -- inbound publish (awaited) --> EV --> GWW --> AG
+  AG --> MD
+  AG --> SK --> HN --> MCP --> TG
+  TG --> EX
+  AG --> MEM --> ST
+  WS --> ST
+  TG -. unused legacy .-> DB[(db: Postgres)]
+  Runtime & ToolsLayer & State & IO --> CORE
+  TB[tool-bus]:::dead
+
+  classDef god fill:#fde2e2,stroke:#c0392b
+  classDef dead fill:#eee,stroke:#999,stroke-dasharray: 4 3

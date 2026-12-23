@@ -1,0 +1,21 @@
+flowchart LR
+  subgraph kanban_pkg [packages/kanban]
+    board[Board Manager]
+    taskStore[Task Store]
+    laneRouter[Lane Router]
+    assigner[Auto Assigner]
+  end
+
+  subgraph external [Integrations]
+    goals[Goal Engine]
+    automation[Automation Engine]
+    runtime[Agent Runtime]
+    hooks[Hook Engine]
+  end
+
+  board --> taskStore
+  laneRouter --> assigner
+  assigner --> runtime
+  board --> goals
+  board --> hooks
+  automation --> board

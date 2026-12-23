@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant Kanban
+  participant LaneRouter
+  participant AgentPool
+  participant Runtime
+
+  Kanban->>LaneRouter: taskReady(task, lane=coding)
+  LaneRouter->>AgentPool: findCapableAgents(skills)
+  AgentPool-->>LaneRouter: [software-engineer]
+  LaneRouter->>Kanban: assign(task, agent)
+  Kanban->>Runtime: run(agent, task.input)
+  Runtime-->>Kanban: update agent state

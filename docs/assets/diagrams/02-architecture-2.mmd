@@ -1,0 +1,23 @@
+sequenceDiagram
+  participant U as User / channel
+  participant H as Channel hub + harness
+  participant B as Event bus
+  participant W as Gateway worker
+  participant R as Agent runtime
+  participant M as Model provider
+  participant T as Tool gateway / MCP
+  U->>H: message (thread, user)
+  H->>H: engagement policy (mention / DM / 1on1)
+  H->>B: AGENT_RUN_REQUESTED
+  B->>W: dispatch
+  W->>W: per-session queue + global cap (ANVIO_MAX_CONCURRENT_RUNS)
+  W->>R: stream(session, agent, input)
+  loop until no tool calls (max 5 tool rounds by default)
+    R->>M: chat request (persona + soul + skills + memory)
+    M-->>R: text / tool_use
+    R->>T: execute tools (approval gate if required)
+    T-->>R: tool results
+  end
+  R-->>W: chunks, done(usage)
+  W->>H: reply
+  W->>B: AGENT_RUN_COMPLETED, learning loop

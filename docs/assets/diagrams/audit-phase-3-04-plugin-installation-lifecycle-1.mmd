@@ -1,0 +1,12 @@
+flowchart TD
+  A[Operator edit mcp/servers.yaml<br/>atau agent mcp_manage add] --> B{Jalur agent?}
+  B -->|ya| C[validasi id regex<br/>command ∈ agentAllowedCommands<br/>url https]
+  B -->|tidak| D[tanpa validasi]
+  C --> E[integrationRegistry.upsert]
+  D --> E
+  E --> F[mcpBridge.invalidate + reloadMcpCatalog]
+  F --> G["spawn proses: env = process.env + resolve ${VAR}"]
+  G --> H{initialize stdio}
+  H -->|framing Content-Length tidak cocok server standar| I[timeout 30 s → fallback tool stub ⚠ G-33]
+  H -->|server memakai framing yang sama| J[tools/list → katalog]
+  J --> K[first-call approval per sesi]

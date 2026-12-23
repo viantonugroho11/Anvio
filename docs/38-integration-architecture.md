@@ -4,53 +4,21 @@ Vendor-agnostic integration framework for external services. **MCP-first** — u
 
 ## Supported Integrations
 
-| Integration | Primary | Fallback |
-|-------------|---------|----------|
-| **GitHub** | MCP (`github`) | REST adapter |
-| **GitLab** | MCP | REST adapter |
-| **Jira** | MCP (`atlassian`) | REST adapter |
-| **Notion** | MCP | REST adapter |
-| **PostgreSQL** | MCP | Direct driver |
-| **Slack** | MCP | Bot API adapter |
-| **Telegram** | Channel adapter | — |
-| **Discord** | Channel adapter | — |
-| **Email** | MCP / SMTP hook | — |
+| Integration    | Primary           | Fallback        |
+| -------------- | ----------------- | --------------- |
+| **GitHub**     | MCP (`github`)    | REST adapter    |
+| **GitLab**     | MCP               | REST adapter    |
+| **Jira**       | MCP (`atlassian`) | REST adapter    |
+| **Notion**     | MCP               | REST adapter    |
+| **PostgreSQL** | MCP               | Direct driver   |
+| **Slack**      | MCP               | Bot API adapter |
+| **Telegram**   | Channel adapter   | —               |
+| **Discord**    | Channel adapter   | —               |
+| **Email**      | MCP / SMTP hook   | —               |
 
 ## Architecture
 
-```mermaid
-flowchart TB
-  subgraph anvio [Anvio]
-    tools[Tool Registry]
-    channels[Channel Hub]
-    hooks[Hook Engine]
-    mcpClient[MCP Client]
-  end
-
-  subgraph integrations [Integration Layer]
-    registry[Integration Registry]
-    mcpBridge[MCP Bridge]
-    adapters[Direct Adapters]
-  end
-
-  subgraph external [External Services]
-    github[GitHub]
-    jira[Jira]
-    slack[Slack]
-    pg[PostgreSQL]
-  end
-
-  tools --> registry
-  channels --> registry
-  hooks --> registry
-  registry --> mcpBridge
-  registry --> adapters
-  mcpBridge --> mcpClient
-  mcpClient --> github
-  mcpClient --> jira
-  adapters --> slack
-  adapters --> pg
-```
+![Architecture](assets/diagrams/38-integration-architecture-1.svg)
 
 ## Configuration
 
@@ -62,21 +30,21 @@ spec:
   servers:
     github:
       command: npx
-      args: ["-y", "@modelcontextprotocol/server-github"]
+      args: ['-y', '@modelcontextprotocol/server-github']
       env:
         GITHUB_TOKEN: ${GITHUB_TOKEN}
       enabled: true
 
     atlassian:
       command: npx
-      args: ["-y", "@atlassian/mcp-server"]
+      args: ['-y', '@atlassian/mcp-server']
       env:
         ATLASSIAN_TOKEN: ${ATLASSIAN_TOKEN}
       enabled: false
 
     postgres:
       command: npx
-      args: ["-y", "@modelcontextprotocol/server-postgres"]
+      args: ['-y', '@modelcontextprotocol/server-postgres']
       env:
         DATABASE_URL: ${DATABASE_URL}
       enabled: false
@@ -130,10 +98,10 @@ interface Integration {
 
 ## Channel vs Integration
 
-| Layer | Purpose | Examples |
-|-------|---------|----------|
-| **Channel** | User communication ingress/egress | Telegram, Discord, CLI, Web |
-| **Integration** | Backend service connectivity | GitHub, Jira, PostgreSQL |
+| Layer           | Purpose                           | Examples                    |
+| --------------- | --------------------------------- | --------------------------- |
+| **Channel**     | User communication ingress/egress | Telegram, Discord, CLI, Web |
+| **Integration** | Backend service connectivity      | GitHub, Jira, PostgreSQL    |
 
 Channels use integrations internally (e.g., Slack channel + Slack MCP).
 
@@ -148,13 +116,13 @@ steps:
     server: github
     tool: list_issues
     args:
-      repo: "{{repository}}"
+      repo: '{{repository}}'
       state: open
 ```
 
 ## Extension Guide
 
-> **Status (2026-10-25):** items below that mention a *plugin* or *plugin manifest* describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
+> **Status (2026-10-25):** items below that mention a _plugin_ or _plugin manifest_ describe design intent. Anvio has no plugin system ([ROADMAP T-058](ROADMAP.md#p2-and-below)); extending this subsystem today means changing the package code.
 
 1. Add MCP server to `workspace/mcp/servers.yaml`
 2. For custom services: implement `Integration` port as plugin
@@ -162,12 +130,12 @@ steps:
 
 ## Operational Runbook
 
-| Scenario | Action |
-|----------|--------|
-| Test MCP connection | `anvio mcp test github` |
-| List available tools | `anvio mcp tools github` |
+| Scenario                 | Action                                  |
+| ------------------------ | --------------------------------------- |
+| Test MCP connection      | `anvio mcp test github`                 |
+| List available tools     | `anvio mcp tools github`                |
 | Rotate integration token | Update env + `anvio credentials rotate` |
-| Disable integration | Set `enabled: false` in servers.yaml |
+| Disable integration      | Set `enabled: false` in servers.yaml    |
 
 ## Package Boundaries
 

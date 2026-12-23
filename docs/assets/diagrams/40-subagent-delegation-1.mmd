@@ -1,0 +1,32 @@
+flowchart TB
+  subgraph manager [Manager Layer]
+    orch[Orchestrator]
+    planner[Task Planner]
+    aggregator[Result Aggregator]
+  end
+
+  subgraph workers [Worker Agents]
+    r[Research]
+    c[Coding]
+    rev[Review]
+    qa[QA]
+  end
+
+  subgraph tracking [Progress]
+    progress[Progress Tracker]
+    events[Event Bus]
+    kanban[Kanban Sync]
+  end
+
+  orch --> planner
+  planner --> r
+  planner --> c
+  planner --> rev
+  planner --> qa
+  r --> aggregator
+  c --> aggregator
+  rev --> aggregator
+  qa --> aggregator
+  orch --> progress
+  progress --> events
+  progress --> kanban

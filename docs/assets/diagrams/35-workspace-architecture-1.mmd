@@ -1,0 +1,7 @@
+flowchart TB
+  defaults[Platform Defaults]
+  bundled[configs/ — Bundled catalog]
+  workspace[workspace/ — User overrides]
+
+  defaults --> bundled
+  bundled --> workspace

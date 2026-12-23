@@ -56,23 +56,4 @@ Subagent memakai `runtime` dan tool gateway yang sama; bila `delegate_task` akti
 | Isolasi                    | Sesi terpisah, tool global  | Subagent terisolasi                                                                      | Sesi per agent             | Worktree git per agent                                 |
 | Relevansi pola untuk Anvio | —                           | Depth/budget subagent                                                                    | Serialisasi & writer claim | `isolatedWorktree` (sudah di schema, belum ditegakkan) |
 
-```mermaid
-sequenceDiagram
-  participant M as Manager session
-  participant O as SupervisorOrchestrator
-  participant S as SessionStore
-  participant RT as AgentRuntime
-  M->>O: execute(plan)
-  O->>O: normalize + resolveTaskOrder (cycle check)
-  par wave 1 (Promise.all, tanpa batas)
-    O->>S: create(parentSessionId=M, detached)
-    O->>RT: run(subSession, agentA, input)
-    RT-->>O: result (awaiting_approval dianggap completed ⚠)
-  and
-    O->>RT: run(subSession, agentB, input)
-  end
-  O->>O: interpolate {{tasks.A.output}}
-  O->>RT: wave 2 ...
-  O->>RT: fan-in: run(managerSession, manager, summary)
-  O-->>M: OrchestrationResult(status, synthesized)
-```
+![5. Perbandingan](../assets/diagrams/audit-07-multi-agent-orchestration-1.svg)

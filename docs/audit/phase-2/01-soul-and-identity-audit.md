@@ -42,30 +42,7 @@ Schema: `core/src/schemas/soul.schema.ts:35-47` (`soulSpecSchema`), evolution `:
 
 ## 3. Lifecycle
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant Op as Operator / CLI / API
-  participant FS as workspace/souls
-  participant SS as SoulService
-  participant RT as DefaultAgentRuntime
-  participant MEM as MemoryProvider
-  participant LE as LearningEngine
-  participant SG as soul-gate (harness)
-  Op->>FS: tulis SOUL.md (manual) / importFromMarkdown / create
-  Note over FS: tidak ada versi, overwrite langsung
-  SG->>FS: parse ## Approvers / ## Mandate (boot + reload)
-  RT->>SS: loadContext(agent.spec.soul, userId) setiap turn
-  SS->>FS: read + parse (frontmatter evolution, sections)
-  SS->>MEM: getByUser(userId, 'fact', 20)
-  SS-->>RT: SoulContext (identity + relationshipFacts)
-  RT->>RT: systemPrompt = persona ⟶ skills ⟶ soul (+facts) ⟶ tool instructions
-  RT->>RT: loop agent
-  Note over LE: setelah run: soul = spec.defaultSoul (bukan soul agent!)
-  LE->>MEM: nudge facts (regex atas pesan user)
-  LE->>FS: draft skill / auto-promote (bergantung evolution)
-  Note over RT: turn berikutnya memuat facts baru ke blok soul
-```
+![3. Lifecycle](../../assets/diagrams/audit-phase-2-01-soul-and-identity-audit-1.svg)
 
 ### Urutan prioritas instruksi (aktual)
 
@@ -135,22 +112,7 @@ OpenClaw dan Orca: tidak ada padanan "soul" yang relevan untuk dibandingkan (Not
 
 ## 6. Arsitektur yang direkomendasikan
 
-```mermaid
-flowchart TB
-  subgraph Protected["Protected (hanya operator, versioned)"]
-    ID[soul/identity.md<br/>name, role, values, style]
-    POL[soul/policy.md<br/>approvers, mandate, tool boundaries]
-  end
-  subgraph Learned["Learned (dapat berubah, berlabel untrusted)"]
-    PREF[user preferences<br/>dedup, scan, TTL]
-    PROP[soul refinement proposals]
-  end
-  ID --> CTX[ContextBuilder]
-  POL --> GATE[Harness / PolicyToolPort]
-  PREF -->|blok terpisah 'retrieved memory'| CTX
-  LE[LearningEngine] --> PREF
-  LE --> PROP -->|review + diff + approve| ID
-```
+![6. Arsitektur yang direkomendasikan](../../assets/diagrams/audit-phase-2-01-soul-and-identity-audit-2.svg)
 
 Perubahan minimal (backward compatible):
 

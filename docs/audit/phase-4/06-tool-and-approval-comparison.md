@@ -2,24 +2,7 @@
 
 ## 1. Di mana otorisasi ditegakkan
 
-```mermaid
-flowchart TB
-  subgraph Slaude
-    T1[Tool call dari model] --> CU[SDK canUseTool — SETIAP tool]
-    CU --> POL[permissionPolicy statis<br/>auto-allow env, deny OAuth sintetis,<br/>allow surface/runtime/read-only]
-    POL -->|null| CARD[Kartu Approve/Deny<br/>pending_gates durable, TTL 1 jam]
-    CARD --> CLICK{klik oleh siapa}
-    CLICK -->|approver / siapa pun bila daftar kosong| DEC[guarded UPDATE pending→decided]
-    A1[Model memanggil request_approval] --> AG[ApprovalGate per-rencana<br/>approver dari SoulData]
-  end
-  subgraph Anvio
-    T2[Tool call dari model] --> MCPG{nama anvio_mcp__*?}
-    MCPG -->|ya| FC[McpFirstCallGate per sesi]
-    MCPG -->|tidak| EXE[ToolGateway.call — TANPA gate]
-    A2[Model memanggil anvio_channel__request_approval] --> HG[Harness approval gate]
-    V[Runtime claude-code] -->|harness on| CU2[canUseTool → runtimeApprovalPort]
-  end
-```
+![1. Di mana otorisasi ditegakkan](../../assets/diagrams/audit-phase-4-06-tool-and-approval-comparison-1.svg)
 
 | Aspek                        | Slaude                                                                                                                    | Anvio                                                                                                                         |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |

@@ -1,0 +1,71 @@
+flowchart TB
+  subgraph Entry["Entry points (apps/)"]
+    CLI["cli<br/>anvio chat, run, gateway, ..."]
+    GW["gateway<br/>unified daemon: channels + worker + HTTP + WS"]
+    API["api (NestJS, optional)"]
+    WRK["worker (detached runs)"]
+    WEB["web (Next.js dashboard)"]
+  end
+
+  PLAT["platform<br/>composition root: createPlatform() wires everything from workspace/anvio.yaml"]
+
+  subgraph Runtime["Agent runtime"]
+    AG["agents<br/>tool loop, checkpoints, approvals"]
+    RT["runtimes<br/>local · claude-code · cursor · codex · antigravity · ssh · docker · singularity"]
+    MD["models<br/>18 providers, routing, fallback, budgets"]
+    TL["tools<br/>built-in tool gateway + egress policy"]
+  end
+
+  subgraph Agents["Agent management"]
+    DEL["delegation<br/>delegate_task, mixture_of_agents (depth-limited)"]
+    A2A["a2a<br/>server: Agent Card + JSON-RPC · client: a2a_delegate"]
+    ACP["acp<br/>editor bridge"]
+  end
+
+  subgraph Ext["Extension and knowledge"]
+    MCP["integrations<br/>MCP stdio + HTTP"]
+    SK["skills<br/>prose + composable YAML"]
+    HK["hooks · automation · workflows · blueprints"]
+  end
+
+  subgraph Identity["Identity and memory"]
+    SO["souls + soul-gate<br/>identity, policy, approvers"]
+    PE["personas<br/>system prompt"]
+    ME["memory<br/>filesystem · sqlite · honcho · gbrain"]
+    LE["learning<br/>summaries, nudges, skill drafts"]
+  end
+
+  subgraph Conn["Channels"]
+    CH["channels + harness<br/>15 adapters, engagement, approvals"]
+  end
+
+  subgraph State["State (workspace/)"]
+    WS["workspace + storage<br/>agents/*.md, sessions, config"]
+    EV["events<br/>in-process bus · NATS optional"]
+  end
+
+  CLI --> PLAT
+  GW --> PLAT
+  API --> PLAT
+  WRK --> PLAT
+  WEB -->|HTTP| API
+  PLAT --> AG
+  PLAT --> CH
+  PLAT --> A2A
+  AG --> RT
+  AG --> MD
+  AG --> TL
+  TL --> MCP
+  TL --> DEL
+  TL --> SK
+  DEL --> AG
+  A2A -->|serve| AG
+  A2A -->|delegate to remote agents| EXT["External A2A agents"]
+  RT -->|vendor CLIs| VEND["Claude Code · Cursor · Codex · Antigravity"]
+  AG --> PE
+  AG --> SO
+  AG --> ME
+  AG --> LE
+  CH --> EV
+  EV --> AG
+  AG --> WS
