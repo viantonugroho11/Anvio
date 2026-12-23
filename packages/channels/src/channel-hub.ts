@@ -5,6 +5,7 @@ import type {
   ChannelHubPort,
   ChannelStartFailure,
   ChannelType,
+  OutboundAttachment,
   OutboundMessage,
   ProgressUpdate,
 } from '@anvio/core';
@@ -72,6 +73,18 @@ export class ChannelHub implements ChannelHubPort {
     const adapter = this.adapters.get(channel);
     if (!adapter?.setTyping) return;
     await adapter.setTyping(sessionId, active);
+  }
+
+  async sendAttachment(
+    channel: ChannelType,
+    sessionId: string,
+    attachment: OutboundAttachment,
+  ): Promise<void> {
+    const adapter = this.adapters.get(channel);
+    if (!adapter?.sendAttachment) {
+      throw new Error(`Channel ${channel} does not support file attachments`);
+    }
+    await adapter.sendAttachment(sessionId, attachment);
   }
 
   /**

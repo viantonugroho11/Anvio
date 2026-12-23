@@ -1,6 +1,7 @@
 import type {
   ApprovalRequestMessage,
   ChannelType,
+  OutboundAttachment,
   OutboundMessage,
   SessionStore,
 } from '@anvio/core';
@@ -136,6 +137,29 @@ export class DiscordChannel extends BaseChannelAdapter {
     const channelId = await this.resolveChannelId(sessionId);
     if (!channelId) return;
     await this.rest('POST', `/channels/${channelId}/typing`);
+  }
+
+  async sendAttachment(sessionId: string, attachment: OutboundAttachment): Promise<void> {
+    const channelId = await this.resolveChannelId(sessionId);
+    if (!channelId) throw new Error(`No Discord channel for session ${sessionId}`);
+
+    const form = new FormData();
+    form.set(
+      'payload_json',
+      JSON.stringify({
+        content: attachment.caption,
+        attachments: [{ id: 0, filename: attachment.filename }],
+      }),
+    );
+    form.set('files[0]', this.attachmentBlob(attachment), attachment.filename);
+
+    // No Content-Type here: fetch adds the multipart boundary itself.
+    const res = await this.httpRequest(`${DISCORD_API}/channels/${channelId}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bot ${this.options.botToken}` },
+      body: form,
+    });
+    if (!res.ok) throw new Error(`Discord file upload: ${res.status} ${await res.text()}`);
   }
 
   protected async sendApprovalRequestWithActions(

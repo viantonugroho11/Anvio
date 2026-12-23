@@ -1,6 +1,7 @@
 import type {
   ApprovalRequestMessage,
   ChannelType,
+  OutboundAttachment,
   OutboundMessage,
   SessionStore,
 } from '@anvio/core';
@@ -68,6 +69,23 @@ function parseWhatsAppTarget(session: {
   if (!threadId) return null;
   const match = threadId.match(/^phone:(.+)$/);
   return match ? { waId: match[1]! } : null;
+}
+
+/**
+ * WhatsApp takes a fixed list of media types. Other text formats (Markdown, CSV,
+ * JSON, YAML) go out as `text/plain` and keep their file name.
+ */
+function whatsAppMedia(mimeType: string): { kind: 'image' | 'audio' | 'document'; mimeType: string } {
+  if (mimeType === 'image/png' || mimeType === 'image/jpeg') return { kind: 'image', mimeType };
+  if (mimeType === 'audio/mpeg' || mimeType === 'audio/ogg') return { kind: 'audio', mimeType };
+  if (
+    mimeType.startsWith('text/') ||
+    mimeType === 'application/json' ||
+    mimeType === 'application/yaml'
+  ) {
+    return { kind: 'document', mimeType: 'text/plain' };
+  }
+  return { kind: 'document', mimeType };
 }
 
 export class WhatsAppChannel extends BaseChannelAdapter {
@@ -139,6 +157,48 @@ export class WhatsAppChannel extends BaseChannelAdapter {
       message_id: meta.lastInboundMessageId,
       typing_indicator: { type: 'text' },
     });
+  }
+
+  async sendAttachment(sessionId: string, attachment: OutboundAttachment): Promise<void> {
+    const session = await this.options.sessions.get(sessionId);
+    const target = session ? parseWhatsAppTarget(session) : null;
+    if (!target) throw new Error(`No WhatsApp number for session ${sessionId}`);
+
+    const { kind, mimeType } = whatsAppMedia(attachment.mimeType);
+    const form = new FormData();
+    form.set('messaging_product', 'whatsapp');
+    form.set('type', mimeType);
+    form.set('file', this.attachmentBlob(attachment, mimeType), attachment.filename);
+
+    const res = await this.httpRequest(`${GRAPH_API}/${this.options.phoneNumberId}/media`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${this.options.accessToken}` },
+      body: form,
+    });
+    if (!res.ok) throw new Error(`WhatsApp media upload: ${res.status} ${await res.text()}`);
+    const { id } = (await res.json()) as { id?: string };
+    if (!id) throw new Error('WhatsApp media upload returned no id');
+
+    const { caption, filename } = attachment;
+    await this.graphApi({
+      messaging_product: 'whatsapp',
+      to: target.waId,
+      type: kind,
+      [kind]: {
+        id,
+        ...(kind === 'document' ? { filename } : {}),
+        ...(caption && kind !== 'audio' ? { caption } : {}),
+      },
+    });
+    // Audio messages have no caption field.
+    if (caption && kind === 'audio') {
+      await this.graphApi({
+        messaging_product: 'whatsapp',
+        to: target.waId,
+        type: 'text',
+        text: { body: caption },
+      });
+    }
   }
 
   protected async sendApprovalRequestWithActions(

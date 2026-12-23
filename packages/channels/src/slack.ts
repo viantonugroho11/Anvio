@@ -1,6 +1,7 @@
 import type {
   ApprovalRequestMessage,
   ChannelType,
+  OutboundAttachment,
   OutboundMessage,
   SessionStore,
 } from '@anvio/core';
@@ -144,6 +145,46 @@ export class SlackChannel extends BaseChannelAdapter {
         text: chunk,
       });
     }
+  }
+
+  /** Needs the `files:write` bot scope; without it Slack answers `missing_scope`. */
+  async sendAttachment(sessionId: string, attachment: OutboundAttachment): Promise<void> {
+    const session = await this.options.sessions.get(sessionId);
+    const target = session ? parseSlackTarget(session) : null;
+    if (!target) throw new Error(`No Slack channel for session ${sessionId}`);
+
+    // This method takes form encoding only, unlike the JSON ones in slackApi.
+    const ticketRes = await this.httpRequest(`${SLACK_API}/files.getUploadURLExternal`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${this.options.botToken}` },
+      body: new URLSearchParams({
+        filename: attachment.filename,
+        length: String(attachment.data.byteLength),
+      }),
+    });
+    const ticket = (await ticketRes.json()) as {
+      ok: boolean;
+      error?: string;
+      upload_url?: string;
+      file_id?: string;
+    };
+    if (!ticket.ok || !ticket.upload_url || !ticket.file_id) {
+      throw new Error(`Slack API files.getUploadURLExternal: ${ticket.error ?? 'unknown'}`);
+    }
+
+    const upload = await this.httpRequest(ticket.upload_url, {
+      method: 'POST',
+      body: this.attachmentBlob(attachment),
+    });
+    if (!upload.ok) throw new Error(`Slack file upload: HTTP ${upload.status}`);
+
+    // Until this call names a channel, the uploaded file stays private.
+    await this.slackApi('files.completeUploadExternal', {
+      files: [{ id: ticket.file_id, title: attachment.filename }],
+      channel_id: target.channelId,
+      thread_ts: target.threadTs,
+      initial_comment: attachment.caption,
+    });
   }
 
   protected async sendApprovalRequestWithActions(

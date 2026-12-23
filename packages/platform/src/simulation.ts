@@ -177,7 +177,7 @@ export async function runSimulation(
           const ms = exp.timeoutMs ?? (exp.silent ? 500 : timeout);
           if (exp.silent) {
             const got = await nextFor(exp.thread, () => true, ms).catch(() => null);
-            if (got) failures.push(`${label}: expected silence, got ${got.kind} "${'text' in got ? got.text : got.toolName}"`);
+            if (got) failures.push(`${label}: expected silence, got ${got.kind} "${describeOutbound(got)}"`);
           } else if (exp.approval) {
             const got = await nextFor(exp.thread, (e) => e.kind === 'approval', ms);
             if (got.kind === 'approval' && got.toolName !== exp.approval) {
@@ -197,4 +197,15 @@ export async function runSimulation(
   }
 
   return { name: scenario.name, passed: failures.length === 0, failures, outbox: sim.outbox };
+}
+
+function describeOutbound(entry: SimulatedOutbound): string {
+  switch (entry.kind) {
+    case 'message':
+      return entry.text;
+    case 'attachment':
+      return entry.filename;
+    case 'approval':
+      return entry.toolName;
+  }
 }

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Agents can send files to the chat.** `anvio_channel__send_file` uploads a workspace file as an attachment on Telegram, Slack, Discord and WhatsApp (max 20 MB). Credentials, sessions and `.env` files are refused. Slack apps need the `files:write` scope, and agents with a `tools` list must add the tool. See `docs/10-channels.md`.
+
 ### Fixed
 
 - **MCP tools work after approval on `runtime: claude-code`.** One approval now settles both the runtime's prompt and the first-call gate. Before, the tool was refused after every approval. With `firstCallApproval: false`, MCP tools are no longer prompted for on this runtime.
