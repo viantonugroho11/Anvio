@@ -105,6 +105,11 @@ function parseChatTarget(session: {
   };
 }
 
+/** Escape the characters Telegram's legacy `Markdown` mode treats as markup. */
+function escapeLegacyMarkdown(text: string): string {
+  return text.replace(/[_*`[]/g, '\\$&');
+}
+
 export class TelegramChannel extends BaseChannelAdapter {
   readonly channelType: ChannelType = 'telegram';
   private polling = false;
@@ -143,13 +148,19 @@ export class TelegramChannel extends BaseChannelAdapter {
    * The formatted attempt comes first; on a parse failure the same text goes
    * out unformatted, so the user gets plain text instead of nothing (#71).
    */
-  private async sendText(target: TelegramChatTarget, text: string): Promise<void> {
+  private async sendText(
+    target: TelegramChatTarget,
+    text: string,
+    options: { plainText?: string; replyMarkup?: unknown } = {},
+  ): Promise<void> {
+    const replyMarkup = options.replyMarkup ? { reply_markup: options.replyMarkup } : {};
     try {
       await this.api('sendMessage', {
         chat_id: target.chatId,
         message_thread_id: target.messageThreadId,
         text,
         parse_mode: 'Markdown',
+        ...replyMarkup,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -158,7 +169,8 @@ export class TelegramChannel extends BaseChannelAdapter {
       await this.api('sendMessage', {
         chat_id: target.chatId,
         message_thread_id: target.messageThreadId,
-        text,
+        text: options.plainText ?? text,
+        ...replyMarkup,
       });
     }
   }
@@ -199,12 +211,12 @@ export class TelegramChannel extends BaseChannelAdapter {
     const target = parseChatTarget(session);
     if (!target) return;
 
-    await this.api('sendMessage', {
-      chat_id: target.chatId,
-      message_thread_id: target.messageThreadId,
-      text: `⚠️ *Approval required*\nTool: \`${request.toolName}\`\n${request.reason}`,
-      parse_mode: 'Markdown',
-      reply_markup: {
+    // The reason names tools, paths and commands: escaped so the approver reads
+    // exactly what will run, and never dropped over an unpaired `_`.
+    const text = `⚠️ *Approval required*\nTool: \`${request.toolName}\`\n${escapeLegacyMarkdown(request.reason)}`;
+    await this.sendText(target, text, {
+      plainText: `⚠️ Approval required\nTool: ${request.toolName}\n${request.reason}`,
+      replyMarkup: {
         inline_keyboard: [
           [
             { text: '✅ Approve', callback_data: `approve:${request.requestId}` },

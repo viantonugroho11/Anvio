@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **MCP tools work after approval on `runtime: claude-code`.** One approval now settles both the runtime's prompt and the first-call gate. Before, the tool was refused after every approval. With `firstCallApproval: false`, MCP tools are no longer prompted for on this runtime.
+- **Telegram approval prompts with `_` or `*` in them are delivered**, with their buttons. They used to fail with `400 can't parse entities`.
 - **`mcp_manage add` says why a server listed no tools.** The result now carries the connection error (e.g. `MCP HTTP 401`) and `unsetEnv`, the referenced `${VAR}` names missing from the gateway process. Before, the reason was only in the gateway log.
 
 ## [2.15.1] - 2026-12-23
