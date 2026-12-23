@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-23
+
+**Plugin bundles, enforced tool approvals, and agent instructions that reach the model.**
+
+### ⚠️ Behaviour changes
+
+- **The Markdown body of an agent is now part of the system prompt**, after the persona (R-07). It used to be dropped, so read the bodies of existing agents once before upgrading.
+- **`approvals.requiredFor` is enforced.** Agents that declare it now pause for approval, including in automations and A2A runs where nobody can answer. The default is now `[]` instead of `[destructive]`, which was never enforced.
+- **`mcp_manage` may only reference `${VAR}` names listed in `agentAllowedEnv`** (T-047).
+- A2A requests are answered by `spec.defaultAgent` when that agent is exposed, and an A2A run that needs approval ends as `failed`, not `completed`.
+
+### Added
+
+- **Plugin bundles, phase 1 (ADR-0040, T-058).** `anvio plugin install <dir|git-url>`, `list`, `info` and `remove` handle bundles of skills, agents, personas and MCP servers. An install applies completely or is undone, never replaces existing items, and adds MCP servers disabled. See `docs/reference/plugins.md`.
+- **Agents with a body no longer need a persona file.** YAML agents can set the same text with `spec.instructions`.
+- **A2A sessions and cancel.** One session per caller, agent and `contextId` (T-049); cancel stops a `local` run (T-051).
+
+### Fixed
+
+- **A click by a non-approver no longer unlocks an MCP tool for the session**, and the model can no longer write the summary shown to the approver.
+- An approval covers one call: same session, tool and arguments, once. Inline approvals lost in a restart now fail visibly.
+- A2A and channel runs share one queue, concurrency cap and shutdown drain (R-08).
+- Cron jobs no longer overlap themselves, and `catchUp` / `maxCatchUp` work (T-027).
+- The learning loop runs once a session has been quiet for 5 minutes, not after every turn (issue #64).
+- The gbrain client is closed on shutdown and by the CLI (R-06).
+- A broken persona file is reported as invalid, with the reason, instead of `Persona not found`.
+
+### Documentation
+
+- Infographics replace the Mermaid diagrams, and two portrait "How Anvio works" images were added under `docs/assets/architecture/`.
+- Reliability and security plan: `docs/plans/reliability-and-security-2026-12.md`.
+
+### Known limitations
+
+- Vendor runtimes have no abort path, and their built-in tools do not pass through the approval check.
+- Skill `permissions` are still not enforced.
+- Plugins have no `upgrade` yet: remove, then install again. `requires.engines` is shown, not checked.
+
 ## [2.14.3] - 2026-12-21
 
 ### Fixed
