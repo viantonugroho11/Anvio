@@ -51,7 +51,7 @@ Key properties, verified by the E2E suite in `tests/integration/e2e/`:
 ## Agents, personas and souls
 
 - **Agent:** `workspace/agents/<name>.md`. Its frontmatter selects `persona`, `skills`, `model`, `runtime` and `soul`.
-- **Persona:** `workspace/personas/<name>.md`. Its body becomes the **system prompt**. The agent's own Markdown body is used as its description, not as the prompt ([ROADMAP R-07](ROADMAP.md#p2-and-below)). If no persona is set, the agent name is used and the persona file must exist.
+- **Persona:** `workspace/personas/<name>.md`. Who the agent is; can be shared by several agents. The **system prompt** is the persona body followed by the agent's own Markdown body, which says what this agent does. A persona named in the frontmatter must exist. If none is named, the persona with the agent's name is used when there is one; an agent without a body needs one.
 - **Soul:** `workspace/souls/<slug>/SOUL.md`. It holds long-lived identity, the reporting manager, trusted channels and approvers, and the evolution policy. Self-evolution is gated by `evolution.allowAutoUpdate` and by soul-gate policy ([25](25-soul-system.md), [42](42-soul-gate.md)).
 
 ## Managing other agents

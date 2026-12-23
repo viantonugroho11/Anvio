@@ -306,7 +306,7 @@ export function scaffoldTemplate(
         '',
         `# ${slug}`,
         '',
-        'System prompt goes here.',
+        'You are a helpful agent. Describe the task, rules and limits here.',
         '',
       ].join('\n');
     case 'persona':

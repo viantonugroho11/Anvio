@@ -51,4 +51,5 @@ Phase 1 of [ADR-0040](../adr/README.md) (T-058): bundle format, plus local and g
 ## Open decisions
 
 1. Qdrant: implement or deprecate the stub. Recommendation: deprecate.
-2. R-07: whether the agent body or the persona is the system prompt.
+
+R-07 was decided on 2026-12-23: the persona and the agent body are both part of the system prompt.

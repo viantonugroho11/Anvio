@@ -18,7 +18,7 @@ import type {
   TokenUsage,
   UserInput,
 } from '@anvio/core';
-import { addTokenUsage, ZERO_TOKEN_USAGE } from '@anvio/core';
+import { AnvioError, addTokenUsage, ZERO_TOKEN_USAGE } from '@anvio/core';
 import type { MemoryStore } from '@anvio/core';
 import type { SoulService } from '@anvio/souls';
 import type { ModelProviderRegistry, ModelRouter } from '@anvio/models';
@@ -594,13 +594,26 @@ export class DefaultAgentRuntime implements AgentRuntime {
     }
   }
 
+  /** The persona text; empty for an agent that has instructions and names no persona. */
+  private async renderPersona(agent: AgentDefinition): Promise<string> {
+    const { persona, instructions } = agent.spec;
+    try {
+      const profile = await this.deps.personaService.getBySlug(persona ?? agent.metadata.name);
+      return this.deps.personaService.renderSystemPrompt(profile);
+    } catch (error) {
+      const missing = error instanceof AnvioError && error.code === 'NOT_FOUND';
+      if (missing && !persona && instructions) return '';
+      throw error;
+    }
+  }
+
   private async assembleSystemPrompt(
     agent: AgentDefinition,
     userId: string,
     message = '',
   ): Promise<{ systemPrompt: string; effectiveSpecs: SkillDefinition['spec'][] }> {
     const [persona, skillSpecs] = await Promise.all([
-      this.deps.personaService.getBySlug(agent.spec.persona),
+      this.renderPersona(agent),
       this.deps.skillRegistry.getBySlugs(agent.spec.skills),
     ]);
 
@@ -630,7 +643,8 @@ export class DefaultAgentRuntime implements AgentRuntime {
         : await this.deps.skillRegistry.getBySlugs(effectiveSlugs);
 
     const parts = [
-      this.deps.personaService.renderSystemPrompt(persona),
+      persona,
+      agent.spec.instructions ?? '',
       this.deps.skillRegistry.renderSkillInstructions(effectiveSpecs),
     ];
 

@@ -64,7 +64,7 @@ Never set `ANTHROPIC_API_KEY` in the same environment as `runtime.provider: clau
 
 ### Agent definition & tool loop
 
-Agents are `workspace/agents/*.md` (frontmatter: `persona`, `skills`, `model`, `runtime`, `soul`; body: description only — the **persona** body at `workspace/personas/<persona>.md` is the system prompt, and the persona file must exist). `packages/agents` runs the multi-turn loop: prompt → model → optional `anvio_tool` fenced-block or native `tool_use` call → `packages/tools` executes → up to 5 round-trips → learning loop fires on session end (memory nudge, LLM summary, skill draft via `packages/learning`, gated by the soul's `evolution.allowAutoUpdate`).
+Agents are `workspace/agents/*.md` (frontmatter: `persona`, `skills`, `model`, `runtime`, `soul`; body: the agent's instructions). The system prompt is the **persona** body (`workspace/personas/<persona>.md`) followed by the agent body; a persona named in the frontmatter must exist, otherwise one named like the agent is used if present. `packages/agents` runs the multi-turn loop: prompt → model → optional `anvio_tool` fenced-block or native `tool_use` call → `packages/tools` executes → up to 5 round-trips → learning loop fires on session end (memory nudge, LLM summary, skill draft via `packages/learning`, gated by the soul's `evolution.allowAutoUpdate`).
 
 ### Progressive storage/infra tiers
 

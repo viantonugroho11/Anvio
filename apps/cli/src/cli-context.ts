@@ -101,7 +101,7 @@ model:
   model: claude-sonnet-5
 ---
 
-General-purpose starter agent created by \`anvio init\`. Edit freely.
+Help with general questions and tasks.
 `;
 
 /** Write the starter agent + persona into an empty workspace. Returns true when written. */

@@ -24,7 +24,7 @@ export interface AgentMdFrontmatter {
   version?: string;
 }
 
-/** Parse Hermes-profile-style AGENT.md into Anvio AgentDefinition. */
+/** Parse Hermes-profile-style AGENT.md; the body becomes the agent's instructions. */
 export function parseAgentMd(source: string, name: string): AgentDefinition {
   const { frontmatter, body } = parseFrontmatter<AgentMdFrontmatter>(source);
   const titleMatch = body.match(/^#\s+(.+)$/m);
@@ -39,7 +39,8 @@ export function parseAgentMd(source: string, name: string): AgentDefinition {
     spec: {
       description:
         frontmatter.description ?? titleMatch?.[1]?.trim() ?? body.split('\n').find((l) => l.trim()) ?? name,
-      persona: frontmatter.persona ?? name,
+      persona: frontmatter.persona,
+      instructions: body.trim() || undefined,
       soul: frontmatter.soul,
       skills: frontmatter.skills ?? [],
       tools: frontmatter.tools ?? [],
