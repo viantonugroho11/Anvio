@@ -4,7 +4,7 @@ The `anvio` CLI (`apps/cli`) is the primary entry point; the platform is fully o
 
 | How you installed                                       | Invoke as           |
 | ------------------------------------------------------- | ------------------- |
-| `npm install -g anvio`                                  | `anvio <args>`      |
+| `npm install -g @viantech/anvio`                        | `anvio <args>`      |
 | Install script (`scripts/install.sh`, prebuilt package) | `anvio <args>`      |
 | Repository clone, after `pnpm build`                    | `pnpm anvio <args>` |
 | Repository clone, no build (dev, via `tsx`)             | `pnpm cli <args>`   |

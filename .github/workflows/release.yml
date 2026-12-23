@@ -113,7 +113,10 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
           node scripts/bundle-cli.mjs --version "${TAG#v}"
-          TGZ=$(cd dist-cli && npm pack --pack-destination .. | tail -1)
+          PACKED=$(cd dist-cli && npm pack --pack-destination .. | tail -1)
+          # scripts/install.sh downloads the release asset by this name.
+          TGZ="anvio-${TAG#v}.tgz"
+          mv "$PACKED" "$TGZ"
           echo "tarball=$TGZ" >> "$GITHUB_OUTPUT"
 
       - name: Smoke-test the packed CLI

@@ -177,12 +177,12 @@ EOF
   log "Installed CLI: $wrapper"
 }
 
-# Prebuilt install: the bundled `anvio` npm package (no git, no pnpm, no build).
+# Prebuilt install: the bundled `@viantech/anvio` npm package (no git, no pnpm, no build).
 # Installed under $ANVIO_HOME so no sudo is needed, then linked into the bin dir.
 install_prebuilt() {
   need_cmd npm
   # ANVIO_PACKAGE: any npm spec (a tarball path or URL, a mirror) — mainly for testing.
-  local spec="${ANVIO_PACKAGE:-anvio@${ANVIO_VERSION}}"
+  local spec="${ANVIO_PACKAGE:-@viantech/anvio@${ANVIO_VERSION}}"
   log "Installing $spec from npm ..."
   if ! npm install -g --prefix "$ANVIO_HOME" "$spec" >/dev/null 2>&1; then
     warn "npm registry install failed; trying the GitHub release tarball ..."
