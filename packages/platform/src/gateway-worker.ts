@@ -1,4 +1,4 @@
-import type { ChannelType } from '@anvio/core';
+import { isInlineApprovalPending, type ChannelType, type StoredSession } from '@anvio/core';
 import {
   EventSubjects,
   type AgentInboxInjectedData,
@@ -14,6 +14,7 @@ import { createLogger, withSpan, type Logger } from '@anvio/observability';
 import { finalizeAgentRun } from './agent-run.js';
 import { loadAgent, storedSessionToRuntime } from './session-runtime.js';
 import type { PlatformContext } from './platform-context.js';
+import { resolveLearningIdleMs } from './session-idle-queue.js';
 import { type RunDrain, resolveDrainTimeoutMs, type DrainResult } from './run-drain.js';
 
 export interface GatewayWorkerHandle {
@@ -107,7 +108,12 @@ export async function registerGatewayWorker(
     );
   };
 
-  await repairInterruptedSessions(platform);
+  // This process outlives its turns, so learning can wait for the conversation to end.
+  platform.learningQueue.setIdleMs(resolveLearningIdleMs());
+
+  for (const session of await repairInterruptedSessions(platform)) {
+    await failForShutdown(session.id, session.channel);
+  }
 
   const emailAdapter = channelHub.getAdapter('email');
   if (emailAdapter instanceof EmailChannel) {
@@ -172,6 +178,8 @@ export async function registerGatewayWorker(
       if (event.data.approved && pendingToolName?.startsWith('anvio_mcp__')) {
         await mcpFirstCallGate.approveToolName(event.data.sessionId, pendingToolName);
       }
+
+      platform.toolApprovals.decide(event.data.requestId, event.data.approved);
 
       // A runtime that gates its own tools is still inside the turn,
       // blocked on the decision — it continues by itself (issue #69).
@@ -537,12 +545,20 @@ export async function registerGatewayWorker(
  * A process that dies mid-turn leaves its sessions in calling_model forever: the
  * session API reports them busy and nothing will ever finish them. On start no
  * turn of this worker is running yet, so any such session was interrupted.
- * awaiting_approval is a real paused state and is left alone.
+ * awaiting_approval is a real paused state and is left alone, unless the approval
+ * was an inline one: that turn was blocked in memory, has no checkpoint, and can
+ * never continue (T-065). Those are returned so the user can be told.
  */
-async function repairInterruptedSessions(platform: PlatformContext): Promise<void> {
+async function repairInterruptedSessions(platform: PlatformContext): Promise<StoredSession[]> {
   const { workspace } = platform;
   const interruptedAt = new Date().toISOString();
+  const lostApprovals: StoredSession[] = [];
   for (const session of await workspace.sessions.list()) {
+    if (session.status === 'awaiting_approval' && isInlineApprovalPending(session)) {
+      await workspace.sessions.update(session.id, { pendingApproval: undefined });
+      lostApprovals.push(session);
+      continue;
+    }
     if (session.status !== 'calling_model') continue;
     await workspace.sessions.update(session.id, {
       status: 'failed',
@@ -553,4 +569,5 @@ async function repairInterruptedSessions(platform: PlatformContext): Promise<voi
       'session was interrupted by a restart; marked failed',
     );
   }
+  return lostApprovals;
 }

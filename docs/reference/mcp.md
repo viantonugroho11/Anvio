@@ -22,6 +22,7 @@ metadata:
 spec:
   firstCallApproval: true # default — first call to each MCP tool needs a human OK
   agentAllowedCommands: [npx, uvx, node, python3, docker] # what mcp_manage may spawn
+  agentAllowedEnv: [] # ${VAR} names mcp_manage may reference; default none
   servers:
     github: # local server over stdio
       command: npx
@@ -52,6 +53,8 @@ spec:
 
 Keep secrets as `${VAR}` placeholders — never literal values in the workspace.
 
+A server added by an agent through `mcp_manage` may only reference variables listed in `agentAllowedEnv`, in `url`, `args`, `env` and `headers`. Otherwise an agent could send any secret of the process to a host it picks. Files you edit yourself are not restricted.
+
 ## Capabilities used
 
 | MCP capability               | Supported | Where                                                                 |
@@ -65,13 +68,13 @@ Tools are discovered at startup (`loadMcpToolCatalog` in `packages/platform`) an
 
 ## Managing servers
 
-| How                     | Command / tool                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| List configured servers | `anvio mcp list`                                                                                       |
-| Connect and list tools  | `anvio mcp test <id>`                                                                                  |
-| Health of all servers   | `anvio mcp health`                                                                                     |
-| Ready-made presets      | `anvio mcp preset` — examples in `workspace/mcp/presets/*.yaml.example`                                |
-| From inside an agent    | `mcp_manage` tool: `{ "action": "list"\|"add"\|"remove", ... }` — restricted to `agentAllowedCommands` |
+| How                     | Command / tool                                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| List configured servers | `anvio mcp list`                                                                                                             |
+| Connect and list tools  | `anvio mcp test <id>`                                                                                                        |
+| Health of all servers   | `anvio mcp health`                                                                                                           |
+| Ready-made presets      | `anvio mcp preset` — examples in `workspace/mcp/presets/*.yaml.example`                                                      |
+| From inside an agent    | `mcp_manage` tool: `{ "action": "list"\|"add"\|"remove", ... }` — restricted to `agentAllowedCommands` and `agentAllowedEnv` |
 
 ## Permissions and safety
 

@@ -157,7 +157,7 @@ anvio skill list               # list installed
 
 ## Learning loop
 
-When a session ends and the soul's `evolution.allowAutoUpdate` is enabled, the learning loop (`packages/learning`) may auto-draft a skill from the session pattern. Drafts land in `workspace/skills/_drafts/` with a slug that includes the source session id (`<agent>-<sessionShort>-<timestamp>.md`) so a reviewer can trace them back to the run.
+When a session has been quiet for `ANVIO_LEARNING_IDLE_MS` (default 5 minutes; one-shot CLI runs and `/capture` do not wait) and the soul's `evolution.allowAutoUpdate` is enabled, the learning loop (`packages/learning`) may auto-draft a skill from the session pattern. Drafts land in `workspace/skills/_drafts/` with a slug that includes the source session id (`<agent>-<sessionShort>-<timestamp>.md`) so a reviewer can trace them back to the run.
 
 Each draft carries lineage under a `source:` key in its frontmatter — `sessionId`, `agentId`, `channel`, `userId`, `messages` (count), and `capturedAt`. This survives the skill parser (which ignores unknown top-level keys) and stays grepable.
 

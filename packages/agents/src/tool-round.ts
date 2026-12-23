@@ -170,10 +170,12 @@ export async function* executeToolRound(
 }
 
 function approvalSummary(call: ModelToolCall, result: BuiltinToolResult): string {
-  if (call.arguments.summary != null) return String(call.arguments.summary);
+  // What the gate says comes first: `arguments` are written by the model, which
+  // must not be able to describe its own call to the approver.
   if (result.output && typeof result.output === 'object' && 'summary' in result.output) {
     return String((result.output as { summary: unknown }).summary);
   }
+  if (call.arguments.summary != null) return String(call.arguments.summary);
   return call.name;
 }
 

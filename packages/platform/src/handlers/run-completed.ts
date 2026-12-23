@@ -1,5 +1,6 @@
 import type { AgentDefinition, ChannelType, SessionStore, SoulDefinition } from '@anvio/core';
-import type { LearningEngine } from '@anvio/learning';
+import { hasCaptureMention, type LearningEngine } from '@anvio/learning';
+import type { SessionIdleQueue } from '../session-idle-queue.js';
 import type { TokenUsageAudit } from '../token-usage-audit.js';
 
 /**
@@ -35,6 +36,8 @@ export interface RunCompletedHandlerDeps {
   /** The soul whose evolution policy gates learning for this agent's runs. */
   resolveLearningSoul: (agentId: string) => Promise<SoulDefinition | undefined>;
   learningEngine: Pick<LearningEngine, 'onSessionCompleted'>;
+  /** Delays the learning loop until the session is quiet; omitted, it runs per turn. */
+  learningQueue?: Pick<SessionIdleQueue, 'touch'>;
   sendMessage: (
     channel: ChannelType,
     sessionId: string,
@@ -46,8 +49,8 @@ export interface RunCompletedHandlerDeps {
 }
 
 /**
- * Session-end work after a successful run: token accounting, the learning loop,
- * and an in-channel prompt when the loop drafted a skill.
+ * Work after a successful run: token accounting at once; the learning loop, and an
+ * in-channel prompt when it drafted a skill, once the session is quiet (issue #64).
  *
  * Extracted from `createPlatform`, where it was an inline closure that could only
  * be exercised by booting the whole platform (audit CQ-011).
@@ -85,6 +88,19 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
       });
     }
 
+    // An explicit `/capture` is a request, so it does not wait for the session to end.
+    const lastUserMessage = stored.messages.filter((m) => m.role === 'user').slice(-1);
+    const learn = () => learnFromSession(stored.id);
+    if (!deps.learningQueue) await learn();
+    else {
+      await deps.learningQueue.touch(stored.id, learn, { now: hasCaptureMention(lastUserMessage) });
+    }
+  };
+
+  async function learnFromSession(sessionId: string): Promise<void> {
+    // Read again: more turns may have been added since this was scheduled.
+    const stored = await deps.sessions.get(sessionId);
+    if (!stored) return;
     const soul = await deps.resolveLearningSoul(stored.agentName);
     const learningResult = await deps.learningEngine.onSessionCompleted({
       sessionId: stored.id,
@@ -117,5 +133,5 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
         warn(`[platform] could not announce skill draft in ${stored.channel}`, error);
       }
     }
-  };
+  }
 }

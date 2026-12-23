@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TOOL_EFFECTS } from '../tool-effects.js';
 import { modelProviderIdSchema } from './model-provider.schema.js';
 
 export const agentModelSchema = z
@@ -44,9 +45,12 @@ export const agentOrchestrationSchema = z.object({
 });
 
 export const agentApprovalsSchema = z.object({
-  requiredFor: z
-    .array(z.enum(['destructive', 'external-write', 'filesystem', 'database']))
-    .default(['destructive']),
+  /**
+   * Tool effects that pause the run for a human decision. Opt-in: the default was
+   * `['destructive']` while nothing enforced it, and enforcing that for agents that
+   * never asked would stop unattended runs (automations, A2A) with no one to answer.
+   */
+  requiredFor: z.array(z.enum(TOOL_EFFECTS)).default([]),
 });
 
 export const agentWorkspaceSchema = z.object({
@@ -79,7 +83,7 @@ export const agentSpecSchema = z
     model: agentModelSchema,
     memory: agentMemorySchema.prefault({}),
     orchestration: agentOrchestrationSchema.prefault({ pattern: 'single', delegates: [] }),
-    approvals: agentApprovalsSchema.prefault({ requiredFor: ['destructive'] }),
+    approvals: agentApprovalsSchema.prefault({}),
     workspace: agentWorkspaceSchema.prefault({ isolatedWorktree: false }),
     runtime: agentRuntimeBindingSchema.optional(),
   })

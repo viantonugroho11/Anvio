@@ -117,7 +117,7 @@ a mock when one is not configured. Treat those as _not verified live_.
 | Tool | Default | Description · arguments |
 | --- | --- | --- |
 | `cronjob` | off | Manage cron automations.<br>`{ "action": "list"\|"run"\|"create", "slug"?, "schedule"?, "agent"?, "prompt"? }` |
-| `mcp_manage` | off | Register or remove MCP servers; new tools are available on the next turn. Local server: "command"+"args". Remote server: "url" (+ "headers", e.g. Authorization). Put secrets as "${VAR}" placeholders, never literal values.<br>`{ "action": "list"\|"add"\|"remove", "id"?, "command"?, "args"?, "env"?, "url"?, "headers"?, "allowedTools"? }` |
+| `mcp_manage` | off | Register or remove MCP servers; new tools are available on the next turn. Local server: "command"+"args". Remote server: "url" (+ "headers", e.g. Authorization). Put secrets as "${VAR}" placeholders, never literal values; only variables a human listed in mcp/servers.yaml spec.agentAllowedEnv are accepted.<br>`{ "action": "list"\|"add"\|"remove", "id"?, "command"?, "args"?, "env"?, "url"?, "headers"?, "allowedTools"? }` |
 | `skill_call` | on | Invoke a named skill by slug with typed parameters.<br>`{ "slug": string, "params"?: object }` |
 | `skill_manage` | off | Manage skills. "create" writes a new draft (then "promote" it to make it live).<br>`{ "action": "create"\|"promote"\|"list_drafts", "slug"?, "description"?, "instructions"?, "tags"? }` |
 | `skill_view` | on | View skill instructions.<br>`{ "slug" }` |

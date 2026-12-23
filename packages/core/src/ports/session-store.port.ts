@@ -22,6 +22,20 @@ export interface StoredSession {
   metadata?: Record<string, unknown>;
 }
 
+/**
+ * True when the pending approval belongs to a turn that blocks in memory on the
+ * answer (runtimes that gate their own tools, issue #69). `inlineApprovalRequestId`
+ * stays after the decision, so its consumer can still recognise the request.
+ */
+export function isInlineApprovalPending(
+  session: Pick<StoredSession, 'pendingApproval' | 'metadata'>,
+): boolean {
+  return (
+    session.pendingApproval !== undefined &&
+    session.metadata?.inlineApprovalRequestId === session.pendingApproval.id
+  );
+}
+
 export interface SessionSearchHit {
   sessionId: string;
   agentName: string;

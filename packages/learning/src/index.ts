@@ -154,9 +154,8 @@ export class LearningEngine {
         sourceUserId: input.userId,
         sourceMessages: input.messages.length,
       };
-      // This runs on every agent run, not once per session, so keep
-      // rewriting the session's own draft rather than stacking one file
-      // per turn (issue #64).
+      // A session can go quiet, resume and go quiet again, so keep rewriting
+      // its own draft rather than stacking one file each time (issue #64).
       const draft = await this.skillWriter.proposeDraft(draftInput, { replaceForSession: true });
       skillDraft = { path: draft.path, slug: draft.definition.metadata.slug };
     }

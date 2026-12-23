@@ -30,15 +30,27 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { resolveWorkspacePath } from '../cli-context.js';
 
+type GbrainOptions = ReturnType<typeof gbrainMemoryOptions>;
+
 export async function cmdSoul(sub: string[]) {
+  const workspace = await Workspace.open(resolveWorkspacePath());
+  const gbrain = gbrainMemoryOptions(workspace.config.spec.memory);
+  try {
+    await runSoul(sub, workspace, gbrain);
+  } finally {
+    // A running `gbrain serve` child would keep the command from exiting (R-06).
+    await gbrain.gbrainClient?.close?.();
+  }
+}
+
+async function runSoul(sub: string[], workspace: Workspace, gbrain: GbrainOptions) {
   const action = sub[0] ?? 'list';
   const wsPath = resolveWorkspacePath();
-  const workspace = await Workspace.open(wsPath);
   const memory = createMemoryProvider(
     workspace.config.spec.memory.provider,
     workspace.storage,
     undefined,
-    gbrainMemoryOptions(workspace.config.spec.memory),
+    gbrain,
   );
   const souls = createSoulService(workspace.storage, memory);
 

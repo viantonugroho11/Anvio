@@ -33,6 +33,8 @@ import { createEventBus, EventSubjects } from '@anvio/events';
 import { createLogger } from '@anvio/observability';
 import { runShutdownSteps } from './process-guards.js';
 import { RunAdmission } from './run-admission.js';
+import { SessionIdleQueue } from './session-idle-queue.js';
+import { ToolApprovalGate } from './tool-approval-gate.js';
 import { createMemoryProvider, type GbrainClient, type GbrainConfig } from '@anvio/memory';
 import { createCredentialPoolManager } from '@anvio/credentials';
 import {
@@ -138,8 +140,10 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
   });
 
   let slidingWindowSummarizer: SessionSummarizer | null = null;
+  // Kept so shutdown can stop its `gbrain serve` child process (R-06).
+  const gbrain = gbrainMemoryOptions(spec.memory);
   const memoryProvider = createMemoryProvider(spec.memory.provider, workspace.storage, undefined, {
-    ...gbrainMemoryOptions(spec.memory),
+    ...gbrain,
     fts: spec.memory.fts,
     maxShortTermMessages: spec.memory.maxShortTermMessages,
     summarizeOnOverflow: spec.memory.summarizeOnOverflow,
@@ -208,10 +212,12 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       : (modelProviders.getOptional('anthropic') ??
         (modelProviders.first()?.providerId !== 'mock' ? modelProviders.first() : undefined)),
     onApprovalTimedOut: async (sessionId, requestId) => {
+      // Replacing the metadata dropped the checkpoint the denied turn resumes from.
+      const stored = await workspace.sessions.get(sessionId);
       await workspace.sessions.update(sessionId, {
         pendingApproval: undefined,
         status: 'failed',
-        metadata: { approvalTimeout: requestId },
+        metadata: { ...stored?.metadata, approvalTimeout: requestId },
       });
       await eventBus.publish(EventSubjects.APPROVAL_DECIDED, 'anvio.approval.decided', {
         sessionId,
@@ -260,6 +266,8 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     goalEngine: () => sharedGoalEngineRef,
   });
 
+  const toolApprovals = new ToolApprovalGate();
+
   const { whatsapp } = createChannelHub({
     hub: channelHub,
     sessions: workspace.sessions,
@@ -272,16 +280,20 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     extraAdapters: options.simulation?.adapters,
     onApproval: async (sessionId, requestId, approved, userId) => {
       const stored = await workspace.sessions.get(sessionId);
-      const pendingToolName = stored?.pendingApproval?.toolName;
-      if (approved && pendingToolName?.startsWith('anvio_mcp__')) {
-        await mcpFirstCallGate.approveToolName(sessionId, pendingToolName);
-      }
+      const pendingToolName =
+        stored?.pendingApproval?.id === requestId ? stored.pendingApproval.toolName : undefined;
       if (harness.enabled && userId) {
         const outcome = await harness.resolveApproval(sessionId, requestId, userId, approved);
         if (outcome.status !== 'resolved') return outcome;
       } else {
         await workspace.sessions.update(sessionId, { pendingApproval: undefined });
       }
+      // Only after the harness accepted the decision: granting first let a click by
+      // someone who is not an approver unlock the tool for the session (T-065).
+      if (approved && pendingToolName?.startsWith('anvio_mcp__')) {
+        await mcpFirstCallGate.approveToolName(sessionId, pendingToolName);
+      }
+      toolApprovals.decide(requestId, approved);
       await eventBus.publish(EventSubjects.APPROVAL_DECIDED, 'anvio.approval.decided', {
         sessionId,
         requestId,
@@ -436,17 +448,21 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
   });
   toolPort = mcpToolPort;
   // Outermost: one policy decision per call, whatever the tool kind (T-006).
-  toolPort = createPolicyEnforcingToolPort(toolPort, {
-    async resolve(agentId) {
-      try {
-        const agent = await workspace.loader.loadAgent(agentId);
-        return agentToolPolicy(agent.spec.tools);
-      } catch {
-        // No agent file means no declared policy (ad-hoc and delegated ids).
-        return undefined;
-      }
+  toolPort = createPolicyEnforcingToolPort(
+    toolPort,
+    {
+      async resolve(agentId) {
+        try {
+          const agent = await workspace.loader.loadAgent(agentId);
+          return agentToolPolicy(agent.spec.tools, agent.spec.approvals.requiredFor);
+        } catch {
+          // No agent file means no declared policy (ad-hoc and delegated ids).
+          return undefined;
+        }
+      },
     },
-  });
+    toolApprovals,
+  );
   const reloadMcpCatalog = async () => {
     const servers = (await integrationRegistry.listEnabled()).map((entry) => ({
       id: entry.id,
@@ -972,6 +988,12 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     },
   });
 
+  const learningQueue = new SessionIdleQueue((sessionId, error) =>
+    console.error(
+      `[platform] learning loop for session ${sessionId} failed:`,
+      error instanceof Error ? (error.stack ?? error.message) : error,
+    ),
+  );
   const tokenUsageAudit = createTokenUsageAudit(workspace.storage);
 
   await eventBus.subscribeCore(
@@ -982,6 +1004,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       tokenUsageAudit,
       resolveLearningSoul,
       learningEngine,
+      learningQueue,
       sendMessage: (channel, sessionId, message) =>
         channelHub.sendMessage(channel, sessionId, message),
       fallbackProviderId: modelProvider.providerId,
@@ -1056,6 +1079,14 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     // alongside them let a cron tick or channel message publish into a closed bus.
     shutdownPromise = runShutdownSteps('platform', [
       {
+        // Before the channels stop: a drafted skill is announced in its chat.
+        name: 'session learning',
+        run: async () => {
+          const { finished } = await learningQueue.flush(LEARNING_FLUSH_MS);
+          if (!finished) console.warn('[platform] learning loop cut short by shutdown');
+        },
+      },
+      {
         name: 'producers',
         run: async () => {
           const results = await Promise.allSettled([
@@ -1076,7 +1107,9 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
         // MCP servers are child processes; without this they outlived the
         // platform (and in a restarted daemon, accumulated one set per restart).
         name: 'mcp servers',
-        run: () => mcpBridge.close(),
+        run: async () => {
+          await Promise.all([mcpBridge.close(), gbrain.gbrainClient?.close?.()]);
+        },
       },
       {
         name: 'event bus',
@@ -1108,12 +1141,17 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     learningEngine,
     toolGateway,
     mcpFirstCallGate,
+    toolApprovals,
     runAdmission,
+    learningQueue,
     slashCommands,
     a2aServer,
     shutdown,
   };
 }
+
+/** Part of the platform's shutdown budget given to waiting session-end work. */
+const LEARNING_FLUSH_MS = 4_000;
 
 interface EventBusLikeWithClose {
   close?: () => Promise<void>;
