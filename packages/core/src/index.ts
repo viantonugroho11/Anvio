@@ -7,6 +7,7 @@ export * from './fs-paths.js';
 export * from './fs-atomic.js';
 export * from './line-diff.js';
 export * from './learned-text-scan.js';
+export * from './session-reset.js';
 export * from './session-search.js';
 export * from './skill-md-text.js';
 export * from './sandbox-env.js';

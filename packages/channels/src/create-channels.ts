@@ -4,8 +4,8 @@ import type {
   InboundMessage,
   SessionStore,
   SlashCommandRegistry,
-  StoredSession,
 } from '@anvio/core';
+import { resetSession } from '@anvio/core';
 import type { HarnessGatewayPort } from '@anvio/core';
 import type { EventBusLike } from '@anvio/events';
 import { EventSubjects } from '@anvio/events';
@@ -531,25 +531,15 @@ function createInboundHandler(
         argsList: [],
       });
       if (result) {
+        let sessionId = message.sessionId;
         if (result.updateSession) {
-          const patch: Partial<StoredSession> = {};
-          if (result.updateSession.agentName) {
-            patch.agentName = result.updateSession.agentName;
-          }
-          if (result.updateSession.reset) {
-            patch.messages = [];
-            patch.pendingApproval = undefined;
-            patch.status = 'idle';
-            const stored = await sessions.get(message.sessionId);
-            patch.metadata = { ...stored?.metadata, agentRunCheckpoint: undefined };
-          }
-          if (Object.keys(patch).length > 0) {
-            await sessions.update(message.sessionId, patch);
-          }
+          const { agentName, reset } = result.updateSession;
+          if (reset) sessionId = (await resetSession(sessions, sessionId))?.id ?? sessionId;
+          if (agentName) await sessions.update(sessionId, { agentName });
         }
         if (result.reply && hub) {
-          await hub.sendMessage(message.channel as ChannelType, message.sessionId, {
-            sessionId: message.sessionId,
+          await hub.sendMessage(message.channel as ChannelType, sessionId, {
+            sessionId,
             type: 'done',
             content: result.reply,
           });

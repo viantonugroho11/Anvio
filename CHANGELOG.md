@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`session_search` only returns chats of the user the agent is talking to.** It searched everyone's.
 - **`memory_recall` ignores a `userId` chosen by the model**, which could read another person's memory.
 - **Searches find messages that match only some of the words**, best match first, with the text around the match. SQLite required every word, and the file store the exact phrase.
+- **`/reset` no longer deletes the chat.** The thread gets a new session, and `session_search` still finds the old one.
+- **`/reset` really starts over.** The model kept seeing the old conversation, from short-term memory or from the transcript that Claude Code resumes.
 
 ## [2.18.1] - 2026-12-24
 
