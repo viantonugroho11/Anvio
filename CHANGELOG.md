@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.18.1] - 2026-12-24
+
+**`anvio init` no longer destroys the configuration of an existing workspace.**
+
 ### Fixed
 
 - **`anvio init` no longer overwrites a workspace.** Running it again replaced seven config files, `anvio.yaml` and `mcp/servers.yaml` among them, with the defaults. Existing files are now kept and only missing ones are added.
