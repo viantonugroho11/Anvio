@@ -141,6 +141,22 @@ export interface McpServerCatalogEntry {
   allowedTools?: string[];
 }
 
+/** Model APIs reject these at the schema root, failing the whole request. */
+const ROOT_COMBINATORS = new Set(['oneOf', 'anyOf', 'allOf', 'not', 'enum']);
+
+/**
+ * The model must see the arguments the server declared: runtimes validate calls
+ * against this schema and strip whatever it does not list. Dropped root
+ * combinators are still enforced by the MCP server itself.
+ */
+function toModelInputSchema(schema: Record<string, unknown> | undefined): Record<string, unknown> {
+  if (!schema) return { type: 'object', properties: {}, additionalProperties: true };
+  const kept = Object.fromEntries(
+    Object.entries(schema).filter(([key]) => !ROOT_COMBINATORS.has(key)),
+  );
+  return { ...kept, type: 'object', properties: schema.properties ?? {} };
+}
+
 export async function loadMcpToolCatalog(
   mcpBridge: McpBridge,
   servers: McpServerCatalogEntry[],
@@ -159,11 +175,7 @@ export async function loadMcpToolCatalog(
       definitions.push({
         name: fullName,
         description: tool.description,
-        inputSchema: {
-          type: 'object',
-          properties: {},
-          additionalProperties: true,
-        },
+        inputSchema: toModelInputSchema(tool.inputSchema),
       });
     }
   }
