@@ -15,6 +15,7 @@ export interface MemoryEntry {
 export interface MemoryContext {
   shortTerm: ChatMessage[];
   longTerm: MemoryEntry[];
+  /** Recall from an external memory service; added to the current turn. */
   semantic?: MemoryEntry[];
 }
 
@@ -43,7 +44,8 @@ export interface SemanticMemoryPort {
 }
 
 export interface MemoryStore {
-  getContext(sessionId: string, userId: string): Promise<MemoryContext>;
+  /** `query` is the incoming message, which is not in the stored history yet. */
+  getContext(sessionId: string, userId: string, query?: string): Promise<MemoryContext>;
   storeConversation(sessionId: string, userId: string, messages: ChatMessage[]): Promise<void>;
   storeEntry(entry: MemoryEntry): Promise<void>;
 }

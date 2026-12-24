@@ -72,28 +72,12 @@ export class FilesystemMemoryProvider implements MemoryProvider {
     return { ok: true, details: `Filesystem memory provider active (${fts})` };
   }
 
-  async getContext(sessionId: string, userId: string): Promise<MemoryContext> {
-    await this.ensureFts();
+  async getContext(sessionId: string, _userId: string): Promise<MemoryContext> {
     const [shortTerm, longTerm] = await Promise.all([
       this.getMessages(sessionId),
       this.getBySession(sessionId),
     ]);
-    const lastUser = [...shortTerm].reverse().find((m) => m.role === 'user');
-    let recallEntries: MemoryEntry[] = [];
-    if (lastUser) {
-      const hits = this.ftsRecall
-        ? this.ftsRecall.search(userId, lastUser.content, 5)
-        : await this.recallIndex.recall(userId, lastUser.content, 3);
-      recallEntries = hits.map((hit, i) => ({
-        id: `recall-${i}`,
-        sessionId: hit.sessionId,
-        userId,
-        type: hit.type,
-        content: hit.content,
-        createdAt: new Date(),
-      }));
-    }
-    return { shortTerm, longTerm: [...recallEntries, ...longTerm], semantic: [] };
+    return { shortTerm, longTerm, semantic: [] };
   }
 
   async storeConversation(

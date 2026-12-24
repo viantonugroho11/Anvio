@@ -56,6 +56,16 @@ describe('GbrainMemoryProvider', () => {
     expect(ctx.semantic?.[0]).toMatchObject({ id: 'gbrain-f9', content: 'Acme uses Stripe', type: 'fact' });
   });
 
+  it('recalls with the incoming message when the caller passes it (ADR-0041)', async () => {
+    const client = mockClient(() => ({ facts: [] }));
+    const provider = new GbrainMemoryProvider(delegate, client);
+    await provider.getContext('fresh-session', 'u1', 'incoming question');
+    expect(client.callTool).toHaveBeenCalledWith(
+      'recall',
+      expect.objectContaining({ query: 'incoming question' }),
+    );
+  });
+
   it('degrades to delegate when gbrain errors or throws', async () => {
     const client = mockClient(() => {
       throw new Error('spawn gbrain ENOENT');

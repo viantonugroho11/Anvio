@@ -17,7 +17,13 @@ import {
 import { createSoulService } from '@anvio/souls';
 import { ToolGateway } from '@anvio/tools';
 import { createStreamingSttSession, streamTranscribe, VoicePipeline } from '@anvio/voice';
-import { Workspace } from '@anvio/workspace';
+import {
+  archiveSkill,
+  formatSkillHistory,
+  listUnusedSkills,
+  SkillLedger,
+  Workspace,
+} from '@anvio/workspace';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
@@ -28,7 +34,8 @@ export async function cmdSkill(sub: string[]) {
   const wsPath = resolveWorkspacePath();
   const repoRoot = findRepoRoot(wsPath);
   const catalog = createSkillCatalogResolver(wsPath, repoRoot);
-  const installer = createSkillInstaller(catalog, wsPath);
+  const ledger = new SkillLedger(wsPath);
+  const installer = createSkillInstaller(catalog, wsPath, ledger);
 
   switch (action) {
     case 'catalog': {
@@ -141,6 +148,80 @@ export async function cmdSkill(sub: string[]) {
       }
       break;
     }
+    case 'history': {
+      const slug = sub[1];
+      const entries = await ledger.history(slug);
+      console.log(
+        entries.length > 0
+          ? formatSkillHistory(entries)
+          : `No skill changes recorded${slug ? ` for ${slug}` : ''}.`,
+      );
+      break;
+    }
+    case 'rollback': {
+      const id = sub[1];
+      if (!id || id.startsWith('--')) {
+        console.error('Usage: anvio skill rollback <id> [--force]   (ids: anvio skill history)');
+        process.exit(1);
+      }
+      const result = await ledger.rollback(id, { actor: 'cli', force: sub.includes('--force') });
+      if (result.status === 'conflict') {
+        console.error(`Skill ${result.slug} changed since ${id}. Re-run with --force to apply:\n`);
+        console.error(result.diff);
+        process.exit(1);
+      }
+      if (result.status === 'unchanged') {
+        console.log(`Skill ${result.slug} already is as it was before ${id}.`);
+        break;
+      }
+      console.log(`Rolled back ${id} (${result.slug}).`);
+      if (result.entryId) console.log(`Undo with: anvio skill rollback ${result.entryId}`);
+      break;
+    }
+    case 'unused': {
+      const daysIdx = sub.indexOf('--days');
+      const days = daysIdx >= 0 ? Number(sub[daysIdx + 1]) : 30;
+      if (!Number.isFinite(days) || days <= 0) {
+        console.error('Usage: anvio skill unused [--days 30]');
+        process.exit(1);
+      }
+      const { since, skills } = await listUnusedSkills(wsPath, { days });
+      if (!since) {
+        console.log('No skill use recorded yet. Counting starts with the next agent run.');
+        break;
+      }
+      console.log(
+        skills.length > 0
+          ? skills
+              .map(
+                (s) => `${s.slug}  ${s.uses} uses, last ${s.lastUsedAt?.slice(0, 10) ?? 'never'}`,
+              )
+              .join('\n')
+          : `No learned skill was unused for ${days} days.`,
+      );
+      console.log(`\nCounted since ${since.slice(0, 10)}.`);
+      if (skills.length > 0) console.log('Archive one with: anvio skill archive <slug>');
+      break;
+    }
+    case 'archive': {
+      const slug = sub[1];
+      if (!slug || slug.startsWith('--')) {
+        console.error('Usage: anvio skill archive <slug> [--force]');
+        process.exit(1);
+      }
+      try {
+        const result = await archiveSkill(wsPath, slug, {
+          actor: 'cli',
+          force: sub.includes('--force'),
+        });
+        console.log(`Archived to ${result.path}`);
+        if (result.entryId) console.log(`Undo with: anvio skill rollback ${result.entryId}`);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exit(1);
+      }
+      break;
+    }
     case 'drafts':
     case 'draft':
     case 'discard':
@@ -153,7 +234,7 @@ export async function cmdSkill(sub: string[]) {
       break;
     default:
       console.error(
-        'Usage: anvio skill catalog|install|validate|upgrade|test|drafts|draft|discard|promote|promote-session|capture',
+        'Usage: anvio skill catalog|install|import|validate|upgrade|test|history|rollback|unused|archive|drafts|draft|discard|promote|promote-session|capture',
       );
       process.exit(1);
   }
@@ -219,7 +300,12 @@ export async function cmdKb(sub: string[]) {
           process.cwd(),
           action === 'import-slaude' ? 'slaude.json' : 'workspace-manifest.json',
         );
-      const importer = new WorkspaceManifestImporter(wsPath);
+      const importer = new WorkspaceManifestImporter(
+        wsPath,
+        undefined,
+        undefined,
+        new SkillLedger(wsPath),
+      );
       const result = await importer.importFromFile(manifestPath);
       console.log(JSON.stringify(result, null, 2));
       break;
@@ -252,7 +338,7 @@ async function runLearning(sub: string[], workspace: Workspace, gbrain: GbrainOp
     undefined,
     gbrain,
   );
-  const engine = new LearningEngine(memory, wsPath);
+  const engine = new LearningEngine(memory, wsPath, { ledger: new SkillLedger(wsPath) });
 
   switch (action) {
     case 'consolidate': {
@@ -326,7 +412,7 @@ async function runLearning(sub: string[], workspace: Workspace, gbrain: GbrainOp
         console.error(`Draft not found: ${slug}`);
         process.exit(1);
       }
-      console.log(draft.content);
+      console.log(draft.diff ?? draft.content);
       break;
     }
     case 'discard': {
@@ -350,15 +436,21 @@ async function runLearning(sub: string[], workspace: Workspace, gbrain: GbrainOp
         process.exit(1);
       }
       const force = sub.includes('--force');
-      const result = await engine.promoteDraft(slug, wsPath, { force });
+      const result = await engine.promoteDraft(slug, wsPath, { force, actor: 'cli' });
       if (result.diff) {
-        console.log(`Refusing to overwrite ${result.path} — re-run with --force to apply.`);
+        console.log(
+          result.stale
+            ? `${result.path} changed since this draft was made — re-run with --force to replace it.`
+            : `Refusing to overwrite ${result.path} — re-run with --force to apply.`,
+        );
         console.log('');
         console.log(result.diff);
         process.exit(1);
       }
-      const verb = result.alreadyExisted ? 'Overwrote' : 'Promoted';
-      console.log(`${verb} to ${result.path}`);
+      if (result.applied) console.log(`${result.applied}\n`);
+      const verb = result.applied ? 'Changed' : result.alreadyExisted ? 'Overwrote' : 'Promoted';
+      console.log(result.applied ? `${verb} ${result.path}` : `${verb} to ${result.path}`);
+      if (result.entryId) console.log(`Undo with: anvio skill rollback ${result.entryId}`);
       break;
     }
     case 'promote-session': {

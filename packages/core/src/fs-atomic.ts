@@ -11,7 +11,7 @@ import path from 'node:path';
  * collides when two writes to the same file overlap in one process: the second
  * rename finds its temp file already moved and fails with ENOENT.
  */
-export async function writeFileAtomic(file: string, data: string): Promise<void> {
+export async function writeFileAtomic(file: string, data: string | Uint8Array): Promise<void> {
   await fs.mkdir(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   try {

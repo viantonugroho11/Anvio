@@ -1,15 +1,36 @@
-import type { ChatMessage, MemoryProvider, ModelProvider, SoulDefinition } from '@anvio/core';
-import { SkillEvolutionWriter, type SkillDraftInput } from './skill-evolution.js';
+import type {
+  ChatMessage,
+  CuratedMemoryPort,
+  MemoryProvider,
+  ModelProvider,
+  SkillLedgerPort,
+  SoulDefinition,
+} from '@anvio/core';
+import {
+  SkillEvolutionWriter,
+  type PromoteDraftOptions,
+  type PromoteDraftResult,
+  type SkillDraftInput,
+} from './skill-evolution.js';
 import { SkillEvolutionSummarizer } from './skill-evolution-summarizer.js';
-import { MemoryNudgeEngine } from './memory-nudge.js';
+import { isUsableModelProvider } from './llm-json.js';
+import { MemoryNudgeEngine, TOOL_RESULT_PREFIX, type MemoryNudgeResult } from './memory-nudge.js';
+import { MemoryReviewer } from './memory-review.js';
 import { SessionSummarizer } from './session-summarizer.js';
 import { SessionSummaryJob, type SessionSummaryJobResult } from './session-summary-job.js';
+import type { ToolOutcome } from './tool-use-buffer.js';
 import type { StaleSessionInput } from './session-summary-job.js';
 
 export interface LearningEngineOptions {
   modelProvider?: ModelProvider;
   /** Optional model override for summarization calls. */
   model?: string;
+  /** Records published skills. Without it, nothing is published without review. */
+  ledger?: SkillLedgerPort;
+  /** The memory blocks a review edits. Without it, facts come from simple patterns. */
+  curatedMemory?: CuratedMemoryPort;
+  /** Skills the runtime does not read from `skills/<slug>.md`; a review leaves them alone. */
+  hiddenSkills?: () => Promise<string[]>;
 }
 
 /** Memory providers that keep per-session episodic timelines (gbrain, ADR 0035). */
@@ -28,6 +49,14 @@ export interface SessionLearningInput {
   soul?: SoulDefinition;
   /** Chat channel the session ran on. Recorded in draft frontmatter (#56). */
   channel?: string;
+  /** Recent tool use, reviewed together with the conversation (ADR-0041). */
+  toolOutcomes?: ToolOutcome[];
+  /** The session has used enough tools since its last skill review. */
+  skillReviewDue?: boolean;
+  /** Skills the session used; a review prefers improving these. */
+  activeSkills?: string[];
+  /** User turns since the last memory review, and whether that is enough for the next. */
+  memoryReview?: { turns: number; due: boolean };
 }
 
 /**
@@ -39,14 +68,28 @@ const MIN_MESSAGES_FOR_AUTO_DRAFT = 4;
 
 export interface SessionLearningResult {
   memoryNudge: { factsStored: number; facts: string[] };
+  /** A memory review ran, with or without changes, so its counter starts over. */
+  memoryReviewed?: boolean;
+  /** Why a memory review that was due did not finish; the next one tries again. */
+  memoryReviewError?: string;
   sessionSummary?: { summary: string; stored: boolean; source?: 'llm' | 'rules' };
-  skillDraft?: { path: string; slug: string };
+  /** A skill review ran, with or without a draft, so its counter starts over. */
+  skillReviewed?: boolean;
+  /** `patches` and `diff` are set for a change to an existing skill. */
+  skillDraft?: { path: string; slug: string; patches?: string; diff?: string };
+  /** Set when the draft was also published (`requireApproval: false`). */
+  promotedPath?: string;
+  /** Ledger entry to roll back to undo the publishing. */
+  promotedEntryId?: string;
+  /** Why a draft that should have been published was not. */
+  publishError?: string;
   skipped?: string;
 }
 
 export class LearningEngine {
   private readonly memory: MemoryProvider;
   private readonly nudge: MemoryNudgeEngine;
+  private readonly memoryReviewer?: MemoryReviewer;
   private readonly skillWriter: SkillEvolutionWriter;
   private readonly summarizer: SessionSummarizer;
   private readonly skillSummarizer: SkillEvolutionSummarizer;
@@ -62,7 +105,21 @@ export class LearningEngine {
     this.workspaceRoot = workspaceRoot;
     this.summarizerOptions = options;
     this.nudge = new MemoryNudgeEngine(memory);
-    this.skillWriter = new SkillEvolutionWriter(`${workspaceRoot}/skills/_drafts`);
+    if (
+      options.curatedMemory &&
+      options.modelProvider &&
+      isUsableModelProvider(options.modelProvider)
+    ) {
+      this.memoryReviewer = new MemoryReviewer(
+        options.curatedMemory,
+        options.modelProvider,
+        options.model,
+      );
+    }
+    this.skillWriter = new SkillEvolutionWriter(
+      `${workspaceRoot}/skills/_drafts`,
+      options.ledger,
+    );
     this.summarizer = new SessionSummarizer(memory, options);
     this.skillSummarizer = new SkillEvolutionSummarizer(options.modelProvider, options.model);
   }
@@ -109,21 +166,9 @@ export class LearningEngine {
         skipped: 'soul evolution disabled',
       };
     }
-    // captureOn governs *automatic* drafting (issue #56 (f)). `always` is
-    // the previous behavior. `mention` only drafts when the session
-    // contains a `/capture` marker. `manual` never drafts here — only the
-    // explicit captureFromSession path produces a draft.
-    const captureOn = evolution?.captureOn ?? 'mention';
-    const mentionedCapture = hasCaptureMention(input.messages);
-    const longEnough = input.messages.length >= MIN_MESSAGES_FOR_AUTO_DRAFT;
-    const shouldAutoDraft =
-      longEnough && (captureOn === 'always' || (captureOn === 'mention' && mentionedCapture));
+    const shouldReview = shouldReviewSkills(input, evolution?.captureOn ?? 'auto');
 
-    const memoryNudge = await this.nudge.nudgeFromSession(
-      input.sessionId,
-      input.userId,
-      input.messages,
-    );
+    const memory = await this.learnFacts(input);
 
     const sessionSummary = await this.summarizer.summarizeAndStore(
       input.sessionId,
@@ -132,17 +177,48 @@ export class LearningEngine {
     );
 
     let skillDraft: SessionLearningResult['skillDraft'];
-    const proposal = shouldAutoDraft
-      ? await this.skillSummarizer.fromSession({
-          sessionId: input.sessionId,
-          agentId: input.agentId,
-          messages: input.messages,
-        })
+    let published: Pick<
+      SessionLearningResult,
+      'promotedPath' | 'promotedEntryId' | 'publishError'
+    > = {};
+    // Publishing is opt-in: only a soul that explicitly sets `requireApproval: false`
+    // gets its drafts promoted. No soul means no policy, so the draft waits for
+    // review (audit T-001).
+    const publish = evolution?.requireApproval === false;
+    const toolOutcomes = input.toolOutcomes ?? [];
+    const proposal = shouldReview
+      ? await this.skillSummarizer.fromSession(
+          { sessionId: input.sessionId, agentId: input.agentId, messages: input.messages },
+          // A `/capture` marker is a request, so a short message must not hide it.
+          {
+            due: input.skillReviewDue || hasCaptureMention(input.messages),
+            toolOutcomes,
+            skills: await this.skillWriter.reviewableSkills(`${this.workspaceRoot}/skills`, {
+              sessionId: input.sessionId,
+              activeSkills: input.activeSkills ?? [],
+              hidden: (await this.summarizerOptions.hiddenSkills?.()) ?? [],
+              publish,
+            }),
+          },
+        )
       : null;
 
-    if (proposal) {
+    if (proposal && 'skill' in proposal) {
+      skillDraft = await this.skillWriter.proposePatch(`${this.workspaceRoot}/skills`, proposal, {
+        sessionId: input.sessionId,
+        agentId: input.agentId,
+        channel: input.channel,
+        userId: input.userId,
+      });
+    } else if (proposal) {
+      const agentSlug = toSlug(input.agentId);
       const draftInput: SkillDraftInput = {
-        slug: input.agentId.replace(/[^a-z0-9-]/gi, '-'),
+        slug: agentSlug,
+        // Named by topic, or every review of an agent would claim one skill file.
+        targetSlug:
+          toolOutcomes.length > 0 || publish
+            ? `${agentSlug}-${toSlug(proposal.topic).toLowerCase().slice(0, 48)}`.replace(/-+$/, '')
+            : undefined,
         sessionId: input.sessionId,
         agentId: input.agentId,
         topic: proposal.topic,
@@ -160,62 +236,60 @@ export class LearningEngine {
       skillDraft = { path: draft.path, slug: draft.definition.metadata.slug };
     }
 
-    return { memoryNudge, sessionSummary, skillDraft };
-  }
-
-  /** Hermes-style runtime skill evolution after a successful tool call. */
-  async onToolUseCompleted(input: {
-    sessionId: string;
-    agentId: string;
-    toolName: string;
-    outcome: string;
-    soul?: SoulDefinition;
-  }): Promise<{ draft?: { path: string; slug: string }; promotedPath?: string; skipped?: string }> {
-    const evolution = input.soul?.spec.evolution;
-    if (evolution && !evolution.allowAutoUpdate) {
-      return { skipped: 'soul evolution disabled' };
+    if (skillDraft && publish) {
+      try {
+        const promoted = await this.promoteDraft(skillDraft.slug, this.workspaceRoot, {
+          actor: `learning:${input.agentId}`,
+          channel: input.channel,
+          unattended: true,
+        });
+        // A diff means a different skill holds that name and nothing was written.
+        if (promoted.diff === undefined) {
+          published = { promotedPath: promoted.path, promotedEntryId: promoted.entryId };
+        }
+      } catch (error) {
+        // The draft is still there to review.
+        published = { publishError: error instanceof Error ? error.message : String(error) };
+      }
     }
 
-    const draft = await this.proposeFromToolUse({
-      sessionId: input.sessionId,
-      agentId: input.agentId,
-      toolName: input.toolName,
-      outcome: input.outcome,
-    });
-    if (!draft) return {};
-
-    // Publishing is opt-in: only a soul that explicitly sets
-    // `requireApproval: false` gets its tool-use drafts promoted. No soul means
-    // no policy, so the draft waits for review (audit T-001).
-    if (evolution?.requireApproval === false) {
-      const result = await this.promoteDraft(draft.slug, this.workspaceRoot);
-      return { draft, promotedPath: result.path };
-    }
-
-    return { draft };
+    return { ...memory, sessionSummary, skillReviewed: shouldReview, skillDraft, ...published };
   }
 
-  /** Propose skill patch during runtime tool use (L6 — skill self-improve). */
-  async proposeFromToolUse(input: {
-    sessionId: string;
-    agentId: string;
-    toolName: string;
-    outcome: string;
-  }): Promise<{ path: string; slug: string } | undefined> {
-    const proposal = await this.skillSummarizer.fromToolUse(input);
-    if (!proposal) return undefined;
-
-    const draft = await this.skillWriter.proposeDraft({
-      slug: `${input.agentId}-${input.toolName}`.replace(/[^a-z0-9-]/gi, '-'),
-      sessionId: input.sessionId,
-      agentId: input.agentId,
-      topic: proposal.topic,
-      instructions: proposal.instructions,
-      sourceExcerpt: proposal.sourceExcerpt,
-      description: proposal.description,
-      tags: proposal.tags,
-    });
-    return { path: draft.path, slug: draft.definition.metadata.slug };
+  private async learnFacts(
+    input: SessionLearningInput,
+  ): Promise<{ memoryNudge: MemoryNudgeResult; memoryReviewed?: boolean; memoryReviewError?: string }> {
+    const { memoryReview } = input;
+    if (!this.memoryReviewer || !memoryReview) {
+      return {
+        memoryNudge: await this.nudge.nudgeFromSession(
+          input.sessionId,
+          input.userId,
+          input.messages,
+        ),
+      };
+    }
+    const none = { factsStored: 0, facts: [] };
+    const recent = lastUserTurns(input.messages, memoryReview.turns);
+    // "Remember that …" does not wait: a short session never reaches the interval.
+    const due = memoryReview.due || this.nudge.extractFacts(recent).length > 0;
+    if (!due) return { memoryNudge: none, memoryReviewed: false };
+    try {
+      const facts = await this.memoryReviewer.review({
+        sessionId: input.sessionId,
+        userId: input.userId,
+        messages: recent,
+        toolOutcomes: input.toolOutcomes ?? [],
+      });
+      return { memoryNudge: { factsStored: facts.length, facts }, memoryReviewed: true };
+    } catch (error) {
+      // The summary and the skill review do not depend on this.
+      return {
+        memoryNudge: none,
+        memoryReviewed: false,
+        memoryReviewError: error instanceof Error ? error.message : String(error),
+      };
+    }
   }
 
   listDrafts(): Promise<string[]> {
@@ -270,8 +344,8 @@ export class LearningEngine {
   promoteDraft(
     slug: string,
     workspaceRoot: string,
-    options: { force?: boolean } = {},
-  ): Promise<{ path: string; alreadyExisted: boolean; diff?: string }> {
+    options: PromoteDraftOptions = {},
+  ): Promise<PromoteDraftResult> {
     return this.skillWriter.promoteDraft(slug, `${workspaceRoot}/skills`, options);
   }
 
@@ -296,7 +370,7 @@ export class LearningEngine {
     );
     if (!proposal) return null;
     const draft = await this.skillWriter.proposeDraft({
-      slug: input.agentId.replace(/[^a-z0-9-]/gi, '-'),
+      slug: toSlug(input.agentId),
       sessionId: input.sessionId,
       agentId: input.agentId,
       topic: proposal.topic,
@@ -341,6 +415,45 @@ export class LearningEngine {
 }
 
 /**
+ * Whether this session gets a skill review now (`evolution.captureOn`). The
+ * explicit `captureFromSession` path does not go through here.
+ */
+function shouldReviewSkills(
+  input: SessionLearningInput,
+  captureOn: SoulDefinition['spec']['evolution']['captureOn'],
+): boolean {
+  const longEnough = input.messages.length >= MIN_MESSAGES_FOR_AUTO_DRAFT;
+  const mentioned = longEnough && hasCaptureMention(input.messages);
+  const due = input.skillReviewDue === true;
+  switch (captureOn) {
+    case 'always':
+      return longEnough || due;
+    case 'auto':
+      return due || mentioned;
+    case 'mention':
+      return mentioned;
+    case 'manual':
+      return false;
+  }
+}
+
+/** The messages from the start of the last `turns` user turns. */
+function lastUserTurns(messages: ChatMessage[], turns: number): ChatMessage[] {
+  if (turns <= 0) return [];
+  let left = turns;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i]!;
+    if (message.role !== 'user' || TOOL_RESULT_PREFIX.test(message.content)) continue;
+    if (--left === 0) return messages.slice(i);
+  }
+  return messages;
+}
+
+function toSlug(text: string): string {
+  return text.replace(/[^a-z0-9-]+/gi, '-').replace(/^-+|-+$/g, '');
+}
+
+/**
  * True when any message body contains a `/capture` marker (whitespace-
  * separated). Used by the `captureOn: mention` gate — the user asked for
  * this session to be extracted, don't second-guess.
@@ -354,3 +467,4 @@ export { SkillEvolutionSummarizer } from './skill-evolution-summarizer.js';
 export { MemoryNudgeEngine } from './memory-nudge.js';
 export { SessionSummarizer } from './session-summarizer.js';
 export { SessionSummaryJob, type SessionSummaryJobResult } from './session-summary-job.js';
+export { ToolUseBuffer, type ToolOutcome, type ToolUseBufferOptions } from './tool-use-buffer.js';

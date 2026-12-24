@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { SkillLedgerPort } from '@anvio/core';
 import type { SkillCatalogResolver } from './catalog-resolver.js';
 import { SkillInstaller } from './skill-installer.js';
 
@@ -47,6 +48,35 @@ describe('SkillInstaller.installFromDir', () => {
     await installer.remove('arxiv');
     await expect(fs.stat(path.join(tmp, 'ws', 'skills', 'arxiv'))).rejects.toThrow();
     expect(await installer.listInstalled()).toEqual([]);
+  });
+
+  it('sends every install and removal through the ledger', async () => {
+    const seen: Array<{ slug: string; action: string; liveAfter: boolean }> = [];
+    const skillsDir = path.join(tmp, 'ws', 'skills');
+    const ledger: SkillLedgerPort = {
+      publish: async () => ({}),
+      record: async ({ slug, action }, apply) => {
+        const result = await apply();
+        const liveAfter = await fs.stat(path.join(skillsDir, slug)).then(
+          () => true,
+          () => false,
+        );
+        seen.push({ slug, action, liveAfter });
+        return { result };
+      },
+    };
+    installer = new SkillInstaller({} as SkillCatalogResolver, skillsDir, ledger);
+    const src = path.join(tmp, 'arxiv');
+    await fs.mkdir(src);
+    await fs.writeFile(path.join(src, 'SKILL.md'), SKILL_MD);
+
+    await installer.installFromDir(src);
+    await installer.remove('arxiv');
+
+    expect(seen).toEqual([
+      { slug: 'arxiv', action: 'install', liveAfter: true },
+      { slug: 'arxiv', action: 'rm', liveAfter: false },
+    ]);
   });
 
   it('rejects a folder without SKILL.md', async () => {

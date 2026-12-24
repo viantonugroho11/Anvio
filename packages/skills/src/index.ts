@@ -13,15 +13,13 @@ export class SkillRegistry {
     const results: SkillDefinition['spec'][] = [];
     for (const slug of slugs) {
       try {
-        const def = this.catalog
-          ? await this.catalog.load(slug)
-          : parseSkillDefinition(await this.loader.loadSkill(slug));
-        results.push(def.spec);
+        results.push((await this.load(slug)).spec);
       } catch (error) {
         // A skill file that exists but does not parse used to be reported as
         // "not found", which sent operators looking for a missing file.
         const missing =
-          error instanceof SkillNotFoundError || (error as NodeJS.ErrnoException).code === 'ENOENT';
+          (error instanceof AnvioError && error.code === 'NOT_FOUND') ||
+          (error as NodeJS.ErrnoException).code === 'ENOENT';
         if (missing) throw new AnvioError('NOT_FOUND', `Skill not found: ${slug}`);
         const reason = error instanceof Error ? error.message : String(error);
         throw new AnvioError('VALIDATION_ERROR', `Skill ${slug} is invalid: ${reason}`, {
@@ -30,6 +28,18 @@ export class SkillRegistry {
       }
     }
     return results;
+  }
+
+  /** The catalog only knows YAML skills; the loader also reads Markdown ones. */
+  private async load(slug: string): Promise<SkillDefinition> {
+    if (this.catalog) {
+      try {
+        return await this.catalog.load(slug);
+      } catch (error) {
+        if (!(error instanceof SkillNotFoundError)) throw error;
+      }
+    }
+    return parseSkillDefinition(await this.loader.loadSkill(slug));
   }
 
   renderSkillInstructions(skillSpecs: SkillDefinition['spec'][]): string {

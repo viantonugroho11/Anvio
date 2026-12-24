@@ -51,6 +51,17 @@ export const memoryConfigSchema = z.object({
   fts: z.boolean().default(false),
   maxShortTermMessages: z.number().int().min(0).default(0),
   summarizeOnOverflow: z.boolean().default(true),
+  /** Characters of learned user facts in every system prompt (ADR-0041); 0 leaves them out. */
+  userCharLimit: z.number().int().min(0).default(1375),
+  /** The same for learned facts about the user's environment and projects. */
+  memoryCharLimit: z.number().int().min(0).default(2200),
+});
+
+export const learningConfigSchema = z.object({
+  /** User turns in a session before its memory is reviewed (ADR-0041); 0 keeps to simple patterns. */
+  memoryReviewInterval: z.number().int().min(0).default(10),
+  /** Tool calls in a session before its skills are reviewed (ADR-0041); 0 turns that review off. */
+  skillReviewInterval: z.number().int().min(0).default(10),
 });
 
 export const runtimeConfigSchema = z.object({
@@ -207,6 +218,7 @@ export const workspaceSpecSchema = z.object({
   auth: authConfigSchema.prefault({ enabled: false, provider: 'none' }),
   storage: storageConfigSchema.prefault({ provider: 'filesystem', basePath: '.' }),
   memory: memoryConfigSchema.prefault({ provider: 'filesystem', basePath: 'memory' }),
+  learning: learningConfigSchema.prefault({}),
   events: eventsConfigSchema.prefault({ provider: 'local' }),
   runtime: runtimeConfigSchema.prefault({ default: 'local' }),
   execution: executionConfigSchema.prefault({

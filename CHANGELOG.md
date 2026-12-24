@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**Learning no longer slows down tool calls, and every agent sees what was learned about the user (ADR-0041, phase 1). Skill changes can be undone (phase 2). A model now keeps the memory about each user up to date (phase 3), and learning improves existing skills instead of only adding new ones (phase 4).**
+
+### Added
+
+- **Memory that corrects itself.** After 10 user turns, or when someone says "remember that …", a model adds, corrects or removes what is known about the user and their projects. This takes one or two extra model calls. Set `spec.learning.memoryReviewInterval: 0` to keep the simple patterns, which also remain in use without a model. A second block in the system prompt holds up to 2,200 characters about environment and projects (`spec.memory.memoryCharLimit`). See `docs/43-learning-loop.md`.
+- **A check for prompt injection in learned text.** Memory that matches known injection phrases, hidden characters or credentials is not stored, and a skill that matches is not published without review. It misses reworded attacks, so keep `requireApproval: true` for agents that read outside content.
+- **Learning improves existing skills.** A review now prefers changing a skill the session used. The draft shows a diff in chat, in `/draft` and in `/promote`, which refuses if the skill changed in the meantime. Skills that were not learned are never changed without review. A review can take up to three model calls. See `docs/05-skills.md`.
+- **Find and archive unused skills.** `anvio skill unused` lists learned skills nobody used for 30 days, and `anvio skill archive <slug>` moves one away. Nothing is archived automatically.
+- **Undo a skill change.** `anvio skill history` and `anvio skill rollback <id>`, or `/skills history` and `/skills rollback <id>` in chat. Covers promote, `/new`, `/edit`, `/rm`, trash, install, import, upgrade and plugins. Old content is kept in `workspace/audit/blobs/` (up to 50 MB), so removing a leaked secret from a skill means deleting its copy there too. See `docs/05-skills.md`.
+
+### ⚠️ Behaviour changes
+
+- **`requireApproval: false` now publishes every learned skill**, not only those from tool use. The change is recorded before it is published, and the chat message includes the rollback command. The default is still to wait for `/promote`.
+
+- **`evolution.captureOn` defaults to `auto` instead of `mention`.** Skills are reviewed after 10 tool calls in a session, so long sessions produce drafts without `/capture`. Set `captureOn: mention` to keep the old behaviour, or `spec.learning.skillReviewInterval: 0` to turn the counter off. Drafts still wait for `/promote` unless the soul sets `requireApproval: false`.
+- **Agents without a soul now see stored facts about the user**, up to 1,375 characters (`spec.memory.userCharLimit`, `0` turns it off). For agents with a soul this replaces the list of 20 facts. The text is fixed for a session, so a new fact shows up in the next one.
+
+### Fixed
+
+- **Agents can use Markdown skills**, including every learned skill. Listing one in `skills:` failed with "Skill not found", because only YAML was read.
+- **Learned skills with a colon in their name or description can be loaded.**
+- **Tool calls no longer wait for learning.** Each successful call used to block on a model call and could write its own draft. Now one review runs after the reply.
+- **Recall from gbrain and Honcho reaches the model.** It was fetched on every turn and discarded.
+- **Skills drafted with `skill_manage` are published under the name that was asked for**, not `<name>-skill_ma-<timestamp>`.
+- **Session metadata survives new messages.** With the harness on, each incoming message erased it, including vendor session handles, MCP approvals and `/remote` bindings. One MCP approval now lasts for the session, as intended.
+- **A short message containing `/capture` is no longer ignored.**
+
 ## [2.16.1] - 2026-12-24
 
 **MCP tools receive their arguments.**

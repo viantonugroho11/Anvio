@@ -18,7 +18,7 @@ describe('parseSoulDefinitionMd', () => {
     // Tool-use skills need approval unless a soul opts out (audit T-001).
     expect(soul.spec.evolution.requireApproval).toBe(true);
     // Schema default — capture only on an explicit /capture (issue #64).
-    expect(soul.spec.evolution.captureOn).toBe('mention');
+    expect(soul.spec.evolution.captureOn).toBe('auto');
   });
 
   it('honors an evolution policy set in frontmatter (issue #64)', () => {

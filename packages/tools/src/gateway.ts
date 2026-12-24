@@ -184,6 +184,8 @@ export interface ToolGatewayCallContext {
   sessionId: string;
   agentId: string;
   userId?: string;
+  /** Where the run came from (`slack`, `cli`, `automation`, `delegation`, …). */
+  channel?: string;
   soul?: SoulDefinition;
   /** Aborted when the agent run is stopped. */
   signal?: AbortSignal;

@@ -36,7 +36,13 @@ import { RunAdmission } from './run-admission.js';
 import { SessionIdleQueue } from './session-idle-queue.js';
 import { createRuntimeApprovalPort } from './runtime-approval-port.js';
 import { ToolApprovalGate } from './tool-approval-gate.js';
-import { createMemoryProvider, type GbrainClient, type GbrainConfig } from '@anvio/memory';
+import {
+  createMemoryProvider,
+  CuratedMemory,
+  MemoryBlocks,
+  type GbrainClient,
+  type GbrainConfig,
+} from '@anvio/memory';
 import { createCredentialPoolManager } from '@anvio/credentials';
 import {
   createModelProviderRegistryFromEnv,
@@ -56,11 +62,11 @@ import {
 } from '@anvio/runtimes';
 import { createKanbanEngine } from '@anvio/kanban';
 import { createGoalEngine } from '@anvio/goals';
-import { LearningEngine, SessionSummarizer } from '@anvio/learning';
+import { LearningEngine, SessionSummarizer, ToolUseBuffer } from '@anvio/learning';
 import { ToolGateway } from '@anvio/tools';
 import { createCodeExecutor } from '@anvio/execution';
 import { DagExecutor, createWorkflowRegistry } from '@anvio/workflows';
-import { Workspace } from '@anvio/workspace';
+import { SkillLedger, SkillUsage, Workspace } from '@anvio/workspace';
 import { findRepoRoot, findWorkspacePath } from './find-workspace.js';
 import { createTokenUsageAudit } from './token-usage-audit.js';
 import type { PlatformContext } from './platform-context.js';
@@ -71,7 +77,11 @@ import { A2ATool, createAnvioUserBuilder } from '@anvio/a2a';
 import { createSlashCommandRegistry } from './slash-commands.js';
 import { registerPlatformExtras } from './slash-commands-extras.js';
 import { createRemoteBinding } from './remote-binding.js';
-import { createRunCompletedHandler } from './handlers/run-completed.js';
+import {
+  createRunCompletedHandler,
+  MEMORY_REVIEW_COUNT_KEY,
+  SKILL_REVIEW_COUNT_KEY,
+} from './handlers/run-completed.js';
 import { createMockModelProvider } from './mock-model-provider.js';
 import { MAX_MIXTURE_AGENTS, withDelegationDepth } from './delegation-depth.js';
 
@@ -232,7 +242,17 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
   const learningModelProvider = options.simulation
     ? undefined
     : (modelProviders.getOptional('anthropic') ?? modelProviders.first());
+  const skillLedger = new SkillLedger(workspacePath);
+  const skillUsage = new SkillUsage(workspacePath);
+  const curatedMemory = new CuratedMemory(memoryProvider, workspace.storage, {
+    user: spec.memory.userCharLimit,
+    memory: spec.memory.memoryCharLimit,
+  });
   const learningEngine = new LearningEngine(memoryProvider, workspacePath, {
+    curatedMemory,
+    ledger: skillLedger,
+    // YAML skills win over a Markdown file with the same name.
+    hiddenSkills: async () => (await skillCatalog.listAll()).map((skill) => skill.slug),
     modelProvider:
       learningModelProvider && learningModelProvider.providerId !== 'mock'
         ? learningModelProvider
@@ -260,6 +280,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     sessions: workspace.sessions,
     defaultAgent,
     learningEngine,
+    skillLedger,
     workspacePath,
     soulService,
     mcpBridge,
@@ -377,9 +398,8 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
   });
 
   // The soul whose evolution policy gates learning for a run: the agent's own,
-  // else the workspace default. Both learning hooks use this, so an agent with
-  // `allowAutoUpdate: false` is skipped by session-end learning too — that hook
-  // used to read only the default soul (audit T-020).
+  // else the workspace default. Reading only the default soul let an agent with
+  // `allowAutoUpdate: false` learn anyway (audit T-020).
   const resolveLearningSoul = async (agentId: string) => {
     try {
       const agent = await workspace.loader.loadAgent(agentId);
@@ -395,21 +415,25 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     }
   };
 
+  // Awaited inside the turn, so it only records; the review runs after the reply (ADR-0041).
+  const toolUseBuffer = new ToolUseBuffer();
   toolGateway.setOnToolCompleted(async (ctx, call, result) => {
-    const soul = ctx.soul ?? (await resolveLearningSoul(ctx.agentId));
-
-    const outcome =
-      result.error != null
-        ? `${result.error}\n${JSON.stringify(result.output ?? null)}`
-        : JSON.stringify(result.output ?? null);
-
-    await learningEngine.onToolUseCompleted({
-      sessionId: ctx.sessionId,
-      agentId: ctx.agentId,
-      toolName: call.name,
-      outcome,
-      soul,
-    });
+    if (call.name.endsWith('__skill_view') && typeof call.arguments?.slug === 'string') {
+      await skillUsage.record(ctx.sessionId, [call.arguments.slug]).catch((error: unknown) => {
+        console.warn('[platform] could not record skill use:', error);
+      });
+    }
+    if (ctx.channel && UNREVIEWED_CHANNELS.has(ctx.channel)) return;
+    if (call.name.endsWith('__skill_manage') && call.arguments?.action === 'create') {
+      toolUseBuffer.restart(ctx.sessionId);
+      return;
+    }
+    const output = JSON.stringify(result.output ?? null);
+    toolUseBuffer.record(
+      ctx.sessionId,
+      call.name,
+      result.error != null ? `${result.error}\n${output}` : output,
+    );
   });
 
   const enabledMcpServers = (await integrationRegistry.listEnabled()).map((entry) => ({
@@ -499,10 +523,12 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     skillRegistry,
     skillCatalog,
     memoryStore: memoryProvider,
+    memoryBlocks: new MemoryBlocks(curatedMemory),
     soulService,
     modelProviders,
     modelRouter,
     toolPort,
+    onSkillsUsed: (sessionId, slugs) => skillUsage.record(sessionId, slugs),
     activeGoalSkillsResolver: async () => {
       const activeGoals = await sharedGoalEngine.list('active');
       return activeGoals.flatMap((g) => g.spec.skills ?? []);
@@ -852,7 +878,10 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
         return { drafts: await learningEngine.listDrafts() };
       }
       if (action === 'promote' && slug) {
-        const promotedPath = await learningEngine.promoteDraft(slug, workspacePath);
+        const promotedPath = await learningEngine.promoteDraft(slug, workspacePath, {
+          actor: 'agent',
+          unattended: true,
+        });
         return { promotedPath };
       }
       if (action === 'create') {
@@ -993,6 +1022,12 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
   );
   const tokenUsageAudit = createTokenUsageAudit(workspace.storage);
 
+  const saveSessionCount = async (sessionId: string, key: string, count: number) => {
+    const stored = await workspace.sessions.get(sessionId);
+    if (!stored) return;
+    await workspace.sessions.update(sessionId, { metadata: { ...stored.metadata, [key]: count } });
+  };
+
   await eventBus.subscribeCore(
     EventSubjects.AGENT_RUN_COMPLETED,
     createRunCompletedHandler({
@@ -1002,6 +1037,18 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       resolveLearningSoul,
       learningEngine,
       learningQueue,
+      activeSkills: (sessionId) => skillUsage.inSession(sessionId),
+      toolReview: {
+        buffer: toolUseBuffer,
+        interval: spec.learning.skillReviewInterval,
+        saveCount: (sessionId, count) => saveSessionCount(sessionId, SKILL_REVIEW_COUNT_KEY, count),
+      },
+      memoryReview: {
+        interval: spec.learning.memoryReviewInterval,
+        saveCount: (sessionId, count) =>
+          saveSessionCount(sessionId, MEMORY_REVIEW_COUNT_KEY, count),
+        skipChannels: UNREVIEWED_CHANNELS,
+      },
       sendMessage: (channel, sessionId, message) =>
         channelHub.sendMessage(channel, sessionId, message),
       fallbackProviderId: modelProvider.providerId,
@@ -1146,6 +1193,9 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     shutdown,
   };
 }
+
+/** Scheduled runs and delegated sub-agents do not count towards a skill review (ADR-0041). */
+const UNREVIEWED_CHANNELS: ReadonlySet<string> = new Set(['automation', 'delegation', 'moa']);
 
 /** Part of the platform's shutdown budget given to waiting session-end work. */
 const LEARNING_FLUSH_MS = 4_000;

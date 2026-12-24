@@ -12,6 +12,7 @@ import {
   moveToTrash,
   pruneTrash,
   restoreFromTrash,
+  SkillLedger,
   Workspace,
   WORKSPACE_DIRS,
   type TrashablePrimitive,
@@ -234,6 +235,19 @@ export async function cmdWorkspace(sub: string[]) {
   }
 }
 
+/** Skill changes go through the ledger, so `anvio skill rollback` can undo them. */
+async function loggedIfSkill<T>(
+  wsPath: string,
+  primitive: TrashablePrimitive,
+  slug: string | undefined,
+  action: 'rm' | 'restore',
+  apply: () => Promise<T>,
+): Promise<T> {
+  if (primitive !== 'skill' || !slug) return apply();
+  const { result } = await new SkillLedger(wsPath).record({ slug, action, actor: 'cli' }, apply);
+  return result;
+}
+
 export async function cmdTrash(sub: string[]) {
   const wsPath = resolveWorkspacePath();
   const action = sub[0] ?? 'list';
@@ -264,7 +278,11 @@ export async function cmdTrash(sub: string[]) {
       process.exit(1);
     }
     try {
-      const result = await restoreFromTrash(wsPath, primitive, entryName, { force });
+      const restore = () => restoreFromTrash(wsPath, primitive, entryName, { force });
+      const slug = (await listTrash(wsPath, primitive)).find(
+        (e) => e.entryName === entryName,
+      )?.slug;
+      const result = await loggedIfSkill(wsPath, primitive, slug, 'restore', restore);
       console.log(
         `Restored ${result.primitive}:${result.slug} → ${result.destPath}${result.overwritten ? ' (previous live file trashed)' : ''}`,
       );
@@ -283,7 +301,8 @@ export async function cmdTrash(sub: string[]) {
       process.exit(1);
     }
     try {
-      const result = await moveToTrash(wsPath, primitive, slug);
+      const trash = () => moveToTrash(wsPath, primitive, slug);
+      const result = await loggedIfSkill(wsPath, primitive, slug, 'rm', trash);
       console.log(`Trashed ${primitive}:${slug} → ${result.entry.path}`);
       console.log(`Restore with: ${result.restoreCommand}`);
     } catch (error) {

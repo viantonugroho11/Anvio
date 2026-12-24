@@ -80,3 +80,5 @@ export {
   type GbrainClient,
   type GbrainConfig,
 } from './providers/gbrain/gbrain-provider.js';
+export { CuratedMemory } from './curated-memory.js';
+export { MemoryBlocks, type MemoryBlocksInput } from './memory-blocks.js';

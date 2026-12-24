@@ -1,5 +1,11 @@
+import { createHash } from 'node:crypto';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import type { ConfigLoader, SessionStore, StoredSession } from '@anvio/core';
+import { LearningEngine } from '@anvio/learning';
+import { SkillLedger } from '@anvio/workspace';
 import { createSlashCommandRegistry } from './slash-commands.js';
 
 function fakeLoader(agents: string[], skills: string[] = []): ConfigLoader {
@@ -190,5 +196,75 @@ describe('SlashCommandRegistry', () => {
     });
     const r = await reg.dispatch('hello', baseCtx);
     expect(r).toBeNull();
+  });
+
+  it('/skills history and /skills rollback undo a change from chat', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'anvio-slash-'));
+    const skillLedger = new SkillLedger(root);
+    const file = path.join(root, 'skills/deploy.md');
+    const change = { slug: 'deploy', action: 'promote' as const, actor: 'u1' };
+    await skillLedger.publish(change, 'v1');
+    const { entryId } = await skillLedger.publish(change, 'v2');
+    const reg = createSlashCommandRegistry({
+      loader: fakeLoader(['a'], ['deploy']),
+      sessions: fakeSessions(),
+      defaultAgent: 'a',
+      workspacePath: root,
+      skillLedger,
+    });
+    const say = async (text: string) => {
+      const argsList = text.split(' ').slice(1);
+      const ctx = { ...baseCtx, argsList, argsRaw: argsList.join(' ') };
+      return (await reg.dispatch(text, ctx))?.reply ?? '';
+    };
+
+    expect(await say('/skills')).toContain('deploy — skill deploy');
+    expect(await say('/skills history deploy')).toContain(entryId);
+    expect(await say('/skills history other')).toMatch(/No skill changes/);
+
+    await fs.writeFile(file, 'by hand');
+    const refused = await say(`/skills rollback ${entryId}`);
+    expect(refused).toContain('--force');
+    expect(refused).toContain('- by hand');
+    expect(await fs.readFile(file, 'utf-8')).toBe('by hand');
+
+    expect(await say(`/skills rollback ${entryId} --force`)).toMatch(/Undo: \/skills rollback \w+/);
+    expect(await fs.readFile(file, 'utf-8')).toBe('v1');
+    expect((await skillLedger.history())[0]).toMatchObject({ actor: 'u1', channel: 'telegram' });
+    expect(await say('/skills rollback nope')).toMatch(/No skill change/);
+  });
+
+  it('/draft and /promote show what a change to a skill does', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'anvio-slash-'));
+    const file = path.join(root, 'skills/deploy.md');
+    await fs.mkdir(path.join(root, 'skills/_drafts'), { recursive: true });
+    await fs.writeFile(file, 'Push.\n');
+    const base = createHash('sha256').update('Push.\n').digest('hex');
+    await fs.writeFile(
+      path.join(root, 'skills/_drafts/patch-deploy-1.md'),
+      `---\npatch:\n  skill: deploy\n  base: ${base}\n---\nPush, then watch.\n`,
+    );
+    const reg = createSlashCommandRegistry({
+      loader: fakeLoader(['a'], ['deploy']),
+      sessions: fakeSessions(),
+      defaultAgent: 'a',
+      workspacePath: root,
+      learningEngine: new LearningEngine({} as never, root),
+    });
+    const say = async (text: string) => {
+      const argsList = text.split(' ').slice(1);
+      const ctx = { ...baseCtx, argsList, argsRaw: argsList.join(' ') };
+      return (await reg.dispatch(text, ctx))?.reply ?? '';
+    };
+    const diff = '- Push.\n+ Push, then watch.';
+    expect(await say('/draft patch-deploy-1')).toBe(diff);
+
+    await fs.writeFile(file, 'By hand.\n');
+    expect(await say('/promote patch-deploy-1')).toMatch(/changed since[^]*--force[^]*- By hand\./);
+    expect(await fs.readFile(file, 'utf-8')).toBe('By hand.\n');
+
+    await fs.writeFile(file, 'Push.\n');
+    expect(await say('/promote patch-deploy-1')).toContain(diff);
+    expect(await fs.readFile(file, 'utf-8')).toBe('Push, then watch.\n');
   });
 });
