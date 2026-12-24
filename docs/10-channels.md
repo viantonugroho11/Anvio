@@ -364,7 +364,7 @@ Built-in commands, generated from workspace content at platform boot:
 | `/sessions` | recent sessions from the session store |
 | `/channels` | live channel adapter health probe |
 | `/automations` | automation/cron engine |
-| `/reset` | clears `messages` + `metadata.agentRunCheckpoint` on current session |
+| `/reset` | gives the thread a new session; `session_search` still finds the old one. An answer still being written is not delivered |
 | `/drafts`, `/draft <slug>`, `/promote <slug> [--force]`, `/discard <slug>`, `/capture` | learning-loop draft lifecycle (v2.1.1) |
 | `/skills history [slug]`, `/skills rollback <id> [--force]` | list and undo skill changes (ADR-0041) |
 | `/personas`, `/persona <slug>` | `workspace/personas/*.md` |

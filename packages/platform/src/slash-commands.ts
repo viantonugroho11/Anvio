@@ -14,8 +14,8 @@ import type {
   SlashCommand,
   SlashCommandRegistry,
   SlashCommandResult,
-  StoredSession,
 } from '@anvio/core';
+import { resetSession } from '@anvio/core';
 import type { LearningEngine } from '@anvio/learning';
 import type { GoalEngine } from '@anvio/core';
 import type { SoulService } from '@anvio/souls';
@@ -208,10 +208,10 @@ export function createSlashCommandRegistry(
 
   register({
     name: 'reset',
-    description: 'Clear this thread and start a fresh session',
+    description: 'Start a fresh session; the old chat stays searchable',
     handler: async () => ({
       swallow: true,
-      reply: 'Session reset. Next message starts fresh.',
+      reply: 'Session reset. Next message starts fresh; the old chat can still be searched.',
       updateSession: { reset: true },
     }),
   });
@@ -495,14 +495,6 @@ export async function applySlashUpdate(
   update: SlashCommandResult['updateSession'],
 ): Promise<void> {
   if (!update) return;
-  const patch: Partial<StoredSession> = {};
-  if (update.agentName) patch.agentName = update.agentName;
-  if (update.reset) {
-    patch.messages = [];
-    const stored = await sessions.get(sessionId);
-    patch.metadata = { ...stored?.metadata, agentRunCheckpoint: undefined };
-  }
-  if (Object.keys(patch).length > 0) {
-    await sessions.update(sessionId, patch);
-  }
+  const id = (update.reset && (await resetSession(sessions, sessionId))?.id) || sessionId;
+  if (update.agentName) await sessions.update(id, { agentName: update.agentName });
 }

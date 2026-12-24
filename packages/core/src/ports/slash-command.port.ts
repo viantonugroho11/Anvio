@@ -34,8 +34,8 @@ export interface SlashCommandResult {
   swallow: boolean;
   /**
    * Session-state changes applied by the router's caller so per-adapter
-   * update paths stay in one place. `reset: true` clears messages and
-   * `metadata.agentRunCheckpoint` on the current session.
+   * update paths stay in one place. `reset: true` gives the thread a
+   * new session and keeps the old one searchable (`resetSession`).
    */
   updateSession?: Partial<{ agentName: string; reset: boolean }>;
 }
