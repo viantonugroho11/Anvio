@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.16.1] - 2026-12-24
+
+**MCP tools receive their arguments.**
+
+### Fixed
+
+- **MCP tools now get the arguments the agent sends.** Anvio dropped each server's input schema and showed the model an empty one, and `runtime: claude-code` then removed every argument. Tools with required parameters always failed, e.g. `workbench.search_tools` with `query: Required`. Restart the gateway after upgrading.
+
 ## [2.16.0] - 2026-12-24
 
 **Agents can send files to the chat, and MCP and Telegram approvals take effect.**
