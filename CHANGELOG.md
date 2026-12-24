@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.18.0] - 2026-12-24
+
+**MCP moves to the official SDK: remote servers can use OAuth, tool lists stay current, and large catalogs no longer fill the model's context (ADR-0042).**
+
 ### Added
 
 - **Trust per MCP server.** `trust: full` on a server in `mcp/servers.yaml` runs its tools without the first-call approval, and `askTools` lists the ones that still ask.
