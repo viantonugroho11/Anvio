@@ -254,7 +254,7 @@ Execution & Providers
   anvio skill history [slug] | rollback <id> [--force]  Undo skill changes (ADR-0041)
   anvio skill unused [--days 30] | archive <slug> [--force]  Learned skills nobody uses
   anvio plugin install|list|info|remove  Plugin bundles: skills, agents, personas, MCP servers
-  anvio mcp list|test|health|preset    MCP integration servers
+  anvio mcp list|test|health|login|preset  MCP integration servers
   anvio tools list|test                Built-in tool gateway (Phase H)
   anvio kb list|ingest|sync|import-manifest   Knowledge base pipeline
   anvio learning drafts|promote|summarize-sessions|consolidate

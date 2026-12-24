@@ -1,5 +1,10 @@
 import type { ChannelType, RuntimeApprovalPort } from '@anvio/core';
-import type { McpFirstCallGate } from '@anvio/integrations';
+import {
+  MCP_CALL_TOOL,
+  MCP_DESCRIBE_TOOL,
+  MCP_SEARCH_TOOL,
+  type McpFirstCallGate,
+} from '@anvio/integrations';
 
 /** How the Claude Code SDK names tools served by Anvio's in-process MCP server. */
 const SDK_PREFIX = 'mcp__anvio__';
@@ -15,6 +20,25 @@ export interface RuntimeApprovalPortDeps {
   mcpGate: McpFirstCallGate;
 }
 
+interface AskedCall {
+  toolName: string;
+  input: Record<string, unknown>;
+  summary: string;
+}
+
+/** The human decides about the MCP tool that `anvio_mcp_call` names, not about the wrapper. */
+function resolveSearchCall(request: AskedCall): AskedCall {
+  const { name, arguments: args } = request.input;
+  if (request.toolName !== SDK_PREFIX + MCP_CALL_TOOL) return request;
+  if (typeof name !== 'string' || !name.startsWith('anvio_mcp__')) return request;
+  return {
+    toolName: SDK_PREFIX + name,
+    input:
+      args && typeof args === 'object' ? (args as Record<string, unknown>) : { arguments: args },
+    summary: `Run ${name}`,
+  };
+}
+
 /**
  * Lets a vendor runtime hold its own tool call open on a channel approval (issue #69).
  *
@@ -28,7 +52,12 @@ export function createRuntimeApprovalPort(deps: RuntimeApprovalPortDeps): Runtim
   const { mcpGate } = deps;
   return {
     async requestApproval(request) {
-      const { sessionId, toolName } = request;
+      const { sessionId } = request;
+      // Searching the catalog runs nothing.
+      if ([MCP_SEARCH_TOOL, MCP_DESCRIBE_TOOL].some((t) => request.toolName === SDK_PREFIX + t)) {
+        return { approved: true };
+      }
+      const { toolName, input, summary } = resolveSearchCall(request);
       const mcpTool = toolName.startsWith(`${SDK_PREFIX}anvio_mcp__`)
         ? toolName.slice(SDK_PREFIX.length)
         : undefined;
@@ -39,9 +68,9 @@ export function createRuntimeApprovalPort(deps: RuntimeApprovalPortDeps): Runtim
       const approved = await deps.requestApprovalAndWait(
         sessionId,
         request.channel as ChannelType,
-        request.summary,
+        summary,
         toolName,
-        request.input,
+        input,
       );
       if (approved && mcpTool) await mcpGate.approveToolName(sessionId, mcpTool);
       return { approved, reason: approved ? undefined : 'Approval denied or timed out' };

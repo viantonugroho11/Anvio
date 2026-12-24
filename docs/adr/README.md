@@ -51,11 +51,12 @@ ADRs record **why** the architecture is the way it is. Numbers are stable and ne
 | [0039](0039-in-house-mcp-client.md)                        | In-house MCP client                                 | PROPOSED (2026-10-25)                                                                      | Records the de facto design behind 0006                           |
 | [0040](0040-plugin-packaging-and-marketplace.md)           | Plugin packaging + cross-ecosystem marketplace      | ACCEPTED (2026-12-23), phase 1 done                                                        | Hermes/Claude/Cursor-compatible; reuses skill-import + mcp-preset |
 | [0041](0041-learning-loop-fixes-and-skill-patching.md)     | Learning loop fixes, skill ledger, skill patching   | ACCEPTED (2026-12-24), all phases done                                                     | Counter-driven review, bounded memory, skill rollback             |
+| [0042](0042-official-mcp-sdk-client-and-tool-search.md)    | Official MCP SDK client, OAuth, tool search         | PROPOSED, implemented                                                                      | Replaces ADR-0039 once accepted                                   |
 
 No ADR is currently SUPERSEDED, DEPRECATED or REJECTED. Nothing in the code showed that a recorded decision had been reversed or abandoned. The two divergences found (0004 not implemented, 0006 implemented differently) are recorded as notes, not as status changes.
 
 ## Owner decisions pending
 
 - Accept or reject the PROPOSED ADRs that are already implemented: 0026, 0032, 0033, 0035.
-- Decide [0039](0039-in-house-mcp-client.md): keep the in-house MCP client, or migrate to the SDK client.
+- Accept or reject [0042](0042-official-mcp-sdk-client-and-tool-search.md), which is implemented: MCP client on the official SDK. Accepting it supersedes [0039](0039-in-house-mcp-client.md).
 - Decide [0004](0004-qdrant.md): implement semantic memory, or deprecate the decision.

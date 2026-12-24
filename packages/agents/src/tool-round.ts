@@ -129,7 +129,8 @@ export async function* executeToolRound(
       if (result.status === 'pending_approval') {
         const pendingApproval: PendingToolApproval = {
           requestId: result.approvalRequestId || call.id,
-          toolName: call.name,
+          // The port may have resolved the call to another tool (`anvio_mcp_call`).
+          toolName: result.name,
           summary: approvalSummary(call, result),
         };
         toolMessages.push(

@@ -17,6 +17,45 @@ export function mcpToolName(toolName: string): string {
 
 type ZodRawShape = Record<string, z.ZodTypeAny>;
 
+/** Bounds the output of schemas whose definitions reference each other many times. */
+const MAX_REF_EXPANSIONS = 200;
+
+function lookupPointer(root: unknown, ref: string): unknown {
+  let node = root;
+  for (const part of ref.slice(2).split('/')) {
+    if (!node || typeof node !== 'object') return undefined;
+    const key = part.replace(/~1/g, '/').replace(/~0/g, '~');
+    node = (node as Record<string, unknown>)[key];
+  }
+  return node;
+}
+
+/**
+ * Replace local `$ref`s with what they point to: only `properties` reaches the
+ * SDK, so root `$defs` are lost and a kept reference would dangle. Recursive or
+ * unresolvable references become `{}` (anything); the MCP server still validates.
+ */
+function createRefInliner(root: Record<string, unknown>): (node: unknown) => unknown {
+  let budget = MAX_REF_EXPANSIONS;
+  const inline = (node: unknown, open: readonly string[]): unknown => {
+    if (Array.isArray(node)) return node.map((item) => inline(item, open));
+    if (!node || typeof node !== 'object') return node;
+
+    const { $ref: ref, ...rest } = node as Record<string, unknown>;
+    if (typeof ref !== 'string') {
+      return Object.fromEntries(
+        Object.entries(node).map(([key, value]) => [key, inline(value, open)]),
+      );
+    }
+    const siblings = inline(rest, open) as Record<string, unknown>;
+    if (!ref.startsWith('#/') || open.includes(ref) || budget <= 0) return siblings;
+    budget -= 1;
+    const target = inline(lookupPointer(root, ref), [...open, ref]);
+    return target && typeof target === 'object' ? { ...target, ...siblings } : siblings;
+  };
+  return (node) => inline(node, []);
+}
+
 function leafSchema(property: unknown): z.ZodTypeAny {
   const type =
     property && typeof property === 'object' && 'type' in property
@@ -39,11 +78,19 @@ function leafSchema(property: unknown): z.ZodTypeAny {
   }
 }
 
+/** Zod treats an `id` in metadata as a globally unique schema name. */
+function withoutId(schema: Record<string, unknown>): Record<string, unknown> {
+  const { id: _id, ...rest } = schema;
+  return rest;
+}
+
 /**
  * The tool gateway describes arguments as JSON Schema; the SDK's `tool()`
- * wants a Zod raw shape. Only the top level is translated — nested shapes
- * fall back to permissive types, which is enough for validation to pass
- * through to the gateway, where the real checks already live.
+ * wants a Zod raw shape. Only the top level is validated here — nested shapes
+ * use permissive types, since the real checks live behind the gateway. The
+ * original property schema travels as Zod metadata, which the SDK copies into
+ * the schema it advertises, so the model still sees nested fields, enums and
+ * descriptions.
  */
 export function jsonSchemaToZodShape(schema: Record<string, unknown>): ZodRawShape {
   const properties = (schema.properties ?? {}) as Record<string, unknown>;
@@ -51,9 +98,15 @@ export function jsonSchemaToZodShape(schema: Record<string, unknown>): ZodRawSha
     Array.isArray(schema.required) ? (schema.required as unknown[]).map(String) : [],
   );
 
+  const inlineRefs = createRefInliner(schema);
   const shape: ZodRawShape = {};
   for (const [key, property] of Object.entries(properties)) {
-    const base = leafSchema(property);
+    const resolved = inlineRefs(property);
+    const leaf = leafSchema(resolved);
+    const base =
+      resolved && typeof resolved === 'object' && !Array.isArray(resolved)
+        ? leaf.meta(withoutId(resolved as Record<string, unknown>))
+        : leaf;
     shape[key] = required.has(key) ? base : base.optional();
   }
   return shape;

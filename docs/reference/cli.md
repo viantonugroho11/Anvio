@@ -55,7 +55,7 @@ Without `ANVIO_WORKSPACE`, the CLI uses `./workspace` when the current directory
 | Command                                                                 | Purpose                                                   |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- |
 | `anvio tools list\|test`                                                | Built-in tool gateway — see [catalog](./builtin-tools.md) |
-| `anvio mcp list\|test\|health\|preset`                                  | MCP servers — see [MCP reference](./mcp.md)               |
+| `anvio mcp list\|test\|health\|login\|preset`                            | MCP servers — see [MCP reference](./mcp.md)               |
 | `anvio skill catalog\|install\|import\|validate\|upgrade\|test`         | Skills                                                    |
 | `anvio learning drafts\|promote\|summarize-sessions\|consolidate`       | Learning loop output                                      |
 | `anvio kb list\|ingest\|sync\|import-manifest`                          | Knowledge base pipeline                                   |

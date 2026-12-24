@@ -105,5 +105,5 @@ New channel adapters, runtimes, non-OpenAI-compatible providers or built-in tool
 - Model gateway evolution: [0013](adr/0013-model-gateway-evolution.md).
 - Network exposure: [0018](adr/0018-api-network-exposure.md).
 - A2A: [0026](adr/0026-a2a-protocol-integration.md)–[0031](adr/0031-a2a-authentication.md).
-- MCP: [0036](adr/0036-agent-managed-skills-and-mcp-servers.md), [0037](adr/0037-remote-mcp-servers-over-http.md), [0039](adr/0039-in-house-mcp-client.md).
+- MCP: [0036](adr/0036-agent-managed-skills-and-mcp-servers.md), [0037](adr/0037-remote-mcp-servers-over-http.md), [0039](adr/0039-in-house-mcp-client.md), [0042](adr/0042-official-mcp-sdk-client-and-tool-search.md).
 - Full list: [adr/README.md](adr/README.md).

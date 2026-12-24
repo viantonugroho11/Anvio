@@ -1,5 +1,6 @@
 import type { IntegrationEntry, IntegrationRegistry } from './integration-registry.js';
 import { createMcpHttpClient, McpHttpClient } from './mcp-http-client.js';
+import { createMcpOAuthProvider, type McpOAuthStore } from './mcp-oauth.js';
 import { createMcpStdioClient, McpStdioClient } from './mcp-stdio-client.js';
 
 type McpClient = McpStdioClient | McpHttpClient;
@@ -44,7 +45,11 @@ export class McpBridge {
   constructor(
     private readonly registry: IntegrationRegistry,
     private readonly stubTools: Record<string, McpToolDescriptor[]> = DEFAULT_STUB_TOOLS,
+    private readonly oauthStore?: McpOAuthStore,
   ) {}
+
+  /** Called with a server id when that server's tool list may have changed. */
+  onToolsChanged?: (serverId: string) => void;
 
   async listTools(serverId: string): Promise<McpToolDescriptor[]> {
     const entry = await this.registry.get(serverId);
@@ -123,6 +128,8 @@ export class McpBridge {
       return { ok: false, tools: [], message: `Server disabled: ${serverId}` };
     }
     const tools = await this.listTools(serverId);
+    const error = this.listErrors.get(serverId);
+    if (error) return { ok: false, tools: [], message: `Server ${serverId} failed: ${error}` };
     const transport = liveTransport(entry) ?? 'stub';
     return {
       ok: true,
@@ -165,7 +172,7 @@ export class McpBridge {
         connected: client?.isConnected() ?? false,
         restartCount: client?.getRestartCount() ?? 0,
         toolCount: tools.length,
-        message: `${transport} (${tools.length} tools)`,
+        message: this.listErrors.get(entry.id) ?? `${transport} (${tools.length} tools)`,
       });
     }
 
@@ -185,16 +192,11 @@ export class McpBridge {
         inputSchema: tool.inputSchema,
       }));
     } catch (error) {
-      this.invalidateStdioClient(entry.id);
       const message = error instanceof Error ? error.message : String(error);
       this.listErrors.set(entry.id, message);
-      // A stub `ping` stands in for a broken stdio server (existing behaviour);
-      // for a remote server that would advertise a tool that cannot exist.
-      if (transport === 'http') {
-        console.error(`[mcp-http] ${entry.id}: ${message}`);
-        return [];
-      }
-      return null;
+      // No stand-in tools: they would advertise something that cannot be called.
+      console.error(`[mcp-${transport}] ${entry.id}: ${message}`);
+      return [];
     }
   }
 
@@ -215,7 +217,6 @@ export class McpBridge {
         transport,
       };
     } catch (error) {
-      this.invalidateStdioClient(entry.id);
       return {
         serverId: call.serverId,
         toolName: call.toolName,
@@ -246,8 +247,14 @@ export class McpBridge {
 
     const client: McpClient =
       entry.server.transport === 'http'
-        ? createMcpHttpClient(entry.server)
+        ? createMcpHttpClient(entry.server, {
+            authProvider:
+              entry.server.auth === 'oauth'
+                ? () => createMcpOAuthProvider(entry.id, entry.server, this.oauthStore)
+                : undefined,
+          })
         : createMcpStdioClient(entry.server);
+    client.onToolsChanged = () => this.onToolsChanged?.(entry.id);
     this.clients.set(entry.id, client);
     await client.start();
     return client;
@@ -268,8 +275,11 @@ const DEFAULT_STUB_TOOLS: Record<string, McpToolDescriptor[]> = {
   atlassian: [{ name: 'create_jira_issue', description: 'Create Jira issue' }],
 };
 
-export function createMcpBridge(registry: IntegrationRegistry): McpBridge {
-  return new McpBridge(registry);
+export function createMcpBridge(
+  registry: IntegrationRegistry,
+  options: { oauthStore?: McpOAuthStore } = {},
+): McpBridge {
+  return new McpBridge(registry, DEFAULT_STUB_TOOLS, options.oauthStore);
 }
 
 export { createMcpStdioClient, McpStdioClient, createMcpHttpClient, McpHttpClient };

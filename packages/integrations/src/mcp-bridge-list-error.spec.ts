@@ -26,9 +26,18 @@ describe('McpBridge.getListError', () => {
     expect(bridge.getListError('remote')).toBe('MCP HTTP 401: Unauthorized');
 
     vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
-      const { id } = JSON.parse(String(init.body)) as { id?: number };
+      if (!init.body) return new Response(null, { status: 405 });
+      const { id, method } = JSON.parse(String(init.body)) as { id?: number; method: string };
       if (id == null) return new Response(null, { status: 202 });
-      return Response.json({ jsonrpc: '2.0', id, result: { tools: [{ name: 'whoami' }] } });
+      const result =
+        method === 'initialize'
+          ? {
+              protocolVersion: '2025-06-18',
+              capabilities: { tools: {} },
+              serverInfo: { name: 'fake', version: '1' },
+            }
+          : { tools: [{ name: 'whoami' }] };
+      return Response.json({ jsonrpc: '2.0', id, result });
     });
     expect(await bridge.listTools('remote')).toHaveLength(1);
     expect(bridge.getListError('remote')).toBeUndefined();

@@ -18,13 +18,51 @@ export const mcpServerSpecSchema = z
     headers: z.record(z.string(), z.string()).prefault({}),
     /** When set, only these MCP tool names are exposed to the agent for this server. */
     allowedTools: z.array(z.string()).optional(),
+    /**
+     * First-call approval for this server: `ask` holds each tool once per
+     * session, `full` runs them without asking. Unset follows
+     * `firstCallApproval`. `mcp_manage` and plugin installs never write it,
+     * so a server they add or replace starts untrusted.
+     */
+    trust: z.enum(['ask', 'full']).optional(),
+    /** MCP tool names that need first-call approval whatever `trust` says. */
+    askTools: z.array(z.string()).optional(),
+    /** Seconds one request may take; default 30. A tool that reports progress may take longer. */
+    timeoutSeconds: z.number().int().positive().max(3600).optional(),
+    /** http: log in with the MCP OAuth flow (`anvio mcp login <id>`) instead of a static header. */
+    auth: z.literal('oauth').optional(),
+    /** Only for servers that do not let clients register themselves. */
+    oauth: z
+      .object({
+        clientId: z.string().min(1).optional(),
+        clientSecret: z.string().min(1).optional(),
+        scope: z.string().min(1).optional(),
+        /** Fixed port of the login callback, when the redirect URL has to be registered. */
+        redirectPort: z.number().int().min(1).max(65535).optional(),
+      })
+      .optional(),
   })
   .superRefine((spec, ctx) => {
     if (spec.transport === 'http' && !spec.url) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['url'], message: 'url is required for transport http' });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['url'],
+        message: 'url is required for transport http',
+      });
+    }
+    if (spec.auth && spec.transport !== 'http') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['auth'],
+        message: 'auth needs transport http',
+      });
     }
     if (spec.transport !== 'http' && !spec.command) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['command'], message: 'command is required for stdio/stub' });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['command'],
+        message: 'command is required for stdio/stub',
+      });
     }
   });
 
@@ -49,6 +87,12 @@ export const mcpConfigSchema = z.object({
      * humans editing servers.yaml directly are not constrained.
      */
     agentAllowedEnv: z.array(z.string()).default([]),
+    /**
+     * Show the model three search tools instead of every MCP tool (ADR-0042).
+     * `auto` does so once the MCP tool definitions exceed `toolSearchThresholdTokens`.
+     */
+    toolSearch: z.enum(['auto', 'on', 'off']).default('auto'),
+    toolSearchThresholdTokens: z.number().int().positive().default(10_000),
     servers: z.record(z.string(), mcpServerSpecSchema).prefault({}),
   }),
 });

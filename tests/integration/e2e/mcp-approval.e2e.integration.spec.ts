@@ -37,18 +37,24 @@ const SOUL = [
   '- slack:U_APPROVER1: anything ; catchall',
 ].join('\n');
 
-function mcpConfig(tag?: string): string {
+function mcpConfig(
+  tag?: string,
+  calc: Record<string, unknown> = {},
+  spec: Record<string, unknown> = {},
+): string {
   return stringifyYaml({
     apiVersion: 'anvio.io/v1',
     kind: 'McpConfig',
     metadata: { name: 'default' },
     spec: {
+      ...spec,
       servers: {
         calc: {
           command: process.execPath,
           args: tag ? [officialServer, tag] : [officialServer],
           enabled: true,
           transport: 'stdio',
+          ...calc,
         },
       },
     },
@@ -151,6 +157,77 @@ describe('MCP (official SDK server over stdio)', () => {
     const { text } = await h.reply(sessionId, cursor, 15_000);
     expect(text).toBe('ok, not doing it');
     expect(mcpCalled).toBe(false);
+  }, 40_000);
+
+  it('MCP-06 trust: full runs a tool unasked, askTools of that server still asks', async () => {
+    const provider = new ProgrammableProvider((req) => {
+      const tool = lastToolResult(req);
+      if (!tool)
+        return { toolCalls: [{ name: 'anvio_mcp__calc__add', arguments: { a: 40, b: 2 } }] };
+      if (!tool.includes('42')) return { text: `unexpected: ${tool}` };
+      return { toolCalls: [{ name: 'anvio_mcp__calc__whoami', arguments: {} }] };
+    });
+    const h = await bootE2E({
+      provider,
+      files: {
+        'mcp/servers.yaml': mcpConfig(undefined, { trust: 'full', askTools: ['whoami'] }),
+        'souls/architect-soul/SOUL.md': SOUL,
+      },
+      channelType: 'slack',
+    });
+    harnesses.push(h);
+
+    const sessionId = await h.say('add, then whoami', 'C0E2E', APPROVER);
+    const approval = await h.channel.waitFor(
+      (e) => e.sessionId === sessionId && e.kind === 'approval',
+      10_000,
+    );
+    // `add` came first and produced no prompt of its own.
+    expect(approval.kind === 'approval' && approval.toolName).toBe('anvio_mcp__calc__whoami');
+  }, 40_000);
+
+  it('MCP-07 tool search: the approval names the real tool, and approving it runs the call', async () => {
+    let offered: string[] = [];
+    const provider = new ProgrammableProvider((req) => {
+      offered = (req.tools ?? []).map((tool) => tool.name).filter((name) => /mcp/.test(name));
+      const tool = lastToolResult(req);
+      if (tool?.includes('result:\n42')) return { text: 'answer: 42' };
+      return {
+        toolCalls: [
+          {
+            name: 'anvio_mcp_call',
+            arguments: { name: 'anvio_mcp__calc__add', arguments: { a: 40, b: 2 } },
+          },
+        ],
+      };
+    });
+    const h = await bootE2E({
+      provider,
+      files: {
+        'mcp/servers.yaml': mcpConfig(undefined, {}, { toolSearch: 'on' }),
+        'souls/architect-soul/SOUL.md': SOUL,
+      },
+      channelType: 'slack',
+    });
+    harnesses.push(h);
+
+    const sessionId = await h.say('what is 40 + 2?', 'C0E2E', APPROVER);
+    const approval = await h.channel.waitFor(
+      (e) => e.sessionId === sessionId && e.kind === 'approval',
+      10_000,
+    );
+    expect(offered).toEqual(['anvio_mcp_search', 'anvio_mcp_describe', 'anvio_mcp_call']);
+    expect(approval.kind === 'approval' && approval.toolName).toBe('anvio_mcp__calc__add');
+    await h.waitForStatus(sessionId, 'awaiting_approval');
+
+    const cursor = h.channel.outbox.length;
+    await h.channel.decideApproval(
+      sessionId,
+      approval.kind === 'approval' ? approval.requestId : '',
+      true,
+      APPROVER,
+    );
+    expect((await h.reply(sessionId, cursor, 15_000)).text).toBe('answer: 42');
   }, 40_000);
 
   it('MCP-04 a broken MCP server does not stop the platform from booting or answering', async () => {
