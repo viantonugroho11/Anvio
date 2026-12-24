@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-**Learning no longer slows down tool calls, and every agent sees what was learned about the user (ADR-0041, phase 1). Skill changes can be undone (phase 2). A model now keeps the memory about each user up to date (phase 3), and learning improves existing skills instead of only adding new ones (phase 4).**
+## [2.17.0] - 2026-12-24
+
+**Learning no longer slows down tool calls, keeps the memory about each user up to date, and improves existing skills instead of only adding new ones. Skill changes can be undone (ADR-0041).**
 
 ### Added
 
@@ -20,12 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### ⚠️ Behaviour changes
 
 - **`requireApproval: false` now publishes every learned skill**, not only those from tool use. The change is recorded before it is published, and the chat message includes the rollback command. The default is still to wait for `/promote`.
-
 - **`evolution.captureOn` defaults to `auto` instead of `mention`.** Skills are reviewed after 10 tool calls in a session, so long sessions produce drafts without `/capture`. Set `captureOn: mention` to keep the old behaviour, or `spec.learning.skillReviewInterval: 0` to turn the counter off. Drafts still wait for `/promote` unless the soul sets `requireApproval: false`.
 - **Agents without a soul now see stored facts about the user**, up to 1,375 characters (`spec.memory.userCharLimit`, `0` turns it off). For agents with a soul this replaces the list of 20 facts. The text is fixed for a session, so a new fact shows up in the next one.
 
 ### Fixed
 
+- **MCP tools receive their arguments.** This is the fix listed under 2.16.1, which was not released separately.
 - **Agents can use Markdown skills**, including every learned skill. Listing one in `skills:` failed with "Skill not found", because only YAML was read.
 - **Learned skills with a colon in their name or description can be loaded.**
 - **Tool calls no longer wait for learning.** Each successful call used to block on a model call and could write its own draft. Now one review runs after the reply.
