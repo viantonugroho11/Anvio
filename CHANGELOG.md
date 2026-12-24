@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-24
+
+**Agents can send files to the chat, and MCP and Telegram approvals take effect.**
+
 ### Added
 
 - **Agents can send files to the chat.** `anvio_channel__send_file` uploads a workspace file as an attachment on Telegram, Slack, Discord and WhatsApp (max 20 MB). Credentials, sessions and `.env` files are refused. Slack apps need the `files:write` scope, and agents with a `tools` list must add the tool. See `docs/10-channels.md`.
