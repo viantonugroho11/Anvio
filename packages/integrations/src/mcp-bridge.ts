@@ -23,6 +23,8 @@ export interface McpToolResult {
 export interface McpToolDescriptor {
   name: string;
   description: string;
+  /** JSON Schema of the arguments, as the server advertised it. */
+  inputSchema?: Record<string, unknown>;
 }
 
 export interface McpServerHealth {
@@ -180,6 +182,7 @@ export class McpBridge {
       return tools.map((tool) => ({
         name: tool.name,
         description: tool.description ?? '',
+        inputSchema: tool.inputSchema,
       }));
     } catch (error) {
       this.invalidateStdioClient(entry.id);
