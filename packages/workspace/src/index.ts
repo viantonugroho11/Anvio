@@ -628,6 +628,7 @@ export {
   shortHash,
   type MutationAction,
   type MutationAuditRecord,
+  type MutationFile,
   type ScaffoldOptions,
   type ScaffoldResult,
   type EditOptions,
@@ -635,6 +636,22 @@ export {
   type RemoveOptions,
   type RemoveResult,
 } from './mutations.js';
+
+export {
+  SkillLedger,
+  formatSkillHistory,
+  type SkillLedgerOptions,
+  type SkillRollbackOptions,
+  type SkillRollbackResult,
+} from './skill-ledger.js';
+
+export {
+  SkillUsage,
+  archiveSkill,
+  listUnusedSkills,
+  type SkillUsageData,
+  type UnusedSkill,
+} from './skill-usage.js';
 
 export async function createSessionStore(
   storageConfig: StorageConfig,

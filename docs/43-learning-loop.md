@@ -4,13 +4,15 @@ Hermes-style **self-improving** layer — opt-in via soul evolution settings.
 
 ## Components
 
-| Component             | Package           | Description                                           |
-| --------------------- | ----------------- | ----------------------------------------------------- |
-| Memory nudge          | `@anvio/learning` | Extract preference facts from sessions (regex)        |
-| Session summary       | `@anvio/learning` | LLM summary when model available; rule-based fallback |
-| Skill evolution       | `@anvio/learning` | LLM-analyzed drafts in `workspace/skills/_drafts/`    |
-| Runtime tool learning | `@anvio/learning` | `onToolUseCompleted` after successful tool calls (L6) |
-| Honcho sync           | `@anvio/memory`   | Filesystem delegate + optional Honcho API sync        |
+| Component         | Package           | Description                                                       |
+| ----------------- | ----------------- | ----------------------------------------------------------------- |
+| Memory review     | `@anvio/learning` | A model edits the memory blocks; patterns when there is no model  |
+| Session summary   | `@anvio/learning` | LLM summary when model available; rule-based fallback             |
+| Skill evolution   | `@anvio/learning` | LLM-analyzed drafts in `workspace/skills/_drafts/`                |
+| Tool-use learning | `@anvio/learning` | `ToolUseBuffer` counts tool calls; one review after 10 (ADR-0041) |
+| Skill patches     | `@anvio/learning` | Drafts that change an existing skill instead of adding one        |
+| Bounded memory    | `@anvio/memory`   | `CuratedMemory` stores two blocks, `MemoryBlocks` shows them      |
+| Honcho sync       | `@anvio/memory`   | Filesystem delegate + optional Honcho API sync                    |
 
 ## Enable
 
@@ -20,12 +22,39 @@ Soul must allow evolution (default: `allowAutoUpdate: true`):
 spec:
   evolution:
     allowAutoUpdate: true
-    requireApproval: false # false = auto-promote runtime skills; true = manual promote
+    requireApproval: true # default; false publishes every learned draft without review
 ```
 
 Learning runs on `AGENT_RUN_COMPLETED` (worker, detached, `anvio chat`, inline `anvio run`).
 
-Runtime tool learning runs on each successful `ToolGateway.call()`.
+Tool calls are only counted during a turn. When a session reaches `skillReviewInterval` calls, one skill review covers the conversation and the recent tool results, after the reply is delivered. The count is kept in the session, so it carries over between runs.
+
+```yaml
+# anvio.yaml
+spec:
+  learning:
+    skillReviewInterval: 10 # tool calls between skill reviews; 0 = off
+    memoryReviewInterval: 10 # user turns between memory reviews; 0 = simple patterns only
+  memory:
+    userCharLimit: 1375 # characters about the user in the system prompt; 0 = off
+    memoryCharLimit: 2200 # characters about environment and projects; 0 = off
+```
+
+A review first tries to improve a skill the session used, then another existing skill, and creates a new one last. See [Changes to existing skills](05-skills.md#changes-to-existing-skills).
+
+## Memory in the prompt
+
+Every agent, with or without a soul, gets two short blocks: `user` (who the person is and what they prefer) and `memory` (their environment and projects). They are kept per person in `workspace/memory/blocks/`.
+
+After 10 user turns, a model reads the conversation and adds, corrects or removes entries. Messages such as "remember that I use vim" bring this forward. An edit that does not fit the limit is refused until room is made. Without a model, only such patterns are stored, in English, and the newest that fit are shown.
+
+The text stays the same for a session and is rebuilt when the history is compressed or the process restarts, so a new fact shows up in the next session. Removed entries, older facts, summaries and conversations are found with `memory_recall` and `session_search`. Recall from gbrain or Honcho is added to the current turn and not saved to history.
+
+To forget something completely, delete it from `workspace/memory/blocks/<user>.json`, `workspace/memory/<user>.json` and `workspace/memory/_recall-index.json` (and `recall.sqlite` with FTS), and from Honcho or gbrain if you use them.
+
+## Injection scanner
+
+Memory entries, and skills published without review, are checked for known prompt-injection phrases (English and Indonesian), hidden characters and credentials. Memory that matches is not stored; a skill stays a draft and the chat message says why. The check knows fixed phrasings and misses reworded ones, so keep `requireApproval: true` for agents that read web pages, mail or other outside content.
 
 ## LLM summarizer
 
@@ -38,6 +67,10 @@ LLM returns JSON with `shouldCreate: false` to skip low-value skills.
 ```bash
 anvio learning drafts
 anvio learning promote <draft-slug>
+anvio skill history              # recorded skill changes
+anvio skill rollback <id>        # undo one
+anvio skill unused [--days 30]   # learned skills nobody uses
+anvio skill archive <slug>       # put one away
 ```
 
 ## Flow

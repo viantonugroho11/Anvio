@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
+import type { SkillLedgerPort } from '@anvio/core';
 import { KnowledgeBaseStore } from './kb-store.js';
 import { KnowledgeIngestEngine } from './ingest.js';
 
@@ -38,6 +39,7 @@ export class WorkspaceManifestImporter {
     private readonly workspaceRoot: string,
     private readonly store = new KnowledgeBaseStore(workspaceRoot),
     private readonly ingest = new KnowledgeIngestEngine(new KnowledgeBaseStore(workspaceRoot)),
+    private readonly ledger?: SkillLedgerPort,
   ) {}
 
   async importFromFile(manifestPath: string): Promise<WorkspaceManifestImportResult> {
@@ -83,7 +85,13 @@ export class WorkspaceManifestImporter {
       const destDir = path.join(this.workspaceRoot, 'skills');
       await fs.mkdir(destDir, { recursive: true });
       const dest = path.join(destDir, `${base}.md`);
-      await fs.copyFile(src, dest);
+      const copy = () => fs.copyFile(src, dest);
+      if (this.ledger) {
+        const reason = 'workspace manifest';
+        await this.ledger.record({ slug: base, action: 'install', actor: 'cli', reason }, copy);
+      } else {
+        await copy();
+      }
       result.skills.push({ slug: base, path: dest });
     }
 

@@ -8,30 +8,20 @@
 // This module owns three things:
 //   1. Per-primitive filename resolution (agents/*.md, workflows/*.yaml, …)
 //   2. Scaffold templates for `/new`
-//   3. Audit-log append (`workspace/audit/mutations.jsonl`)
+//   3. Logging each mutation (`mutation-audit.ts`; skills through `skill-ledger.ts`)
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import {
+  appendMutationAudit,
+  shortHash,
+  type MutationAuditRecord,
+} from './mutation-audit.js';
+import { SkillLedger } from './skill-ledger.js';
 import { moveToTrash, type TrashablePrimitive, type MoveToTrashResult } from './trash.js';
 
-export type MutationAction = 'new' | 'edit' | 'rm' | 'restore';
-
-export interface MutationAuditRecord {
-  ts: string;
-  actor: string;
-  primitive: TrashablePrimitive;
-  slug: string;
-  action: MutationAction;
-  hashBefore?: string;
-  hashAfter?: string;
-  /** Approval request id (or confirm token) that authorized the mutation. */
-  approvalId?: string;
-  /** Channel + session where the mutation originated. */
-  channel?: string;
-  sessionId?: string;
-  reason?: string;
-}
+export { appendMutationAudit, readMutationAudit, shortHash } from './mutation-audit.js';
+export type { MutationAction, MutationAuditRecord, MutationFile } from './mutation-audit.js';
 
 const PLURAL: Record<TrashablePrimitive, string> = {
   agent: 'agents',
@@ -88,11 +78,6 @@ export async function resolvePrimitivePath(
   return null;
 }
 
-/** SHA-256 of a string, first 12 chars — matches the audit-log convention. */
-export function shortHash(input: string): string {
-  return createHash('sha256').update(input).digest('hex').slice(0, 12);
-}
-
 export interface ScaffoldOptions {
   actor: string;
   channel?: string;
@@ -124,6 +109,7 @@ export async function scaffoldPrimitive(
   await fs.mkdir(dir, { recursive: true });
   const ext = defaultExtension(primitive);
   const dest = path.join(dir, `${slug}${ext}`);
+  let exists = false;
   if (!opts.force) {
     try {
       await fs.access(dest);
@@ -134,25 +120,30 @@ export async function scaffoldPrimitive(
   } else {
     try {
       await fs.access(dest);
-      await moveToTrash(workspaceRoot, primitive, slug, { ext });
+      exists = true;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
   const body = opts.body ?? scaffoldTemplate(primitive, slug, opts.actor);
-  await fs.writeFile(dest, body, 'utf-8');
   const hashAfter = shortHash(body);
-  await appendMutationAudit(workspaceRoot, {
-    ts: new Date().toISOString(),
-    actor: opts.actor,
-    primitive,
-    slug,
-    action: 'new',
-    hashAfter,
-    approvalId: opts.approvalId,
-    channel: opts.channel,
-    sessionId: opts.sessionId,
-  });
+  await audited(
+    workspaceRoot,
+    {
+      actor: opts.actor,
+      primitive,
+      slug,
+      action: 'new',
+      hashAfter,
+      approvalId: opts.approvalId,
+      channel: opts.channel,
+      sessionId: opts.sessionId,
+    },
+    async () => {
+      if (exists) await moveToTrash(workspaceRoot, primitive, slug, { ext });
+      await fs.writeFile(dest, body, 'utf-8');
+    },
+  );
   return { path: dest, ext, bytesWritten: Buffer.byteLength(body, 'utf-8'), hashAfter };
 }
 
@@ -181,19 +172,21 @@ export async function removePrimitive(
   }
   const before = await fs.readFile(resolved.path, 'utf-8');
   const hashBefore = shortHash(before);
-  const trash = await moveToTrash(workspaceRoot, primitive, slug, { ext: resolved.ext });
-  await appendMutationAudit(workspaceRoot, {
-    ts: new Date().toISOString(),
-    actor: opts.actor,
-    primitive,
-    slug,
-    action: 'rm',
-    hashBefore,
-    approvalId: opts.approvalId,
-    channel: opts.channel,
-    sessionId: opts.sessionId,
-    reason: opts.reason,
-  });
+  const trash = await audited(
+    workspaceRoot,
+    {
+      actor: opts.actor,
+      primitive,
+      slug,
+      action: 'rm',
+      hashBefore,
+      approvalId: opts.approvalId,
+      channel: opts.channel,
+      sessionId: opts.sessionId,
+      reason: opts.reason,
+    },
+    () => moveToTrash(workspaceRoot, primitive, slug, { ext: resolved.ext }),
+  );
   return { trash, hashBefore };
 }
 
@@ -222,22 +215,26 @@ export async function editPrimitive(
   }
   const before = await fs.readFile(resolved.path, 'utf-8');
   const hashBefore = shortHash(before);
-  // Trash the current file so edits are reversible via `anvio trash restore`.
-  await moveToTrash(workspaceRoot, primitive, slug, { ext: resolved.ext });
-  await fs.writeFile(resolved.path, opts.body, 'utf-8');
   const hashAfter = shortHash(opts.body);
-  await appendMutationAudit(workspaceRoot, {
-    ts: new Date().toISOString(),
-    actor: opts.actor,
-    primitive,
-    slug,
-    action: 'edit',
-    hashBefore,
-    hashAfter,
-    approvalId: opts.approvalId,
-    channel: opts.channel,
-    sessionId: opts.sessionId,
-  });
+  await audited(
+    workspaceRoot,
+    {
+      actor: opts.actor,
+      primitive,
+      slug,
+      action: 'edit',
+      hashBefore,
+      hashAfter,
+      approvalId: opts.approvalId,
+      channel: opts.channel,
+      sessionId: opts.sessionId,
+    },
+    async () => {
+      // Trash the current file so edits are reversible via `anvio trash restore`.
+      await moveToTrash(workspaceRoot, primitive, slug, { ext: resolved.ext });
+      await fs.writeFile(resolved.path, opts.body, 'utf-8');
+    },
+  );
   return {
     path: resolved.path,
     ext: resolved.ext,
@@ -247,37 +244,22 @@ export async function editPrimitive(
   };
 }
 
-export async function appendMutationAudit(
-  workspaceRoot: string,
-  record: MutationAuditRecord,
-): Promise<void> {
-  const dir = path.join(workspaceRoot, 'audit');
-  await fs.mkdir(dir, { recursive: true });
-  const line = JSON.stringify(record) + '\n';
-  await fs.appendFile(path.join(dir, 'mutations.jsonl'), line, 'utf-8');
-}
+type AuditedMutation = Omit<MutationAuditRecord, 'ts' | 'action'> & {
+  action: 'new' | 'edit' | 'rm';
+};
 
-export async function readMutationAudit(
+/** Apply a mutation and log it. Skills go through the ledger, which can undo it. */
+async function audited<T>(
   workspaceRoot: string,
-  limit = 50,
-): Promise<MutationAuditRecord[]> {
-  const file = path.join(workspaceRoot, 'audit', 'mutations.jsonl');
-  try {
-    const raw = await fs.readFile(file, 'utf-8');
-    const lines = raw.split('\n').filter((l) => l.trim().length > 0);
-    const parsed: MutationAuditRecord[] = [];
-    for (const line of lines) {
-      try {
-        parsed.push(JSON.parse(line) as MutationAuditRecord);
-      } catch {
-        // skip malformed
-      }
-    }
-    return parsed.slice(-limit);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
-    throw error;
+  record: AuditedMutation,
+  apply: () => Promise<T>,
+): Promise<T> {
+  if (record.primitive === 'skill') {
+    return (await new SkillLedger(workspaceRoot).record(record, apply)).result;
   }
+  const result = await apply();
+  await appendMutationAudit(workspaceRoot, { ts: new Date().toISOString(), ...record });
+  return result;
 }
 
 // ---------------------------------------------------------------------------

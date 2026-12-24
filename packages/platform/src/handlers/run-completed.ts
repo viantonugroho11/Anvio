@@ -1,7 +1,19 @@
-import type { AgentDefinition, ChannelType, SessionStore, SoulDefinition } from '@anvio/core';
-import { hasCaptureMention, type LearningEngine } from '@anvio/learning';
+import path from 'node:path';
+import type {
+  AgentDefinition,
+  ChannelType,
+  SessionStore,
+  SoulDefinition,
+  StoredSession,
+} from '@anvio/core';
+import { hasCaptureMention, type LearningEngine, type ToolUseBuffer } from '@anvio/learning';
 import type { SessionIdleQueue } from '../session-idle-queue.js';
 import type { TokenUsageAudit } from '../token-usage-audit.js';
+
+/** Session metadata key: tool calls since the last skill review (ADR-0041). */
+export const SKILL_REVIEW_COUNT_KEY = 'skillReviewToolCount';
+/** Session metadata key: user turns since the last memory review. */
+export const MEMORY_REVIEW_COUNT_KEY = 'memoryReviewTurnCount';
 
 /**
  * Channels that show a picker where /promote and /discard mean something.
@@ -36,8 +48,25 @@ export interface RunCompletedHandlerDeps {
   /** The soul whose evolution policy gates learning for this agent's runs. */
   resolveLearningSoul: (agentId: string) => Promise<SoulDefinition | undefined>;
   learningEngine: Pick<LearningEngine, 'onSessionCompleted'>;
+  /** Skills the session used, which a review prefers improving. */
+  activeSkills?: (sessionId: string) => string[];
   /** Delays the learning loop until the session is quiet; omitted, it runs per turn. */
   learningQueue?: Pick<SessionIdleQueue, 'touch'>;
+  /** Counts tool use towards the next skill review; omitted, reviews never come due. */
+  toolReview?: {
+    buffer: ToolUseBuffer;
+    /** Tool calls between reviews; 0 turns them off. */
+    interval: number;
+    saveCount: (sessionId: string, count: number) => Promise<void>;
+  };
+  /** Counts turns towards the next memory review; omitted, facts come from simple patterns. */
+  memoryReview?: {
+    /** User turns between reviews; 0 turns them off. */
+    interval: number;
+    saveCount: (sessionId: string, count: number) => Promise<void>;
+    /** Channels where no person is talking. */
+    skipChannels?: ReadonlySet<string>;
+  };
   sendMessage: (
     channel: ChannelType,
     sessionId: string,
@@ -88,6 +117,9 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
       });
     }
 
+    await saveToolCount(stored);
+    await countTurn(stored);
+
     // An explicit `/capture` is a request, so it does not wait for the session to end.
     const lastUserMessage = stored.messages.filter((m) => m.role === 'user').slice(-1);
     const learn = () => learnFromSession(stored.id);
@@ -97,11 +129,38 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
     }
   };
 
+  /** Saved per run, not per tool call, so nothing writes the session during a turn. */
+  async function saveToolCount(stored: StoredSession): Promise<void> {
+    if (!deps.toolReview) return;
+    const saved = readCount(stored, SKILL_REVIEW_COUNT_KEY);
+    const count = deps.toolReview.buffer.settleCount(stored.id, saved);
+    if (count === saved) return;
+    try {
+      await deps.toolReview.saveCount(stored.id, count);
+    } catch (error) {
+      warn(`[platform] could not save the tool count of session ${stored.id}`, error);
+    }
+  }
+
+  async function countTurn(stored: StoredSession): Promise<void> {
+    const { memoryReview } = deps;
+    if (!memoryReview || memoryReview.interval <= 0) return;
+    if (memoryReview.skipChannels?.has(stored.channel)) return;
+    try {
+      await memoryReview.saveCount(stored.id, readCount(stored, MEMORY_REVIEW_COUNT_KEY) + 1);
+    } catch (error) {
+      warn(`[platform] could not save the turn count of session ${stored.id}`, error);
+    }
+  }
+
   async function learnFromSession(sessionId: string): Promise<void> {
     // Read again: more turns may have been added since this was scheduled.
     const stored = await deps.sessions.get(sessionId);
     if (!stored) return;
     const soul = await deps.resolveLearningSoul(stored.agentName);
+    const { toolReview, memoryReview } = deps;
+    const toolCount = readCount(stored, SKILL_REVIEW_COUNT_KEY);
+    const turns = readCount(stored, MEMORY_REVIEW_COUNT_KEY);
     const learningResult = await deps.learningEngine.onSessionCompleted({
       sessionId: stored.id,
       userId: stored.userId,
@@ -109,7 +168,33 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
       messages: stored.messages,
       soul,
       channel: stored.channel,
+      toolOutcomes: toolReview?.buffer.outcomes(stored.id),
+      skillReviewDue: Boolean(
+        toolReview && toolReview.interval > 0 && toolCount >= toolReview.interval,
+      ),
+      activeSkills: deps.activeSkills?.(stored.id),
+      memoryReview:
+        memoryReview && memoryReview.interval > 0
+          ? { turns, due: turns >= memoryReview.interval }
+          : undefined,
     });
+    if (memoryReview && learningResult.memoryReviewed) {
+      // Turns may have been added while the model was reading.
+      const now = await deps.sessions.get(stored.id);
+      const current = now ? readCount(now, MEMORY_REVIEW_COUNT_KEY) : turns;
+      await memoryReview.saveCount(stored.id, Math.max(0, current - turns));
+    }
+    if (learningResult.memoryReviewError) {
+      warn('[platform] memory review did not finish:', learningResult.memoryReviewError);
+    }
+    if (toolReview && learningResult.skillReviewed) {
+      toolReview.buffer.clearOutcomes(stored.id);
+      if (toolCount > 0) await toolReview.saveCount(stored.id, 0);
+    }
+
+    if (learningResult.publishError) {
+      warn('[platform] learned skill kept as a draft, not published:', learningResult.publishError);
+    }
 
     // Prompt the user in-channel when the learning loop produced a draft
     // (issue #56 (b)); otherwise the draft lands silently on disk. Chat channels
@@ -120,13 +205,27 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
         await deps.sendMessage(stored.channel as ChannelType, stored.id, {
           sessionId: stored.id,
           type: 'done',
-          content: [
-            `📝 Skill draft captured: \`${draft.slug}\``,
-            '',
-            `View: /draft ${draft.slug}`,
-            `Save: /promote ${draft.slug}`,
-            `Drop: /discard ${draft.slug}`,
-          ].join('\n'),
+          content: learningResult.promotedPath
+            ? [
+                `📝 Skill ${draft.patches ? 'changed' : 'published'} without review: \`${path.basename(learningResult.promotedPath, '.md')}\``,
+                ...(draft.diff ? [formatDiff(draft.diff)] : []),
+                ...(learningResult.promotedEntryId
+                  ? [`Undo: /skills rollback ${learningResult.promotedEntryId}`]
+                  : []),
+              ].join('\n')
+            : [
+                draft.patches
+                  ? `📝 Change to skill \`${draft.patches}\` drafted: \`${draft.slug}\``
+                  : `📝 Skill draft captured: \`${draft.slug}\``,
+                ...(draft.diff ? [formatDiff(draft.diff)] : []),
+                ...(learningResult.publishError
+                  ? [`Not published: ${learningResult.publishError}`]
+                  : []),
+                '',
+                `View: /draft ${draft.slug}`,
+                `Save: /promote ${draft.slug}`,
+                `Drop: /discard ${draft.slug}`,
+              ].join('\n'),
         });
       } catch (error) {
         // Non-fatal — the draft is on disk regardless.
@@ -134,4 +233,17 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
       }
     }
   }
+}
+
+/** Longer diffs are cut; `/draft` shows more. */
+const MAX_DIFF_CHARS = 1500;
+
+function formatDiff(diff: string): string {
+  const shown = diff.length > MAX_DIFF_CHARS ? `${diff.slice(0, MAX_DIFF_CHARS)}\n…` : diff;
+  return ['```diff', shown.replace(/```/g, "'''"), '```'].join('\n');
+}
+
+function readCount(stored: StoredSession, key: string): number {
+  const count = stored.metadata?.[key];
+  return typeof count === 'number' ? count : 0;
 }

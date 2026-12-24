@@ -1,7 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
-import { parseSkillMd, type SkillDefinition } from '@anvio/core';
+import {
+  parseSkillMd,
+  type SkillChange,
+  type SkillDefinition,
+  type SkillLedgerPort,
+} from '@anvio/core';
 import type { SkillCatalogResolver } from './catalog-resolver.js';
 
 export type SkillInstallSource = 'bundled' | 'url' | 'dir' | 'plugin';
@@ -18,7 +23,25 @@ export class SkillInstaller {
   constructor(
     private readonly catalog: SkillCatalogResolver,
     private readonly workspaceSkillsDir: string,
+    private readonly ledger?: SkillLedgerPort,
   ) {}
+
+  /** Log a change so it can be rolled back. Installs are only run from the CLI. */
+  private async logged(
+    slug: string,
+    action: SkillChange['action'],
+    reason: string | undefined,
+    apply: () => Promise<void>,
+  ): Promise<void> {
+    if (this.ledger) await this.ledger.record({ slug, action, actor: 'cli', reason }, apply);
+    else await apply();
+  }
+
+  private async writeBundled(slug: string, raw: string, skill: SkillDefinition): Promise<void> {
+    await fs.mkdir(this.workspaceSkillsDir, { recursive: true });
+    await fs.writeFile(path.join(this.workspaceSkillsDir, `${slug}.yaml`), raw, 'utf-8');
+    await this.recordInstall(skill, 'bundled');
+  }
 
   private manifestPath(): string {
     return path.join(this.workspaceSkillsDir, '_installed/manifest.yaml');
@@ -31,9 +54,7 @@ export class SkillInstaller {
     }
 
     const skill = (await this.catalog.load(slug));
-    await fs.mkdir(this.workspaceSkillsDir, { recursive: true });
-    await fs.writeFile(path.join(this.workspaceSkillsDir, `${slug}.yaml`), raw, 'utf-8');
-    await this.recordInstall(skill, 'bundled');
+    await this.logged(slug, 'install', 'bundled', () => this.writeBundled(slug, raw, skill));
     return skill;
   }
 
@@ -53,9 +74,11 @@ export class SkillInstaller {
     const skill = parseSkillMd(raw, slug, { baseDir: `skills/${slug}` });
 
     const dest = path.join(this.workspaceSkillsDir, slug);
-    await fs.rm(dest, { recursive: true, force: true });
-    await fs.cp(srcDir, dest, { recursive: true });
-    await this.recordInstall(skill, source);
+    await this.logged(slug, 'install', source, async () => {
+      await fs.rm(dest, { recursive: true, force: true });
+      await fs.cp(srcDir, dest, { recursive: true });
+      await this.recordInstall(skill, source);
+    });
     return skill;
   }
 
@@ -73,9 +96,7 @@ export class SkillInstaller {
       return { skill: latestSkill, upgraded: false, previousVersion: existing.version };
     }
 
-    await fs.mkdir(this.workspaceSkillsDir, { recursive: true });
-    await fs.writeFile(path.join(this.workspaceSkillsDir, `${slug}.yaml`), raw, 'utf-8');
-    await this.recordInstall(latestSkill, 'bundled');
+    await this.logged(slug, 'upgrade', 'bundled', () => this.writeBundled(slug, raw, latestSkill));
 
     return { skill: latestSkill, upgraded: true, previousVersion: existing?.version ?? null };
   }
@@ -86,11 +107,13 @@ export class SkillInstaller {
   }
 
   async remove(slug: string): Promise<void> {
-    await fs.rm(path.join(this.workspaceSkillsDir, `${slug}.yaml`), { force: true });
-    await fs.rm(path.join(this.workspaceSkillsDir, slug), { recursive: true, force: true });
-    const manifest = await this.readManifest();
-    manifest.spec.installed = manifest.spec.installed.filter((s) => s.slug !== slug);
-    await this.writeManifest(manifest);
+    await this.logged(slug, 'rm', undefined, async () => {
+      await fs.rm(path.join(this.workspaceSkillsDir, `${slug}.yaml`), { force: true });
+      await fs.rm(path.join(this.workspaceSkillsDir, slug), { recursive: true, force: true });
+      const manifest = await this.readManifest();
+      manifest.spec.installed = manifest.spec.installed.filter((s) => s.slug !== slug);
+      await this.writeManifest(manifest);
+    });
   }
 
   private async recordInstall(skill: SkillDefinition, source: SkillInstallSource): Promise<void> {
@@ -122,6 +145,10 @@ export class SkillInstaller {
   }
 }
 
-export function createSkillInstaller(catalog: SkillCatalogResolver, workspacePath: string): SkillInstaller {
-  return new SkillInstaller(catalog, path.join(workspacePath, 'skills'));
+export function createSkillInstaller(
+  catalog: SkillCatalogResolver,
+  workspacePath: string,
+  ledger?: SkillLedgerPort,
+): SkillInstaller {
+  return new SkillInstaller(catalog, path.join(workspacePath, 'skills'), ledger);
 }

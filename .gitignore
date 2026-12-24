@@ -57,6 +57,8 @@ workspace/harness/engagement/
 workspace/credentials/
 workspace/connections/
 workspace/souls/_cache/
+# Audit logs and old skill copies, which can hold text that was deleted on purpose.
+workspace/audit/
 
 # graphify — commit only report + manifest + labels; regenerate the rest
 graphify-out/cache/

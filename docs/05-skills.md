@@ -151,15 +151,16 @@ anvio skill list               # list installed
 
 ## Skill resolution order
 
-1. `workspace/skills/{slug}.md` or `.yaml` (user override wins)
+1. `workspace/skills/{slug}.yaml` (user override wins)
 2. `configs/skills/{slug}.yaml` (bundled)
-3. Remote catalog (future)
+3. `workspace/skills/{slug}.md` or `{slug}/SKILL.md`; a YAML skill with the same name hides it
+4. Remote catalog (future)
 
 ## Learning loop
 
 When a session has been quiet for `ANVIO_LEARNING_IDLE_MS` (default 5 minutes; one-shot CLI runs and `/capture` do not wait) and the soul's `evolution.allowAutoUpdate` is enabled, the learning loop (`packages/learning`) may auto-draft a skill from the session pattern. Drafts land in `workspace/skills/_drafts/` with a slug that includes the source session id (`<agent>-<sessionShort>-<timestamp>.md`) so a reviewer can trace them back to the run.
 
-Each draft carries lineage under a `source:` key in its frontmatter — `sessionId`, `agentId`, `channel`, `userId`, `messages` (count), and `capturedAt`. This survives the skill parser (which ignores unknown top-level keys) and stays grepable.
+Each draft carries lineage under a `source:` key in its frontmatter — `sessionId`, `agentId`, `channel`, `userId`, `messages` (count), `capturedAt`, and `targetSlug` (the name it is published under). This survives the skill parser (which ignores unknown top-level keys) and stays grepable.
 
 Manage drafts from the CLI:
 
@@ -197,9 +198,12 @@ The transcript is an array of `{ role, content }` — paste from Slack, an issue
 
 | Mode | Behavior |
 |---|---|
-| `always` (default) | Draft whenever `SkillEvolutionSummarizer.shouldCreate` returns true (previous behavior) |
+| `auto` (default) | Review after 10 tool calls in the session (`spec.learning.skillReviewInterval` in `anvio.yaml`, `0` turns it off), or when the session contains a `/capture` marker |
+| `always` | Review every session that goes quiet |
 | `mention` | Only draft when the session contains a `/capture` marker |
 | `manual` | Never draft automatically; only `--force` / `/capture` produce drafts |
+
+A review looks at the conversation and the recent tool results together, and updates the session's own draft instead of adding files. Scheduled runs and delegated sub-agents do not count. The mode also applies to agents without a soul, which use `auto`.
 
 `allowAutoUpdate: false` still wins — a soul with evolution off never drafts, regardless of `captureOn`.
 
@@ -212,5 +216,44 @@ anvio learning drafts prune --older-than 7d      # or 24h / 60m / 3600s
 ### Diff-mode promotion
 
 When the promoted skill would overwrite an existing file with different content, `promote` refuses and prints the diff. Re-run with `--force` to apply.
+
+### Changes to existing skills
+
+A review prefers improving a skill the session used over adding a new one. The draft is named `patch-<skill>-…`, and the chat message, `/draft` and `/promote` show what it changes.
+
+- Only the text of `workspace/skills/<slug>.md` can change, not its frontmatter. YAML skills and skill folders are left alone.
+- If the skill changed after the draft was made, `promote` stops and shows a diff. `--force` replaces the newer text with the draft.
+
+### Unused skills
+
+Anvio counts the turns in which a skill is in the prompt, and `skill_view` calls, in `workspace/audit/skill-usage.json`.
+
+```bash
+anvio skill unused [--days 30]          # learned skills neither used nor changed since
+anvio skill archive <slug> [--force]    # move one to skills/_archive/
+```
+
+Nothing is archived automatically. Only learned skills can be archived, not hand-written or installed ones. A skill that an agent or goal names needs `--force`, because that agent stops working without it. `anvio skill rollback <id>` brings a skill back.
+
+### Undo a skill change
+
+Every change Anvio makes to a skill is recorded with the content it replaced: promote, `/new`, `/edit`, `/rm`, `anvio trash rm|restore`, install, import, upgrade, archive and plugin installs.
+
+```bash
+anvio skill history [slug]              # changes, newest first, with their ids
+anvio skill rollback <id> [--force]     # put the files back to before that change
+```
+
+In chat: `/skills history [slug]` and `/skills rollback <id> [--force]`.
+
+- If the skill changed since that entry, the rollback stops and shows a diff. `--force` applies it anyway.
+- A rollback is an entry too, so it can be undone the same way.
+- Not recorded: edits made in an editor or by an agent's file tools, and changes from before this feature. A skill folder with links or files over 5 MB cannot be rolled back.
+
+The log is `workspace/audit/mutations.jsonl` and the old content is in `workspace/audit/blobs/`, up to 50 MB; the oldest copies are dropped first. **Deleting a skill does not delete these copies.** If a skill contained a secret, find its hashes under `files` in the log and delete those blobs as well, along with the copy in `workspace/_trash/`.
+
+### Publishing without review
+
+With `evolution.requireApproval: false` in the soul, every learned draft is published right away, and the chat message includes the rollback command. The change is recorded first; if that fails, or another skill has the same name, the draft waits for review. The default stays `true`. Changes to skills that were not learned always wait for review. Learned text can carry instructions from web pages and other tool output. A scanner catches known phrasings but misses reworded ones, so keep the default for agents that read untrusted content.
 
 See `docs/adr/0023-workspace-slash-commands.md` for the cross-channel router shape.

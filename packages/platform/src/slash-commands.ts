@@ -20,12 +20,15 @@ import type { LearningEngine } from '@anvio/learning';
 import type { GoalEngine } from '@anvio/core';
 import type { SoulService } from '@anvio/souls';
 import type { IntegrationRegistry, McpBridge } from '@anvio/integrations';
+import { formatSkillHistory, type SkillLedger } from '@anvio/workspace';
 
 export interface SlashCommandFactoryOptions {
   loader: ConfigLoader;
   sessions: SessionStore;
   defaultAgent: string;
   learningEngine?: LearningEngine;
+  /** Enables `/skills history` and `/skills rollback`. */
+  skillLedger?: SkillLedger;
   workspacePath: string;
   soulService?: SoulService;
   /**
@@ -37,6 +40,36 @@ export interface SlashCommandFactoryOptions {
   goalEngine?: () => GoalEngine | undefined;
   mcpBridge?: McpBridge;
   integrationRegistry?: IntegrationRegistry;
+}
+
+/** Chat surfaces choke on multi-KB replies. */
+const MAX_DIFF_CHARS = 2000;
+
+function shorten(text: string): string {
+  if (text.length <= MAX_DIFF_CHARS) return text;
+  return `${text.slice(0, MAX_DIFF_CHARS)}\n… (truncated, ${text.length - MAX_DIFF_CHARS} more chars)`;
+}
+
+async function rollbackSkill(
+  ledger: SkillLedger,
+  id: string,
+  ctx: { userId: string; channel: string; sessionId: string; argsList: string[] },
+): Promise<string> {
+  try {
+    const { status, slug, diff, entryId } = await ledger.rollback(id, {
+      actor: ctx.userId,
+      channel: ctx.channel,
+      sessionId: ctx.sessionId,
+      force: ctx.argsList.includes('--force'),
+    });
+    if (status === 'conflict') {
+      return `Skill ${slug} changed since ${id} — re-run with --force to apply.\n\n${shorten(diff ?? '')}`;
+    }
+    if (status === 'unchanged') return `Skill ${slug} already is as it was before ${id}.`;
+    return `Rolled back ${id} (${slug}).${entryId ? `\nUndo: /skills rollback ${entryId}` : ''}`;
+  } catch (error) {
+    return `Rollback failed: ${error instanceof Error ? error.message : String(error)}`;
+  }
 }
 
 /**
@@ -137,8 +170,24 @@ export function createSlashCommandRegistry(
 
   register({
     name: 'skills',
-    description: 'List available skills',
-    handler: async () => {
+    description: 'List skills, or undo a change: /skills [history [slug] | rollback <id> [--force]]',
+    handler: async (ctx) => {
+      const [sub, target] = ctx.argsList;
+      const ledger = options.skillLedger;
+      if (ledger && sub === 'history') {
+        const entries = await ledger.history(target, 10);
+        const none = `No skill changes recorded${target ? ` for ${target}` : ''}.`;
+        return {
+          swallow: true,
+          reply: entries.length > 0 ? formatSkillHistory(entries) : none,
+        };
+      }
+      if (ledger && sub === 'rollback') {
+        if (!target || target.startsWith('--')) {
+          return { swallow: true, reply: 'Usage: /skills rollback <id> [--force]' };
+        }
+        return { swallow: true, reply: await rollbackSkill(ledger, target, ctx) };
+      }
       const slugs = await options.loader.listSkills();
       const lines = await Promise.all(
         slugs.map(async (slug) => {
@@ -335,10 +384,8 @@ export function createSlashCommandRegistry(
         if (!draft) return { swallow: true, reply: `Draft not found: ${slug}` };
         // Cap the body — chat surfaces choke on multi-KB blocks and the
         // reviewer usually just wants the frontmatter to decide.
-        const preview = draft.content.length > 2000
-          ? `${draft.content.slice(0, 2000)}\n… (truncated, ${draft.content.length - 2000} more chars)`
-          : draft.content;
-        return { swallow: true, reply: preview };
+        // For a change to an existing skill, only what it changes.
+        return { swallow: true, reply: shorten(draft.diff ?? draft.content) };
       },
     });
 
@@ -366,19 +413,27 @@ export function createSlashCommandRegistry(
         if (!slug) return { swallow: true, reply: 'Usage: /promote <slug> [--force]' };
         const force = ctx.argsList.includes('--force');
         try {
-          const result = await learning.promoteDraft(slug, options.workspacePath, { force });
+          const result = await learning.promoteDraft(slug, options.workspacePath, {
+            force,
+            actor: ctx.userId,
+            channel: ctx.channel,
+          });
           if (result.diff) {
             return {
               swallow: true,
               reply: [
-                `Refusing to overwrite ${result.path} — re-run with --force to apply.`,
+                result.stale
+                  ? `${result.path} changed since this draft was made — re-run with --force to replace it.`
+                  : `Refusing to overwrite ${result.path} — re-run with --force to apply.`,
                 '',
-                result.diff,
+                shorten(result.diff),
               ].join('\n'),
             };
           }
-          const verb = result.alreadyExisted ? 'Overwrote' : 'Promoted';
-          return { swallow: true, reply: `${verb} → ${result.path}` };
+          const verb = result.applied ? 'Changed' : result.alreadyExisted ? 'Overwrote' : 'Promoted';
+          const undo = result.entryId ? `\nUndo: /skills rollback ${result.entryId}` : '';
+          const applied = result.applied ? `\n\n${shorten(result.applied)}` : '';
+          return { swallow: true, reply: `${verb} → ${result.path}${undo}${applied}` };
         } catch (error) {
           return {
             swallow: true,

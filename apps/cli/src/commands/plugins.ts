@@ -1,5 +1,6 @@
 import { findRepoRoot, PluginManager } from '@anvio/platform';
 import { createSkillCatalogResolver, createSkillInstaller } from '@anvio/skills';
+import { SkillLedger } from '@anvio/workspace';
 import { resolveWorkspacePath } from '../cli-context.js';
 
 const USAGE = `Usage:
@@ -12,7 +13,10 @@ export async function cmdPlugin(sub: string[]) {
   const action = sub[0] ?? 'list';
   const wsPath = resolveWorkspacePath();
   const catalog = createSkillCatalogResolver(wsPath, findRepoRoot(wsPath));
-  const plugins = new PluginManager(wsPath, createSkillInstaller(catalog, wsPath));
+  const plugins = new PluginManager(
+    wsPath,
+    createSkillInstaller(catalog, wsPath, new SkillLedger(wsPath)),
+  );
   const target = sub[1] && !sub[1].startsWith('--') ? sub[1] : undefined;
   const flag = (name: string) => {
     const idx = sub.indexOf(name);

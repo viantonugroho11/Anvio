@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AgentDefinition, StoredSession } from '@anvio/core';
+import { ToolUseBuffer } from '@anvio/learning';
 import { createRunCompletedHandler, type RunCompletedHandlerDeps } from './run-completed.js';
 
 function deps(overrides: Partial<RunCompletedHandlerDeps> = {}) {
@@ -106,5 +107,203 @@ describe('createRunCompletedHandler', () => {
     const { base, onSessionCompleted } = deps({ sessions: { get: async () => null } });
     await createRunCompletedHandler(base)({ data: { sessionId: 'nope' } });
     expect(onSessionCompleted).not.toHaveBeenCalled();
+  });
+
+  describe('skill review counter (ADR-0041)', () => {
+    function counted(saved: number, calls: number, skillReviewed: boolean) {
+      const buffer = new ToolUseBuffer();
+      for (let i = 0; i < calls; i++) buffer.record('s1', 'fetch', `outcome ${i}`);
+      const stored = {
+        id: 's1',
+        agentName: 'architect',
+        userId: 'u1',
+        channel: 'slack',
+        messages: [],
+        metadata: { skillReviewToolCount: saved },
+      } as unknown as StoredSession;
+      const saveCount = vi.fn(async (_id: string, count: number) => {
+        stored.metadata = { ...stored.metadata, skillReviewToolCount: count };
+      });
+      const onSessionCompleted = vi.fn(async () => ({
+        memoryNudge: { factsStored: 0, facts: [] },
+        skillReviewed,
+      }));
+      const { base } = deps({
+        sessions: { get: async () => stored },
+        learningEngine: { onSessionCompleted } as never,
+        toolReview: { buffer, interval: 10, saveCount },
+      });
+      return { base, buffer, saveCount, onSessionCompleted };
+    }
+
+    it('counts across runs and reviews at the interval, then restarts', async () => {
+      const { base, buffer, saveCount, onSessionCompleted } = counted(7, 3, true);
+      await createRunCompletedHandler(base)({ data: { sessionId: 's1' } });
+      expect(onSessionCompleted).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skillReviewDue: true,
+          toolOutcomes: expect.arrayContaining([{ toolName: 'fetch', outcome: 'outcome 0' }]),
+        }),
+      );
+      expect(saveCount.mock.calls.map((c) => c[1])).toEqual([10, 0]);
+      expect(buffer.outcomes('s1')).toEqual([]);
+    });
+
+    it('saves the count and keeps the buffer below the interval', async () => {
+      const { base, buffer, saveCount, onSessionCompleted } = counted(0, 3, false);
+      await createRunCompletedHandler(base)({ data: { sessionId: 's1' } });
+      expect(onSessionCompleted).toHaveBeenCalledWith(
+        expect.objectContaining({ skillReviewDue: false }),
+      );
+      expect(saveCount.mock.calls.map((c) => c[1])).toEqual([3]);
+      expect(buffer.outcomes('s1')).toHaveLength(3);
+    });
+
+    it('interval 0 turns the review off', async () => {
+      const { base, onSessionCompleted } = counted(50, 3, false);
+      base.toolReview!.interval = 0;
+      await createRunCompletedHandler(base)({ data: { sessionId: 's1' } });
+      expect(onSessionCompleted).toHaveBeenCalledWith(
+        expect.objectContaining({ skillReviewDue: false }),
+      );
+    });
+  });
+
+  describe('memory review counter (ADR-0041)', () => {
+    function counted(saved: number, memoryReviewed: boolean, channel = 'slack') {
+      const stored = {
+        id: 's1',
+        agentName: 'architect',
+        userId: 'u1',
+        channel,
+        messages: [],
+        metadata: { memoryReviewTurnCount: saved },
+      } as unknown as StoredSession;
+      const saveCount = vi.fn(async (_id: string, count: number) => {
+        stored.metadata = { ...stored.metadata, memoryReviewTurnCount: count };
+      });
+      const onSessionCompleted = vi.fn(async () => ({
+        memoryNudge: { factsStored: 0, facts: [] },
+        memoryReviewed,
+      }));
+      const { base } = deps({
+        sessions: { get: async () => stored },
+        learningEngine: { onSessionCompleted } as never,
+        memoryReview: { interval: 10, saveCount, skipChannels: new Set(['automation']) },
+      });
+      return { base, stored, saveCount, onSessionCompleted };
+    }
+    const saved = (fn: { mock: { calls: Array<[string, number]> } }) =>
+      fn.mock.calls.map((c) => c[1]);
+
+    it('counts turns, reviews at the interval, then restarts', async () => {
+      const { base, saveCount, onSessionCompleted } = counted(9, true);
+      await createRunCompletedHandler(base)({ data: { sessionId: 's1' } });
+      expect(onSessionCompleted).toHaveBeenCalledWith(
+        expect.objectContaining({ memoryReview: { turns: 10, due: true } }),
+      );
+      expect(saved(saveCount)).toEqual([10, 0]);
+    });
+
+    it('keeps turns that arrived while the review ran', async () => {
+      const { base, stored, saveCount, onSessionCompleted } = counted(9, true);
+      onSessionCompleted.mockImplementation(async () => {
+        stored.metadata = { memoryReviewTurnCount: 12 };
+        return { memoryNudge: { factsStored: 0, facts: [] }, memoryReviewed: true };
+      });
+      await createRunCompletedHandler(base)({ data: { sessionId: 's1' } });
+      expect(saved(saveCount)).toEqual([10, 2]);
+    });
+
+    it('keeps the count when no review ran', async () => {
+      const { base, saveCount, onSessionCompleted } = counted(2, false);
+      await createRunCompletedHandler(base)({ data: { sessionId: 's1' } });
+      expect(onSessionCompleted).toHaveBeenCalledWith(
+        expect.objectContaining({ memoryReview: { turns: 3, due: false } }),
+      );
+      expect(saved(saveCount)).toEqual([3]);
+    });
+
+    it('does not count scheduled runs, and interval 0 turns the review off', async () => {
+      const scheduled = counted(0, false, 'automation');
+      await createRunCompletedHandler(scheduled.base)({ data: { sessionId: 's1' } });
+      expect(scheduled.saveCount).not.toHaveBeenCalled();
+      expect(scheduled.onSessionCompleted).toHaveBeenCalledWith(
+        expect.objectContaining({ memoryReview: { turns: 0, due: false } }),
+      );
+
+      const off = counted(50, false);
+      off.base.memoryReview!.interval = 0;
+      await createRunCompletedHandler(off.base)({ data: { sessionId: 's1' } });
+      expect(off.saveCount).not.toHaveBeenCalled();
+      expect(off.onSessionCompleted).toHaveBeenCalledWith(
+        expect.objectContaining({ memoryReview: undefined }),
+      );
+    });
+  });
+
+  it('passes on the skills the session used, and shows a proposed change', async () => {
+    const onSessionCompleted = vi.fn(async () => ({
+      memoryNudge: { factsStored: 0, facts: [] },
+      skillDraft: { slug: 'patch-deploy-1', path: '/x', patches: 'deploy', diff: '+ Tag it.' },
+    }));
+    const { base, sendMessage } = deps({
+      learningEngine: { onSessionCompleted } as never,
+      activeSkills: (id) => (id === 's1' ? ['deploy'] : []),
+    });
+    await createRunCompletedHandler(base)({ data: { sessionId: 's1' } });
+    expect(onSessionCompleted).toHaveBeenCalledWith(
+      expect.objectContaining({ activeSkills: ['deploy'] }),
+    );
+    expect(sendMessage).toHaveBeenCalledWith(
+      'slack',
+      's1',
+      expect.objectContaining({
+        content: expect.stringMatching(
+          /change to skill.*deploy[^]*\+ Tag it\.[^]*\/promote patch-/i,
+        ),
+      }),
+    );
+  });
+
+  it('tells the user why a draft was not published', async () => {
+    const { base, sendMessage } = deps({
+      learningEngine: {
+        onSessionCompleted: async () => ({
+          memoryNudge: { factsStored: 0, facts: [] },
+          skillDraft: { slug: 'triage-abc', path: '/x' },
+          publishError: 'found override',
+        }),
+      } as never,
+    });
+    await createRunCompletedHandler(base)({ data: { sessionId: 's1' } });
+    expect(sendMessage).toHaveBeenCalledWith(
+      'slack',
+      's1',
+      expect.objectContaining({
+        content: expect.stringMatching(/Not published: found override/),
+      }),
+    );
+  });
+
+  it('says so when the skill was published without review', async () => {
+    const { base, sendMessage } = deps({
+      learningEngine: {
+        onSessionCompleted: async () => ({
+          memoryNudge: { factsStored: 0, facts: [] },
+          skillDraft: { slug: 'triage-abc', path: '/x' },
+          promotedPath: '/ws/skills/triage.md',
+          promotedEntryId: 'abc123',
+        }),
+      } as never,
+    });
+    await createRunCompletedHandler(base)({ data: { sessionId: 's1' } });
+    expect(sendMessage).toHaveBeenCalledWith(
+      'slack',
+      's1',
+      expect.objectContaining({
+        content: expect.stringMatching(/published.*triage[^]*\/skills rollback abc123/i),
+      }),
+    );
   });
 });

@@ -339,7 +339,6 @@ export async function cmdSessionOneOnOne(sub: string[]) {
               { role: 'assistant', content: full },
             ],
             status: 'completed',
-            metadata: { mode: '1on1', persistent: true },
           });
           stored.messages.push({ role: 'user', content }, { role: 'assistant', content: full });
           await finalizeAgentRun(eventBus, {

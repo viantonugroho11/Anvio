@@ -6,6 +6,7 @@
 workspace/memory/
   sessions/{session-id}.json   # Short-term conversation context
   {user-id}.json               # Long-term facts and preferences
+  blocks/{user-id}.json        # What agents see in their system prompt (see 43-learning-loop.md)
 ```
 
 No Redis, PostgreSQL, or Qdrant required.

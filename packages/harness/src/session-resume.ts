@@ -12,9 +12,12 @@ export class SessionResumeTracker {
   ) {}
 
   async recordActivity(sessionId: string, now = new Date()): Promise<void> {
+    // `update` replaces `metadata` whole. Runs on every inbound message, so writing
+    // only this key dropped vendor session handles, approvals and counters.
+    const stored = await this.sessions.get(sessionId);
     await this.sessions.update(sessionId, {
       lastActiveAt: now.toISOString(),
-      metadata: { harnessLastActiveAt: now.toISOString() },
+      metadata: { ...stored?.metadata, harnessLastActiveAt: now.toISOString() },
     });
   }
 

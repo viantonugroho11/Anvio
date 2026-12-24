@@ -20,21 +20,22 @@ export const soulEvolutionSchema = z.object({
   /**
    * Gates publishing of skills learned from tool use. Defaults to `true`: an
    * auto-published skill is built from raw tool output, which can carry prompt
-   * injection (audit T-001). Set `false` to opt into auto-publish.
+   * injection (audit T-001). Set `false` to publish
+   * every learned draft; the skill ledger can roll it back (ADR-0041).
    */
   requireApproval: z.boolean().default(true),
   /**
-   * When to auto-draft skills from finished sessions (issue #56 (f)).
+   * When to auto-draft skills from finished sessions (issue #56 (f), ADR-0041).
+   *   - `auto`   — review after enough tool calls (`learning.skillReviewInterval`), or on a `/capture` marker
    *   - `always` — draft whenever `SkillEvolutionSummarizer.shouldCreate` returns true
    *   - `mention` — only draft when the session contained an explicit `/capture` marker
    *   - `manual`  — never draft automatically; only `anvio learning promote-session --force` / `/capture` produce drafts
    * `allowAutoUpdate: false` still wins — a soul with evolution off never drafts, regardless of this field.
    *
-   * Defaults to `mention` (issue #64): the loop runs once per agent run, so
-   * `always` produced a draft per chat turn — mostly one-off conversation
-   * that no reviewer would ever promote.
+   * `always` is not the default because it drafts from every quiet session —
+   * mostly one-off conversation that no reviewer would promote (issue #64).
    */
-  captureOn: z.enum(['always', 'mention', 'manual']).default('mention'),
+  captureOn: z.enum(['auto', 'always', 'mention', 'manual']).default('auto'),
 });
 
 export const soulSpecSchema = z.object({

@@ -70,7 +70,12 @@ export class RuntimeRoutingAgentRuntime implements AgentRuntime {
     const primary = agent.spec.runtime?.provider ?? this.defaultRuntime;
     if (primary === 'local') return request;
     try {
-      request.systemPrompt = await this.local.buildSystemPrompt(agent, session.userId, input.content);
+      request.systemPrompt = await this.local.buildSystemPrompt(
+        agent,
+        session.userId,
+        input.content,
+        session.id,
+      );
     } catch {
       // persona/soul optional for vendor runtimes
     }

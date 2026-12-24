@@ -1,11 +1,31 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import type { SkillDefinition } from '@anvio/core';
-import { parseSkillDefinition, resolveInsideRoot, writeFileAtomic } from '@anvio/core';
+import type { SkillChange, SkillDefinition, SkillLedgerPort } from '@anvio/core';
+import {
+  isLearnedSkill,
+  lineDiff,
+  parseSkillDefinition,
+  resolveInsideRoot,
+  scanLearnedText,
+  writeFileAtomic,
+} from '@anvio/core';
+import {
+  describeSkill,
+  hashSkill,
+  ignoreMissing,
+  listPatchableSkills,
+  parsePatchDraft,
+  renderPatchDraft,
+  yamlLine,
+  type ReviewableSkills,
+  type SkillPatchProposal,
+} from './skill-patch.js';
 
 export interface SkillDraftInput {
   slug: string;
+  /** Slug the skill is published under. Defaults to `slug`. */
+  targetSlug?: string;
   sessionId: string;
   agentId: string;
   topic: string;
@@ -22,6 +42,7 @@ export interface SkillDraftInput {
 }
 
 interface DraftLineage {
+  targetSlug: string;
   sourceSessionId: string;
   sourceAgentId: string;
   sourceChannel?: string;
@@ -40,8 +61,34 @@ export interface ProposeDraftOptions {
   replaceForSession?: boolean;
 }
 
+export interface PromoteDraftOptions {
+  /** Overwrite a different skill that already has this name. */
+  force?: boolean;
+  /** Who promotes it, for the skill ledger. */
+  actor?: string;
+  channel?: string;
+  /** No person decided this: the text is scanned, and the ledger must work. */
+  unattended?: boolean;
+}
+
+export interface PromoteDraftResult {
+  path: string;
+  alreadyExisted: boolean;
+  /** Set when a different skill has this name; nothing was written. */
+  diff?: string;
+  /** With `diff`: the skill changed after this change to it was drafted. */
+  stale?: boolean;
+  /** What a change to an existing skill did to it. */
+  applied?: string;
+  /** Ledger entry to roll back to undo this. */
+  entryId?: string;
+}
+
 export class SkillEvolutionWriter {
-  constructor(private readonly draftsDir: string) {}
+  constructor(
+    private readonly draftsDir: string,
+    private readonly ledger?: SkillLedgerPort,
+  ) {}
 
   async proposeDraft(
     input: SkillDraftInput,
@@ -51,7 +98,7 @@ export class SkillEvolutionWriter {
     // Slug carries the session id (short) alongside the timestamp so a
     // reviewer can grep a draft back to the run it came from. The old
     // `-draft-${Date.now()}` was unique but opaque (issue #56 (c)).
-    const sessionShort = input.sessionId.slice(0, 8) || 'nosession';
+    const sessionShort = short(input.sessionId);
     // The learning loop runs once per agent run, so an ongoing conversation
     // used to leave one timestamped draft per turn (issue #64). Reuse the
     // draft this session already has — a later turn knows strictly more
@@ -61,6 +108,7 @@ export class SkillEvolutionWriter {
       : null;
     const slug = existing ?? `${input.slug}-${sessionShort}-${Date.now()}`;
     const lineage: DraftLineage = {
+      targetSlug: input.targetSlug ?? input.slug,
       sourceSessionId: input.sessionId,
       sourceAgentId: input.agentId,
       sourceChannel: input.sourceChannel,
@@ -87,6 +135,59 @@ export class SkillEvolutionWriter {
     const md = renderSkillMd(definition, lineage);
     await writeFileAtomic(filePath, md);
     return { path: filePath, definition };
+  }
+
+  /**
+   * The skills a review may change. `hidden` ones are not used from
+   * `skills/<slug>.md`, so changing that file would do nothing.
+   */
+  async reviewableSkills(
+    skillsDir: string,
+    input: { sessionId: string; activeSkills: string[]; hidden: string[]; publish: boolean },
+  ): Promise<ReviewableSkills> {
+    const slugs = (await listPatchableSkills(skillsDir)).filter((s) => !input.hidden.includes(s));
+    const active = input.activeSkills.filter((slug) => slugs.includes(slug));
+    return {
+      active,
+      others: await Promise.all(
+        slugs
+          .filter((slug) => !active.includes(slug))
+          .map(async (slug) => ({ slug, description: await describeSkill(skillsDir, slug) })),
+      ),
+      read: async (slug) => {
+        if (!slugs.includes(slug)) throw new Error(`there is no skill "${slug}" to change`);
+        const live = await fs.readFile(path.join(skillsDir, `${slug}.md`), 'utf-8');
+        // A change that is published at once is only still pending after a person
+        // rolled it back, so it must not come along with the next one.
+        if (input.publish && isLearnedSkill(live)) return live;
+        const pending = await this.findDraftForSession(`patch-${slug}`, short(input.sessionId));
+        const draft = pending ? await this.getDraft(pending) : null;
+        const patch = draft ? parsePatchDraft(draft.content) : undefined;
+        return patch?.header.base === hashSkill(live) ? patch.content : live;
+      },
+    };
+  }
+
+  /** Write a change to an existing skill as a draft, one per session and skill. */
+  async proposePatch(
+    skillsDir: string,
+    proposal: SkillPatchProposal,
+    source: { sessionId: string; agentId: string; channel?: string; userId?: string },
+  ): Promise<{ path: string; slug: string; patches: string; diff: string }> {
+    const { skill, content, reason } = proposal;
+    const live = await fs.readFile(path.join(skillsDir, `${skill}.md`), 'utf-8');
+    const sessionShort = short(source.sessionId);
+    const slug =
+      (await this.findDraftForSession(`patch-${skill}`, sessionShort)) ??
+      `patch-${skill}-${sessionShort}-${Date.now()}`;
+    const file = this.draftPath(`${slug}.md`, slug);
+    const capturedAt = new Date().toISOString();
+    await fs.mkdir(this.draftsDir, { recursive: true });
+    await writeFileAtomic(
+      file,
+      renderPatchDraft({ skill, base: hashSkill(live), ...source, capturedAt, reason }, content),
+    );
+    return { path: file, slug, patches: skill, diff: lineDiff(live, content) };
   }
 
   /**
@@ -122,13 +223,21 @@ export class SkillEvolutionWriter {
    * Read a single draft by slug (with or without extension). Returns the
    * raw file contents so the caller can render frontmatter and body as it
    * likes — a chat surface prints markdown, the CLI pipes to less.
+   * For a change to an existing skill, `diff` is what it would do to it now.
    */
-  async getDraft(slug: string): Promise<{ path: string; content: string } | null> {
+  async getDraft(slug: string): Promise<{ path: string; content: string; diff?: string } | null> {
     for (const name of this.candidates(slug)) {
       const p = this.draftPath(name, slug);
       try {
         const content = await fs.readFile(p, 'utf-8');
-        return { path: p, content };
+        const patch = p.endsWith('.md') ? parsePatchDraft(content) : undefined;
+        if (!patch) return { path: p, content };
+        const live = await readOptional(this.liveSkillPath(patch.header.skill));
+        return {
+          path: p,
+          content,
+          diff: live === undefined ? undefined : lineDiff(live, patch.content),
+        };
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       }
@@ -204,8 +313,8 @@ export class SkillEvolutionWriter {
   async promoteDraft(
     slug: string,
     targetDir: string,
-    options: { force?: boolean } = {},
-  ): Promise<{ path: string; alreadyExisted: boolean; diff?: string }> {
+    options: PromoteDraftOptions = {},
+  ): Promise<PromoteDraftResult> {
     // `slug` comes from `/promote <slug>` typed in a chat channel. Joining it
     // unchecked let `../..` read any file and write it into the skills directory.
     const invalid = `Invalid draft slug: ${slug}`;
@@ -216,16 +325,13 @@ export class SkillEvolutionWriter {
       } catch {
         continue; // try the next extension
       }
-      // Strip extension first, then either the legacy `-draft-<ms>` or
-      // the current `-<sessionShort>-<ms>` suffix so promotion recovers
-      // the canonical slug (e.g. `tech-lead-abc12345-1735...` → `tech-lead`).
-      const base = path
-        .basename(name)
-        .replace(/\.(md|ya?ml)$/, '')
-        .replace(/-[0-9a-z]{4,8}-\d+$/i, '')
-        .replace(/-draft-\d+$/, '');
-      const dest = resolveInsideRoot(targetDir, `${base}.md`, invalid);
       const raw = await fs.readFile(src, 'utf-8');
+      const reason = `draft ${path.basename(name).replace(/\.(md|ya?ml)$/, '')}`;
+      if (name.endsWith('.md') && parsePatchDraft(raw)) {
+        return this.promotePatch(raw, targetDir, reason, options);
+      }
+      const base = readSourceField(raw, 'targetSlug') ?? slugFromDraftName(name);
+      const dest = resolveInsideRoot(targetDir, `${base}.md`, invalid);
       const rendered = name.endsWith('.md') ? raw : renderSkillMd(parseSkillDefinition(parseYaml(raw)));
 
       // Diff-mode guard: refuse to overwrite an existing skill unless
@@ -241,48 +347,117 @@ export class SkillEvolutionWriter {
         return {
           path: dest,
           alreadyExisted: true,
-          diff: unifiedDiff(existingContent, rendered),
+          diff: lineDiff(existingContent, rendered),
         };
       }
       // A failed write used to be swallowed by the candidate loop and reported as
       // "Draft not found".
-      await writeFileAtomic(dest, rendered);
-      return { path: dest, alreadyExisted: existingContent !== null };
+      const sessionId = readSourceField(raw, 'sessionId');
+      const entryId = await this.write(dest, rendered, { slug: base, sessionId, reason }, options);
+      return { path: dest, alreadyExisted: existingContent !== null, entryId };
     }
     throw new Error(`Draft not found: ${slug}`);
   }
+
+  private async promotePatch(
+    raw: string,
+    targetDir: string,
+    reason: string,
+    options: PromoteDraftOptions,
+  ): Promise<PromoteDraftResult> {
+    const { header, content } = parsePatchDraft(raw)!;
+    const { skill, sessionId } = header;
+    const dest = resolveInsideRoot(targetDir, `${skill}.md`, `Invalid skill slug: ${skill}`);
+    const live = await readOptional(dest);
+    if (live === undefined) throw new Error(`Skill "${skill}" no longer exists`);
+    const diff = lineDiff(live, content);
+    if (hashSkill(live) !== header.base && live !== content && !options.force) {
+      return { path: dest, alreadyExisted: true, stale: true, diff };
+    }
+    if (options.unattended && !isLearnedSkill(live)) {
+      throw new Error(
+        `The draft needs a person to review it: skill "${skill}" was not learned by an agent`,
+      );
+    }
+    const entryId = await this.write(dest, content, { slug: skill, sessionId, reason }, options);
+    return { path: dest, alreadyExisted: true, applied: diff, entryId };
+  }
+
+  /** Write a skill through the ledger; returns the entry that can undo it. */
+  private async write(
+    dest: string,
+    content: string,
+    source: Pick<SkillChange, 'slug' | 'sessionId' | 'reason'>,
+    options: PromoteDraftOptions,
+  ): Promise<string | undefined> {
+    const change: SkillChange = {
+      ...source,
+      action: 'promote',
+      actor: options.actor ?? 'unknown',
+      channel: options.channel,
+    };
+    if (options.unattended) {
+      if (!this.ledger) throw new Error('Publishing without review needs the skill ledger');
+      // Nobody read it, and a skill is an instruction (audit T-001).
+      const finding = scanLearnedText(content);
+      if (finding) throw new Error(`The draft needs a person to review it: found ${finding}`);
+      return (await this.ledger.publish(change, content)).entryId;
+    }
+    const write = () => writeFileAtomic(dest, content);
+    if (this.ledger) return (await this.ledger.record(change, write)).entryId;
+    await write();
+    return undefined;
+  }
+
+  /** Drafts live in `skills/_drafts`. */
+  private liveSkillPath(skill: string): string {
+    return path.join(this.draftsDir, '..', `${skill}.md`);
+  }
+}
+
+/** Enough of a session id to find a draft's session again. */
+function short(sessionId: string): string {
+  return sessionId.slice(0, 8) || 'nosession';
+}
+
+function readOptional(file: string): Promise<string | undefined> {
+  return fs.readFile(file, 'utf-8').catch(ignoreMissing);
 }
 
 /**
- * Small line-oriented diff for the "existing skill would change" case in
- * promoteDraft. Not a full unified-diff implementation — no hunk context,
- * no color — just enough for a chat surface or terminal to show the
- * reviewer what would change before they re-run with --force.
+ * A `source:` field recorded when the draft was written (ADR-0041). Read by line, not as
+ * YAML: older drafts have an unquoted `name` and `description`, so a colon in either
+ * makes the frontmatter unparseable. The last match wins because those model-written
+ * fields come first and could contain a line that looks like this one.
  */
-function unifiedDiff(before: string, after: string): string {
-  const beforeLines = before.split('\n');
-  const afterLines = after.split('\n');
-  const lines: string[] = [];
-  const max = Math.max(beforeLines.length, afterLines.length);
-  for (let i = 0; i < max; i++) {
-    const a = beforeLines[i];
-    const b = afterLines[i];
-    if (a === b) continue;
-    if (a !== undefined) lines.push(`- ${a}`);
-    if (b !== undefined) lines.push(`+ ${b}`);
-  }
-  return lines.join('\n');
+function readSourceField(raw: string, field: 'targetSlug' | 'sessionId'): string | undefined {
+  const frontmatter = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(raw)?.[1] ?? '';
+  const pattern = field === 'targetSlug' ? '[a-z0-9][a-z0-9-]*' : '\\S+';
+  return [...frontmatter.matchAll(new RegExp(`^ {2}${field}: (${pattern})$`, 'gim'))].at(-1)?.[1];
+}
+
+/**
+ * Drafts written before `targetSlug`: strip the extension, then the legacy
+ * `-draft-<ms>` or the `-<sessionShort>-<ms>` suffix
+ * (`tech-lead-abc12345-1735...` → `tech-lead`).
+ */
+function slugFromDraftName(name: string): string {
+  return path
+    .basename(name)
+    .replace(/\.(md|ya?ml)$/, '')
+    .replace(/-[0-9a-z]{4,8}-\d+$/i, '')
+    .replace(/-draft-\d+$/, '');
 }
 
 function renderSkillMd(definition: SkillDefinition, lineage?: DraftLineage): string {
   const { spec, metadata } = definition;
   const lines: string[] = [
     '---',
-    `name: ${spec.name}`,
-    `description: ${spec.description}`,
+    `name: ${yamlLine(spec.name)}`,
+    `description: ${yamlLine(spec.description)}`,
     `catalog: ${metadata.catalog ?? 'private'}`,
     `version: ${metadata.version}`,
-    `tags: [${(spec.tags ?? []).map((t) => `"${t}"`).join(', ')}]`,
+    `tags: [${(spec.tags ?? []).map((t) => JSON.stringify(t)).join(', ')}]`,
   ];
   if (lineage) {
     // Lineage back to the session that produced this draft (issue #56 (d)).
@@ -298,6 +473,7 @@ function renderSkillMd(definition: SkillDefinition, lineage?: DraftLineage): str
       lines.push(`  messages: ${lineage.sourceMessages}`);
     }
     lines.push(`  capturedAt: ${lineage.capturedAt}`);
+    lines.push(`  targetSlug: ${lineage.targetSlug}`);
   }
   if (spec.parameters.length > 0) {
     lines.push('parameters:');

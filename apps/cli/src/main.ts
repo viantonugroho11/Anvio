@@ -251,6 +251,8 @@ Execution & Providers
   anvio routing show|providers|catalog|test  Provider routing and fallback
   anvio usage stats [--json] [--last 24h] Token usage from audit ledger
   anvio skill catalog|install|import|validate|upgrade|test  Skills catalog management & testing
+  anvio skill history [slug] | rollback <id> [--force]  Undo skill changes (ADR-0041)
+  anvio skill unused [--days 30] | archive <slug> [--force]  Learned skills nobody uses
   anvio plugin install|list|info|remove  Plugin bundles: skills, agents, personas, MCP servers
   anvio mcp list|test|health|preset    MCP integration servers
   anvio tools list|test                Built-in tool gateway (Phase H)

@@ -66,7 +66,7 @@ export class HonchoMemoryProvider implements MemoryProvider {
     if (dialectic.length === 0) return base;
     return {
       ...base,
-      longTerm: [
+      semantic: [
         ...dialectic.map((content, i) => ({
           id: `honcho-${i}`,
           sessionId,
@@ -75,7 +75,7 @@ export class HonchoMemoryProvider implements MemoryProvider {
           content,
           createdAt: new Date(),
         })),
-        ...base.longTerm,
+        ...(base.semantic ?? []),
       ],
     };
   }

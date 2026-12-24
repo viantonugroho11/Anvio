@@ -138,11 +138,12 @@ export class GbrainMemoryProvider implements MemoryProvider {
       .filter((e): e is MemoryEntry => e !== null);
   }
 
-  async getContext(sessionId: string, userId: string): Promise<MemoryContext> {
+  async getContext(sessionId: string, userId: string, query?: string): Promise<MemoryContext> {
     const base = await this.delegate.getContext(sessionId, userId);
-    const lastUser = [...base.shortTerm].reverse().find((m) => m.role === 'user');
-    if (!lastUser || !this.client) return base;
-    const facts = await this.recall(lastUser.content, sessionId, userId, this.config.recallLimit ?? 5);
+    const question =
+      query || [...base.shortTerm].reverse().find((m) => m.role === 'user')?.content;
+    if (!question || !this.client) return base;
+    const facts = await this.recall(question, sessionId, userId, this.config.recallLimit ?? 5);
     if (facts.length === 0) return base;
     return { ...base, semantic: [...facts, ...(base.semantic ?? [])] };
   }
