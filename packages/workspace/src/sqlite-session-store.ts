@@ -1,6 +1,17 @@
 import path from 'node:path';
-import type { AgentRunStatus, ChannelType, SessionStore, StoredSession } from '@anvio/core';
+import {
+  searchSessionMessages,
+  searchTerms,
+  type AgentRunStatus,
+  type ChannelType,
+  type SessionSearchHit,
+  type SessionStore,
+  type StoredSession,
+} from '@anvio/core';
 import { v4 as uuidv4 } from 'uuid';
+
+/** Sessions read per search; far more than the messages returned. */
+const MAX_SEARCHED_SESSIONS = 50;
 
 export interface SqliteSessionDb {
   exec(sql: string): void;
@@ -108,9 +119,8 @@ export class SqliteSessionStore implements SessionStore {
   }
 
   async get(id: string): Promise<StoredSession | null> {
-    const row = this.db
-      .prepare('SELECT * FROM sessions WHERE id = ?')
-      .get(id) as SessionRow | undefined;
+    const row = this.db.prepare('SELECT * FROM sessions WHERE id = ?').get(id) as
+      SessionRow | undefined;
     return row ? rowToSession(row) : null;
   }
 
@@ -163,39 +173,56 @@ export class SqliteSessionStore implements SessionStore {
     return sessions.filter((s) => active.includes(s.status));
   }
 
-  async searchMessages(
-    query: string,
-    limit = 10,
-  ): Promise<Array<{ sessionId: string; agentName: string; channel: string; snippet: string }>> {
-    const terms = query
-      .trim()
-      .split(/\s+/)
-      .filter((t) => t.length > 1)
-      .map((t) => `"${t.replace(/"/g, '')}"`)
-      .join(' ');
-    if (!terms) return [];
+  async searchMessages(userId: string, query: string, limit = 10): Promise<SessionSearchHit[]> {
+    const terms = searchTerms(query);
+    if (terms.length === 0) return searchSessionMessages(await this.list(userId), query, limit);
 
+    // FTS picks the sessions, then their messages are ranked: one chat thread can
+    // hold hundreds of messages, so "this session matches" says too little.
     const rows = this.db
       .prepare(
-        `SELECT session_id, agent_name, channel,
-                snippet(sessions_fts, 3, '[', ']', '…', 24) AS snippet
-         FROM sessions_fts
-         WHERE sessions_fts MATCH ?
+        `SELECT s.*, snippet(sessions_fts, 3, '', '', '…', 40) AS fts_snippet
+         FROM sessions_fts JOIN sessions s ON s.id = sessions_fts.session_id
+         WHERE sessions_fts MATCH ? AND s.user_id = ?
+         ORDER BY sessions_fts.rank
          LIMIT ?`,
       )
-      .all(terms, limit) as Array<{
-      session_id: string;
-      agent_name: string;
-      channel: string;
-      snippet: string;
-    }>;
+      .all(terms.map((term) => `"${term}"*`).join(' OR '), userId, MAX_SEARCHED_SESSIONS) as Array<
+      SessionRow & { fts_snippet: string }
+    >;
 
-    return rows.map((row) => ({
-      sessionId: row.session_id,
-      agentName: row.agent_name,
-      channel: row.channel,
-      snippet: row.snippet,
-    }));
+    const hits = searchSessionMessages(rows.map(rowToSession), query, limit);
+    // FTS also matches word stems ("deploying" finds "deploy"), which have no exact hit.
+    const found = new Set(hits.map((hit) => hit.sessionId));
+    const byStem = rows
+      .filter((row) => !found.has(row.id))
+      .map((row) => ({
+        sessionId: row.id,
+        agentName: row.agent_name,
+        channel: row.channel,
+        lastActiveAt: row.last_active_at,
+        snippet: row.fts_snippet,
+      }));
+    return [...hits, ...byStem].slice(0, limit);
+  }
+
+  /** Copy sessions in with their ids and times. All or nothing, so a crash cannot leave half. */
+  importSessions(sessions: StoredSession[]): void {
+    this.db.exec('BEGIN');
+    try {
+      for (const session of sessions) {
+        this.persist(session);
+        this.reindexFts(session);
+      }
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  isEmpty(): boolean {
+    return this.db.prepare('SELECT 1 FROM sessions LIMIT 1').get() === undefined;
   }
 
   close(): void {

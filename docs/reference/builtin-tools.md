@@ -35,7 +35,7 @@ a mock when one is not configured. Treat those as _not verified live_.
 | `delegate_task` | off | Delegate to sub-agent.<br>`{ "agent", "task", "context"? }` |
 | `mixture_of_agents` | off | Multi-agent synthesis.<br>`{ "task", "agents": string[], "synthesizer"? }` |
 | `send_message` | off | Send user-visible message on channel.<br>`{ "message", "channel"? }` |
-| `session_search` | on | Search past sessions.<br>`{ "query", "limit"? }` |
+| `session_search` | on | Search the full transcripts of this user's chats, past and current. Without a query, lists the latest sessions.<br>`{ "query"?, "limit"? }` |
 | `todo` | on | In-session task list.<br>`{ "todos"?: [...], "merge"?: boolean }` |
 
 ## Browser automation
@@ -129,7 +129,7 @@ a mock when one is not configured. Treat those as _not verified live_.
 | --- | --- | --- |
 | `datetime_now` | on | Current datetime (ISO + unix).<br>`{ "timezone"?: string }` |
 | `json_parse` | on | Parse JSON text.<br>`{ "text": string }` |
-| `memory_recall` | on | Recall long-term memory entries.<br>`{ "query": string, "userId"?: string, "limit"?: number }` |
+| `memory_recall` | on | Search stored facts and session summaries about this user.<br>`{ "query": string, "limit"?: number }` |
 
 ## Web & network
 

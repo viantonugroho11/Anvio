@@ -1,3 +1,5 @@
+import type { SessionSearchHit } from '@anvio/core';
+
 export interface TodoItem {
   id: string;
   content: string;
@@ -8,7 +10,10 @@ const todoStore = new Map<string, TodoItem[]>();
 
 export function todoTool(
   sessionId: string,
-  input: { todos?: Array<{ id?: string; content: string; status?: TodoItem['status'] }>; merge?: boolean },
+  input: {
+    todos?: Array<{ id?: string; content: string; status?: TodoItem['status'] }>;
+    merge?: boolean;
+  },
 ): { todos: TodoItem[] } {
   const key = sessionId || 'default';
   let items = todoStore.get(key) ?? [];
@@ -51,22 +56,25 @@ export function clarifyTool(input: {
 }
 
 export type SessionSearchFn = (
+  /** Whose sessions to search; undefined when the caller has no user. */
+  userId: string | undefined,
   query: string,
   limit?: number,
-) => Promise<Array<{ sessionId: string; agentName: string; channel: string; snippet: string }>>;
+) => Promise<SessionSearchHit[]>;
 
 export async function sessionSearchTool(
   searchFn: SessionSearchFn | undefined,
+  userId: string | undefined,
   query: string,
   limit = 10,
 ): Promise<{
   query: string;
-  results: Array<{ sessionId: string; agentName: string; channel: string; snippet: string }>;
+  results: SessionSearchHit[];
   note?: string;
 }> {
   if (!searchFn) {
     return { query, results: [], note: 'session search not configured' };
   }
-  const results = await searchFn(query, limit);
+  const results = await searchFn(userId, query, limit);
   return { query, results };
 }

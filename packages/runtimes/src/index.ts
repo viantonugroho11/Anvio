@@ -2,6 +2,10 @@ export { LocalRuntimeProvider } from './local/local-runtime.js';
 export { CursorRuntimeProvider } from './cursor/cursor-runtime.js';
 export { ClaudeCodeRuntimeProvider } from './claude-code/claude-code-runtime.js';
 export {
+  ClaudeCodeModelProvider,
+  type ClaudeCodeModelProviderOptions,
+} from './claude-code/claude-code-model.js';
+export {
   CLAUDE_CODE_CONNECTION_SERVICE,
   CLAUDE_CODE_OAUTH_ENV,
   buildClaudeCodeAgentEnv,

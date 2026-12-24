@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Learning works with only a Claude Code login.** Without a model API key, summaries were cut-off excerpts and no facts were stored. The learning loop now uses the operator's login (`CLAUDE_CODE_OAUTH_TOKEN` or `anvio setup-token --claude`). These calls count towards the subscription.
+- **Agents know that past chats are stored.** They are told to use `session_search` before saying that a chat was not saved. Without a query it lists the latest sessions.
+- **Switching to `storage.provider: sqlite` keeps the chats.** An empty `state.db` takes over the sessions in `workspace/sessions/`; the files are kept.
+
+### Fixed
+
+- **`session_search` only returns chats of the user the agent is talking to.** It searched everyone's.
+- **`memory_recall` ignores a `userId` chosen by the model**, which could read another person's memory.
+- **Searches find messages that match only some of the words**, best match first, with the text around the match. SQLite required every word, and the file store the exact phrase.
+
 ## [2.18.1] - 2026-12-24
 
 **`anvio init` no longer destroys the configuration of an existing workspace.**

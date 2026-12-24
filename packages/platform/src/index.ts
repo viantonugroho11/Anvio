@@ -22,6 +22,7 @@ import {
 } from '@anvio/channels';
 import { createAuthProvider } from '@anvio/auth';
 import { agentToolPolicy, parseAutomationDefinition } from '@anvio/core';
+import { resolveLearningModel } from './learning-model.js';
 import { openMcpOAuthStore } from './mcp-oauth-store.js';
 import { createPolicyEnforcingToolPort } from './tool-policy-port.js';
 import type {
@@ -61,6 +62,7 @@ import {
   CLAUDE_CODE_CONNECTION_SERVICE,
   createRuntimeFactory,
   parseClaudeCodeConnectionPayload,
+  resolveClaudeCodeOAuthToken,
 } from '@anvio/runtimes';
 import { createKanbanEngine } from '@anvio/kanban';
 import { createGoalEngine } from '@anvio/goals';
@@ -243,7 +245,25 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
 
   const learningModelProvider = options.simulation
     ? undefined
-    : (modelProviders.getOptional('anthropic') ?? modelProviders.first());
+    : await resolveLearningModel(
+        modelProviders.getOptional('anthropic') ?? modelProviders.first(),
+        // The operator's login only: learning reads every user's chats, so it must
+        // not run on a login one of them connected for their own use.
+        () =>
+          resolveClaudeCodeOAuthToken({
+            userId: spec.defaultUserId,
+            channel: 'cli',
+            resolveOAuthToken: async (who) => {
+              const payload = await harness.connectBroker?.getPayloadForAccess({
+                requesterUserId: who.userId,
+                channel: who.channel,
+                threadId: who.threadId,
+                service: CLAUDE_CODE_CONNECTION_SERVICE,
+              });
+              return payload ? parseClaudeCodeConnectionPayload(payload) : null;
+            },
+          }),
+      );
   const skillLedger = new SkillLedger(workspacePath);
   const skillUsage = new SkillUsage(workspacePath);
   const curatedMemory = new CuratedMemory(memoryProvider, workspace.storage, {
@@ -255,10 +275,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     ledger: skillLedger,
     // YAML skills win over a Markdown file with the same name.
     hiddenSkills: async () => (await skillCatalog.listAll()).map((skill) => skill.slug),
-    modelProvider:
-      learningModelProvider && learningModelProvider.providerId !== 'mock'
-        ? learningModelProvider
-        : undefined,
+    modelProvider: learningModelProvider,
   });
 
   // MCP registry needs to exist before the slash-command registry, because
@@ -334,10 +351,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
   }
 
   slidingWindowSummarizer = new SessionSummarizer(memoryProvider, {
-    modelProvider:
-      learningModelProvider && learningModelProvider.providerId !== 'mock'
-        ? learningModelProvider
-        : undefined,
+    modelProvider: learningModelProvider,
   });
   const codeExecutor = createCodeExecutor({
     storage: workspace.storage,
@@ -361,34 +375,8 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       }
       return [];
     },
-    searchSessions: async (query, limit = 10) => {
-      if (workspace.sessions.searchMessages) {
-        return workspace.sessions.searchMessages(query, limit);
-      }
-      const q = query.toLowerCase();
-      const sessions = await workspace.sessions.list();
-      const results: Array<{
-        sessionId: string;
-        agentName: string;
-        channel: string;
-        snippet: string;
-      }> = [];
-      for (const s of sessions) {
-        for (const m of s.messages) {
-          if (m.content.toLowerCase().includes(q)) {
-            results.push({
-              sessionId: s.id,
-              agentName: s.agentName,
-              channel: s.channel,
-              snippet: m.content.slice(0, 200),
-            });
-            break;
-          }
-        }
-        if (results.length >= limit) break;
-      }
-      return results;
-    },
+    searchSessions: async (userId = spec.defaultUserId, query, limit) =>
+      (await workspace.sessions.searchMessages?.(userId, query, limit)) ?? [],
     listSkills: () => workspace.loader.listSkills(),
     getSkill: async (slug) => {
       const skill = await workspace.loader.loadSkill(slug);

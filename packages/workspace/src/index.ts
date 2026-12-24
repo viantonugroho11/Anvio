@@ -15,6 +15,8 @@ import {
   type ConfigLoader,
   type PersonaProfile,
   type SkillDefinition,
+  searchSessionMessages,
+  type SessionSearchHit,
   type StoredSession,
   type SessionStore,
   type StorageConfig,
@@ -541,6 +543,10 @@ export class FilesystemSessionStore implements SessionStore {
     return (await this.list()).find(matches) ?? null;
   }
 
+  async searchMessages(userId: string, query: string, limit?: number): Promise<SessionSearchHit[]> {
+    return searchSessionMessages(await this.list(userId), query, limit);
+  }
+
   async listActive(userId?: string): Promise<StoredSession[]> {
     const active: AgentRunStatus[] = [
       'assembling_context',
@@ -667,10 +673,13 @@ export async function createSessionStore(
   storageConfig: StorageConfig,
   workspaceRoot: string,
 ): Promise<SessionStore> {
+  const fileSessions = new FilesystemSessionStore(new FilesystemStorageProvider(workspaceRoot));
   if (storageConfig.provider === 'sqlite') {
     const dbPath = resolveSessionDbPath(workspaceRoot, storageConfig.connectionString);
-    return openSqliteSessionStore(dbPath);
+    const store = await openSqliteSessionStore(dbPath);
+    // Switching a workspace to SQLite must not lose its chats. The JSON files stay.
+    if (store.isEmpty()) store.importSessions(await fileSessions.list());
+    return store;
   }
-  const storage = new FilesystemStorageProvider(workspaceRoot);
-  return new FilesystemSessionStore(storage);
+  return fileSessions;
 }

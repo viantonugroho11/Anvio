@@ -323,7 +323,8 @@ export async function runBuiltinTool(
     case 'memory_recall':
       return memoryRecall(
         ctx.memoryRecall,
-        String(call.arguments.userId ?? ctx.userId ?? 'local-user'),
+        // Never from the arguments: the model could then read another person's memory.
+        ctx.userId ?? 'local-user',
         String(call.arguments.query ?? ''),
         Number(call.arguments.limit ?? 10),
       );
@@ -570,6 +571,7 @@ export async function runBuiltinTool(
     case 'session_search': {
       const out = await sessionSearchTool(
         ctx.searchSessions,
+        ctx.userId,
         String(call.arguments.query ?? ''),
         Number(call.arguments.limit ?? 10),
       );
