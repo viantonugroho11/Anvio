@@ -41,6 +41,10 @@ export interface SessionSearchHit {
   agentName: string;
   channel: string;
   snippet: string;
+  /** Who wrote the matching message. */
+  role?: ChatMessage['role'];
+  /** When the session was last used; single messages carry no time. */
+  lastActiveAt?: string;
 }
 
 export interface SessionStore {
@@ -50,6 +54,6 @@ export interface SessionStore {
   update(id: string, patch: Partial<StoredSession>): Promise<StoredSession | null>;
   list(userId?: string): Promise<StoredSession[]>;
   listActive(userId?: string): Promise<StoredSession[]>;
-  /** FTS-backed search when store supports it (SQLite). */
-  searchMessages?(query: string, limit?: number): Promise<SessionSearchHit[]>;
+  /** Search one person's sessions; without words in `query`, their latest sessions. */
+  searchMessages?(userId: string, query: string, limit?: number): Promise<SessionSearchHit[]>;
 }

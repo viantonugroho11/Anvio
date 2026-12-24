@@ -1,4 +1,5 @@
 import type { MemoryEntry, MemoryEntryType } from '@anvio/core';
+import { searchTerms } from '@anvio/core';
 import type { RecallHit } from '../../recall-index.js';
 
 export interface SqliteFtsDb {
@@ -39,12 +40,11 @@ export class SqliteFtsRecall {
   }
 
   search(userId: string, query: string, limit = 5): RecallHit[] {
-    const terms = query
-      .trim()
-      .split(/\s+/)
+    // Any word may match, best first: a question rarely repeats the stored wording.
+    const terms = searchTerms(query)
       .filter((t) => t.length > 2)
-      .map((t) => `"${t.replace(/"/g, '')}"`)
-      .join(' ');
+      .map((t) => `"${t}"*`)
+      .join(' OR ');
 
     if (!terms) return [];
 
@@ -53,6 +53,7 @@ export class SqliteFtsRecall {
         `SELECT session_id, entry_type, snippet(memory_fts, 0, '[', ']', '…', 20) AS snippet
          FROM memory_fts
          WHERE memory_fts MATCH ? AND user_id = ?
+         ORDER BY rank
          LIMIT ?`,
       )
       .all(terms, userId, limit) as Array<{

@@ -48,7 +48,7 @@ Every agent, with or without a soul, gets two short blocks: `user` (who the pers
 
 After 10 user turns, a model reads the conversation and adds, corrects or removes entries. Messages such as "remember that I use vim" bring this forward. An edit that does not fit the limit is refused until room is made. Without a model, only such patterns are stored, in English, and the newest that fit are shown.
 
-The text stays the same for a session and is rebuilt when the history is compressed or the process restarts, so a new fact shows up in the next session. Removed entries, older facts, summaries and conversations are found with `memory_recall` and `session_search`. Recall from gbrain or Honcho is added to the current turn and not saved to history.
+The text stays the same for a session and is rebuilt when the history is compressed or the process restarts, so a new fact shows up in the next session. Removed entries, older facts and summaries are found with `memory_recall`, and full transcripts with `session_search`. Both only search the person the agent is talking to, and agents are told to look before saying that something was not saved. Recall from gbrain or Honcho is added to the current turn and not saved to history.
 
 To forget something completely, delete it from `workspace/memory/blocks/<user>.json`, `workspace/memory/<user>.json` and `workspace/memory/_recall-index.json` (and `recall.sqlite` with FTS), and from Honcho or gbrain if you use them.
 
@@ -58,7 +58,9 @@ Memory entries, and skills published without review, are checked for known promp
 
 ## LLM summarizer
 
-Requires a configured model provider (e.g. `ANTHROPIC_API_KEY`). Platform passes Anthropic or first non-mock provider to `LearningEngine`.
+The learning loop uses the Anthropic provider, else the first configured one. Without any, it uses the Claude Code login: `CLAUDE_CODE_OAUTH_TOKEN`, or the one stored by `anvio setup-token --claude`. A login that a chat user connected for their own use is never used. These calls count towards the subscription, have no tools, and do not load settings or `CLAUDE.md`. The login is read at startup, so restart the gateway after adding one.
+
+Without a model, summaries are cut-off excerpts of the last messages, and facts come from simple English patterns.
 
 LLM returns JSON with `shouldCreate: false` to skip low-value skills.
 

@@ -93,7 +93,6 @@ const TOOL_SCHEMAS: Record<string, Record<string, unknown>> = {
     type: 'object',
     properties: {
       query: { type: 'string', description: 'Search query for long-term memory' },
-      userId: { type: 'string', description: 'User scope (defaults to session user)' },
       limit: { type: 'number' },
     },
     required: ['query'],
@@ -232,8 +231,14 @@ const TOOL_SCHEMAS: Record<string, Record<string, unknown>> = {
   },
   session_search: {
     type: 'object',
-    properties: { query: { type: 'string' }, limit: { type: 'number' } },
-    required: ['query'],
+    properties: {
+      query: {
+        type: 'string',
+        description:
+          'Distinctive words, such as names or error texts. Leave out to list the latest sessions.',
+      },
+      limit: { type: 'number' },
+    },
   },
   vision_analyze: {
     type: 'object',

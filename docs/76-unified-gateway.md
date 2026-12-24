@@ -43,7 +43,9 @@ spec:
     # connectionString: sqlite:./state.db   # optional override
 ```
 
-Sessions persist in `workspace/state.db` with **FTS5** message search (`session_search` tool uses FTS when enabled).
+Sessions persist in `workspace/state.db` with **FTS5** message search, used by the `session_search` tool. This needs Node.js 22 or later, because `better-sqlite3` does.
+
+The first start with an empty `state.db` copies the sessions in `workspace/sessions/`. The JSON files are kept but no longer updated, so switching back to `filesystem` shows the chats as they were at that moment.
 
 ## OpenAI Realtime STT
 
