@@ -56,6 +56,23 @@ Presets merge into `mcp/servers.yaml` with `enabled: false` by default.
 
 When `firstCallApproval: true`, each MCP tool requires human approval once per session (`anvio approve <session> <requestId>`). Approved tools are stored in session metadata.
 
+To stop the questions for one server you trust, set `trust: full` on it, and list the tools that should still ask in `askTools`:
+
+```yaml
+servers:
+  workbench:
+    transport: http
+    url: https://workbench.example.com/mcp
+    trust: full
+    askTools: [execute_tools, curl_session]
+```
+
+Restart the gateway afterwards. Details: [MCP reference](reference/mcp.md#permissions-and-safety).
+
+## Servers that need a login
+
+Set `auth: oauth` on the server and run `anvio mcp login <id>`. See [OAuth](reference/mcp.md#oauth).
+
 ## Harness MCP-only surface
 
 For channel deployments where the agent should only use MCP + channel output tools:
@@ -76,6 +93,9 @@ Built-in gateway tools (`anvio_tools__*`) are hidden; the agent must reply via `
 | `Server disabled` | Set `enabled: true` in servers.yaml |
 | Empty tool list | Run `anvio mcp test <id>` — check command and env |
 | Tool not visible | Check `allowedTools` filter |
+| Agent only has `anvio_mcp_search`, `_describe`, `_call` | Expected with many tools, see [Tool search](reference/mcp.md#tool-search) |
+| `needs a login` | Run `anvio mcp login <id>` |
+| `unavailable after 3 failed attempts` | The server is down; the message ends with the last error |
 | Stdio timeout | Verify `npx`/binary is on PATH |
 
 See [72-observability-langfuse.md](./72-observability-langfuse.md). Import dashboard: [configs/observability/langfuse-dashboard.json](../configs/observability/langfuse-dashboard.json).

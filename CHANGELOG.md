@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Trust per MCP server.** `trust: full` on a server in `mcp/servers.yaml` runs its tools without the first-call approval, and `askTools` lists the ones that still ask.
+- **Login for remote MCP servers.** Set `auth: oauth` and run `anvio mcp login <id>`. Tokens are stored encrypted and refreshed by the gateway.
+- **Tool search for large MCP catalogs.** Above about 10,000 tokens of MCP tool definitions, agents get three tools to search, describe and call them. Approvals and tool policies apply to the tool that is run. `toolSearch: off` turns it off.
+- **MCP tools stay current.** All pages of a server's tool list are read, changes a server announces are picked up, and a server that was down at startup is added once it answers.
+- **`timeoutSeconds` per MCP server.** Tools that report progress may run longer than the limit.
+
+### ⚠️ Behaviour changes
+
+- **MCP connections use the official SDK.** Servers that use `Content-Length` framing on stdio, or answer `initialize` with an incomplete result, no longer connect.
+- **A stdio server that cannot be listed has no tools.** It used to show a `ping` tool that did not work.
+- **Agents with many MCP tools see the search tools after this update.** Set `toolSearch: off` to keep the old behaviour.
+
+### Fixed
+
+- **Agents on `runtime: claude-code` see the full schema of each tool.** Nested fields, allowed values and descriptions were left out, so the model had to guess.
+- **A failed MCP tool call is reported as failed.** When a server answered with `isError`, Anvio passed it on as a success.
+- **`anvio mcp test` and `anvio mcp health` report why a server failed**, and exit when they are done.
+
 ## [2.17.0] - 2026-12-24
 
 **Learning no longer slows down tool calls, keeps the memory about each user up to date, and improves existing skills instead of only adding new ones. Skill changes can be undone (ADR-0041).**

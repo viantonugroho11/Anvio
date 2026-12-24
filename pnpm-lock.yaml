@@ -680,9 +680,15 @@ importers:
       '@anvio/storage':
         specifier: workspace:*
         version: link:../storage
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.2
+        version: 1.32.2(zod@4.6.7)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@anvio/workspace':
         specifier: workspace:*

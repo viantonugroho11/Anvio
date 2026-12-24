@@ -18,7 +18,7 @@ function setup(answer: boolean, enabled = true) {
       summary: `Run ${toolName}`,
       input: {},
     });
-  return { ask, mcpGate, request };
+  return { ask, mcpGate, port, request };
 }
 
 describe('createRuntimeApprovalPort', () => {
@@ -45,6 +45,42 @@ describe('createRuntimeApprovalPort', () => {
     const { ask, request } = setup(false, false);
     expect((await request(MCP_TOOL)).approved).toBe(true);
     expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('decides anvio_mcp_call by the tool it names, and lets a search through', async () => {
+    const { ask, mcpGate, port } = setup(true);
+    const request = (toolName: string, input: Record<string, unknown>) =>
+      port.requestApproval({
+        sessionId: 's1',
+        agentId: 'assistant',
+        userId: 'telegram:1',
+        channel: 'telegram',
+        toolName: `mcp__anvio__${toolName}`,
+        summary: `Run ${toolName}`,
+        input,
+      });
+    expect((await request('anvio_mcp_search', { query: 'x' })).approved).toBe(true);
+    expect(ask).not.toHaveBeenCalled();
+
+    const call = { name: 'anvio_mcp__workbench__execute', arguments: { a: 1 } };
+    await request('anvio_mcp_call', call);
+    await request('anvio_mcp_call', call);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask).toHaveBeenCalledWith(
+      's1',
+      'telegram',
+      'Run anvio_mcp__workbench__execute',
+      'mcp__anvio__anvio_mcp__workbench__execute',
+      { a: 1 },
+    );
+    expect(await mcpGate.isApproved('s1', 'workbench', 'execute')).toBe(true);
+
+    await request('anvio_mcp_call', { ...call, name: 'anvio_mcp__workbench__delete' });
+    expect(ask).toHaveBeenCalledTimes(2);
+    // Not an MCP tool: never settled by an MCP approval.
+    await request('anvio_mcp_call', { name: 'anvio_tools__shell', arguments: {} });
+    await request('anvio_mcp_call', { name: 'anvio_tools__shell', arguments: {} });
+    expect(ask).toHaveBeenCalledTimes(4);
   });
 
   it('asks every time for tools outside the MCP catalog, whatever the setting', async () => {

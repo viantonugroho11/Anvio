@@ -99,7 +99,7 @@ Execution is incremental on the existing packages, not a greenfield repository l
 | Decision                                                                             | Reference                                                     |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
 | Accept or reject the implemented PROPOSED ADRs (0026, 0032, 0033, 0035)              | [adr/README.md](adr/README.md#owner-decisions-pending)        |
-| Keep the in-house MCP client or migrate to the SDK client                            | [ADR-0039](adr/0039-in-house-mcp-client.md)                   |
+| Accept the MCP client on the official SDK (implemented)                              | [ADR-0042](adr/0042-official-mcp-sdk-client-and-tool-search.md) |
 | Semantic memory: implement or deprecate                                              | [ADR-0004](adr/0004-qdrant.md)                                |
 | Update user-facing "Local-First" strings in the CLI help banner and package metadata | [ADR-0038](adr/0038-extensible-agent-platform-positioning.md) |
 

@@ -79,10 +79,7 @@ describe('McpToolPort × McpFirstCallGate', () => {
     const bridge = makeBridge();
     const port = new McpToolPort(makeInnerPort(), { mcpBridge: bridge, gate });
 
-    const res = await port.call(
-      { name: 'anvio_mcp__github__search_code', arguments: {} },
-      ctx,
-    );
+    const res = await port.call({ name: 'anvio_mcp__github__search_code', arguments: {} }, ctx);
     expect(res.status).toBe('completed');
     expect(bridge.callTool).toHaveBeenCalledOnce();
   });
@@ -104,10 +101,7 @@ describe('McpToolPort × McpFirstCallGate', () => {
     const port = new McpToolPort(makeInnerPort(), { mcpBridge: makeBridge(), gate });
 
     await gate.approve('s1', 'github', 'search_code');
-    const res = await port.call(
-      { name: 'anvio_mcp__github__create_issue', arguments: {} },
-      ctx,
-    );
+    const res = await port.call({ name: 'anvio_mcp__github__create_issue', arguments: {} }, ctx);
     expect(res.status).toBe('pending_approval');
   });
 

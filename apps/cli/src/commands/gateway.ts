@@ -4,8 +4,9 @@ import {
   createIntegrationRegistry,
   createMcpBridge,
   listMcpPresets,
+  loginMcpServer,
 } from '@anvio/integrations';
-import { exitOnShutdownSignals, startUnifiedGateway } from '@anvio/platform';
+import { exitOnShutdownSignals, openMcpOAuthStore, startUnifiedGateway } from '@anvio/platform';
 import { FilesystemStorageProvider } from '@anvio/storage';
 import {
   listTrash,
@@ -20,6 +21,7 @@ import {
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { gatewayPidPath, resolveWorkspacePath } from '../cli-context.js';
 
 export async function cmdGateway(sub: string[]) {
@@ -121,7 +123,8 @@ export async function cmdMcp(sub: string[]) {
   const storage = new FilesystemStorageProvider(wsPath);
   const registry = createIntegrationRegistry(storage);
   await registry.load();
-  const bridge = createMcpBridge(registry);
+  const oauthStore = await openMcpOAuthStore(wsPath);
+  const bridge = createMcpBridge(registry, { oauthStore });
 
   switch (action) {
     case 'list': {
@@ -141,11 +144,50 @@ export async function cmdMcp(sub: string[]) {
       }
       const result = await bridge.testServer(serverId);
       console.log(JSON.stringify(result, null, 2));
+      await bridge.close();
       break;
     }
     case 'health': {
       const report = await bridge.getHealthReport();
       console.log(JSON.stringify(report, null, 2));
+      await bridge.close();
+      break;
+    }
+    case 'login': {
+      const serverId = sub[1];
+      const entry = serverId ? await registry.get(serverId) : null;
+      if (!serverId || !entry) {
+        console.error(
+          serverId ? `Unknown server: ${serverId}` : 'Usage: anvio mcp login <serverId>',
+        );
+        process.exit(1);
+      }
+      if (!oauthStore) {
+        console.error('Set ANVIO_CONNECTION_ENCRYPTION_KEY first: it encrypts the stored login.');
+        process.exit(1);
+      }
+      const terminal = createInterface({ input: process.stdin, output: process.stdout });
+      try {
+        await loginMcpServer({
+          serverId,
+          spec: entry.server,
+          store: oauthStore,
+          openUrl: (url) => {
+            console.log(`Open this URL in a browser:\n\n  ${url}\n`);
+            console.log(
+              'Browser on another machine? It ends on a 127.0.0.1 page that does not load.\nPaste the address of that page here:',
+            );
+          },
+          pastedUrl: new Promise((resolve) => terminal.once('line', resolve)),
+        });
+      } finally {
+        terminal.close();
+      }
+      console.log(
+        entry.server.auth === 'oauth'
+          ? `Logged in to ${serverId}. A running gateway picks it up within 5 minutes.`
+          : `Logged in to ${serverId}. Set auth: oauth on it in mcp/servers.yaml to use the login.`,
+      );
       break;
     }
     case 'preset': {
@@ -181,7 +223,7 @@ export async function cmdMcp(sub: string[]) {
       break;
     }
     default:
-      console.error('Usage: anvio mcp list|test|health|preset list|apply <name>');
+      console.error('Usage: anvio mcp list|test|health|login <id>|preset list|apply <name>');
       process.exit(1);
   }
 }

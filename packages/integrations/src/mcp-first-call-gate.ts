@@ -1,3 +1,5 @@
+import type { McpServerSpec } from '@anvio/core';
+
 const MCP_TOOL_PREFIX = 'anvio_mcp__';
 
 export function formatMcpToolName(serverId: string, toolName: string): string {
@@ -19,8 +21,15 @@ export function mcpApprovalKey(serverId: string, toolName: string): string {
   return `${serverId}/${toolName}`;
 }
 
+/** The approval part of a server's entry in servers.yaml. */
+export type McpServerTrustPolicy = Pick<McpServerSpec, 'trust' | 'askTools'>;
+
 export interface McpFirstCallGateOptions {
+  /** Whether servers without their own `trust` ask on first use. */
   enabled?: boolean;
+  getServerPolicy?: (
+    serverId: string,
+  ) => Promise<McpServerTrustPolicy | undefined> | McpServerTrustPolicy | undefined;
   getApproved?: (sessionId: string) => Promise<string[]> | string[];
   persistApproved?: (sessionId: string, keys: string[]) => Promise<void> | void;
 }
@@ -29,11 +38,13 @@ export interface McpFirstCallGateOptions {
 export class McpFirstCallGate {
   private readonly memory = new Map<string, Set<string>>();
   private readonly enabled: boolean;
+  private readonly getServerPolicy?: McpFirstCallGateOptions['getServerPolicy'];
   private readonly getApproved?: McpFirstCallGateOptions['getApproved'];
   private readonly persistApproved?: McpFirstCallGateOptions['persistApproved'];
 
   constructor(options: McpFirstCallGateOptions = {}) {
     this.enabled = options.enabled ?? true;
+    this.getServerPolicy = options.getServerPolicy;
     this.getApproved = options.getApproved;
     this.persistApproved = options.persistApproved;
   }
@@ -63,15 +74,20 @@ export class McpFirstCallGate {
     return true;
   }
 
-  /** True when an MCP tool may run without asking: the gate is off, or it was approved here. */
+  /** True when a human must still approve this tool before it runs in this session. */
+  async needsApproval(sessionId: string, serverId: string, toolName: string): Promise<boolean> {
+    const policy = await this.getServerPolicy?.(serverId);
+    const asks =
+      policy?.askTools?.includes(toolName) ||
+      (policy?.trust ? policy.trust === 'ask' : this.enabled);
+    return asks && !(await this.isApproved(sessionId, serverId, toolName));
+  }
+
+  /** `needsApproval` for a full `anvio_mcp__server__tool` name; malformed names are not allowed. */
   async isToolNameAllowed(sessionId: string, fullToolName: string): Promise<boolean> {
     const parsed = parseMcpToolName(fullToolName);
     if (!parsed) return false;
-    return !this.enabled || this.isApproved(sessionId, parsed.serverId, parsed.toolName);
-  }
-
-  requiresApproval(): boolean {
-    return this.enabled;
+    return !(await this.needsApproval(sessionId, parsed.serverId, parsed.toolName));
   }
 
   resetSession(sessionId: string): void {

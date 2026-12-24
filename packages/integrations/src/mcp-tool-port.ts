@@ -11,6 +11,15 @@ import {
   type McpFirstCallGate,
   parseMcpToolName,
 } from './mcp-first-call-gate.js';
+import {
+  MCP_CALL_TOOL,
+  MCP_DESCRIBE_TOOL,
+  MCP_SEARCH_TOOL,
+  MCP_SEARCH_TOOLS,
+  shouldUseToolSearch,
+  toolSearchDefinitions,
+  type McpToolSearchMode,
+} from './mcp-tool-search.js';
 
 export interface McpToolPortOptions {
   mcpBridge: McpBridge;
@@ -18,6 +27,8 @@ export interface McpToolPortOptions {
   /** Pre-loaded MCP tool full names (anvio_mcp__server__tool). */
   mcpToolNames?: string[];
   mcpToolDefinitions?: ModelToolDefinition[];
+  /** Replace the MCP tools with three search tools (ADR-0042); off when omitted. */
+  toolSearch?: { mode: McpToolSearchMode; thresholdTokens: number };
 }
 
 function mapMcpStatus(status: 'completed' | 'failed' | 'skipped'): BuiltinToolResult['status'] {
@@ -55,6 +66,8 @@ function pendingApprovalResult(
 export class McpToolPort implements RuntimeToolPort {
   private mcpToolNames: string[];
   private mcpToolDefinitions: ModelToolDefinition[];
+  /** What the model is shown: the MCP tools themselves, or the search tools. */
+  private visible: { names: string[]; definitions: ModelToolDefinition[]; search: boolean };
 
   constructor(
     private readonly inner: RuntimeToolPort,
@@ -62,20 +75,70 @@ export class McpToolPort implements RuntimeToolPort {
   ) {
     this.mcpToolNames = options.mcpToolNames ?? [];
     this.mcpToolDefinitions = options.mcpToolDefinitions ?? [];
+    this.visible = this.computeVisible();
   }
 
   /** Swap the MCP catalog in place after a server is added or removed (ADR-0036). */
   setCatalog(catalog: { names: string[]; definitions: ModelToolDefinition[] }): void {
     this.mcpToolNames = catalog.names;
     this.mcpToolDefinitions = catalog.definitions;
+    this.visible = this.computeVisible();
+  }
+
+  /** Swap the tools of one server, keeping its place in the list. */
+  setServerCatalog(
+    serverId: string,
+    catalog: { names: string[]; definitions: ModelToolDefinition[] },
+  ): void {
+    const isOwn = (name: string) => parseMcpToolName(name)?.serverId === serverId;
+    this.setCatalog({
+      names: replaceOwn(this.mcpToolNames, isOwn, catalog.names),
+      definitions: replaceOwn(
+        this.mcpToolDefinitions,
+        (tool) => isOwn(tool.name),
+        catalog.definitions,
+      ),
+    });
+  }
+
+  /** Every MCP tool, also while the model only sees the search tools. */
+  getCatalog(): ModelToolDefinition[] {
+    return this.mcpToolDefinitions;
+  }
+
+  private computeVisible(): typeof this.visible {
+    const { mode, thresholdTokens } = this.options.toolSearch ?? {
+      mode: 'off',
+      thresholdTokens: 0,
+    };
+    if (!shouldUseToolSearch(mode, thresholdTokens, this.mcpToolDefinitions)) {
+      return { names: this.mcpToolNames, definitions: this.mcpToolDefinitions, search: false };
+    }
+    return {
+      names: MCP_SEARCH_TOOLS,
+      definitions: toolSearchDefinitions(this.mcpToolDefinitions),
+      search: true,
+    };
   }
 
   listTools(): string[] {
-    return [...this.inner.listTools(), ...this.mcpToolNames];
+    return [...this.inner.listTools(), ...this.visible.names];
   }
 
   getToolInstructions(): string {
     if (this.mcpToolNames.length === 0) return this.inner.getToolInstructions();
+    if (this.visible.search) {
+      return [
+        this.inner.getToolInstructions(),
+        [
+          '## MCP tools',
+          `Tools of the connected MCP servers are loaded on demand: find one with ${MCP_SEARCH_TOOL}, load its schema with ${MCP_DESCRIBE_TOOL}, run it with ${MCP_CALL_TOOL}.`,
+          'First use of each MCP tool per session may require human approval.',
+        ].join('\n'),
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+    }
     const mcpLines = this.mcpToolDefinitions
       .map((tool) => `- ${tool.name}: ${tool.description}`)
       .join('\n');
@@ -95,7 +158,7 @@ export class McpToolPort implements RuntimeToolPort {
 
   getModelToolDefinitions(): ModelToolDefinition[] {
     const inner = this.inner.getModelToolDefinitions?.() ?? [];
-    return [...inner, ...this.mcpToolDefinitions];
+    return [...inner, ...this.visible.definitions];
   }
 
   async call(call: BuiltinToolCall, ctx: RuntimeToolContext): Promise<BuiltinToolResult> {
@@ -114,10 +177,7 @@ export class McpToolPort implements RuntimeToolPort {
     }
 
     const { serverId, toolName } = parsed;
-    if (
-      this.options.gate.requiresApproval() &&
-      !(await this.options.gate.isApproved(ctx.sessionId, serverId, toolName))
-    ) {
+    if (await this.options.gate.needsApproval(ctx.sessionId, serverId, toolName)) {
       return pendingApprovalResult(call, serverId, toolName);
     }
 
@@ -136,9 +196,17 @@ export class McpToolPort implements RuntimeToolPort {
   }
 }
 
+function replaceOwn<T>(items: T[], isOwn: (item: T) => boolean, replacement: T[]): T[] {
+  const first = items.findIndex(isOwn);
+  const at = first < 0 ? items.length : first;
+  const others = items.filter((item) => !isOwn(item));
+  return [...others.slice(0, at), ...replacement, ...others.slice(at)];
+}
+
 export interface McpServerCatalogEntry {
   id: string;
   allowedTools?: string[];
+  askTools?: string[];
 }
 
 /** Model APIs reject these at the schema root, failing the whole request. */
@@ -164,8 +232,17 @@ export async function loadMcpToolCatalog(
   const names: string[] = [];
   const definitions: ModelToolDefinition[] = [];
 
-  for (const { id: serverId, allowedTools } of servers) {
-    const tools = await mcpBridge.listTools(serverId);
+  // Connecting is the slow part, so servers are listed at the same time.
+  const listed = await Promise.all(servers.map(({ id }) => mcpBridge.listTools(id)));
+  for (const [index, { id: serverId, allowedTools, askTools }] of servers.entries()) {
+    const tools = listed[index]!;
+    // A misspelt name protects nothing: on a trusted server the real tool would run unasked.
+    const unknown = askTools?.filter((name) => !tools.some((tool) => tool.name === name)) ?? [];
+    if (tools.length > 0 && unknown.length > 0 && !mcpBridge.getListError(serverId)) {
+      console.warn(
+        `[mcp] ${serverId}: askTools names tools this server does not offer: ${unknown.join(', ')}`,
+      );
+    }
     for (const tool of tools) {
       if (allowedTools && allowedTools.length > 0 && !allowedTools.includes(tool.name)) {
         continue;
@@ -183,7 +260,10 @@ export async function loadMcpToolCatalog(
   return { names, definitions };
 }
 
-export function createMcpToolPort(inner: RuntimeToolPort, options: McpToolPortOptions): McpToolPort {
+export function createMcpToolPort(
+  inner: RuntimeToolPort,
+  options: McpToolPortOptions,
+): McpToolPort {
   return new McpToolPort(inner, options);
 }
 

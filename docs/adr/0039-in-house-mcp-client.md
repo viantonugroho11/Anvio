@@ -4,6 +4,8 @@
 - **Date:** 2026-10-25
 - **Related:** [ADR-0006](0006-mcp-architecture.md) ("Official MCP SDK + registry pattern"), [ADR-0036](0036-agent-managed-skills-and-mcp-servers.md), [ADR-0037](0037-remote-mcp-servers-over-http.md), audit phase 3 finding G-33, post-refactoring fix PR-02
 
+> **Update 2026-12-24:** the code has moved to the SDK client; see [ADR-0042](0042-official-mcp-sdk-client-and-tool-search.md) (Proposed), which keeps the `McpBridge` surface as point 3 asks.
+
 ## Context
 
 [ADR-0006](0006-mcp-architecture.md) decided on "Official MCP SDK + registry pattern". The registry pattern was implemented (`packages/integrations/src/integration-registry.ts`). The client side was not built on the official SDK:

@@ -7,7 +7,8 @@ import {
   createMcpFirstCallGate,
   createMcpStdioClient,
   createMcpToolPort,
-  loadMcpToolCatalog,
+  createMcpToolSearchPort,
+  McpCatalogSync,
   assertAgentPlaceholdersAllowed,
   unsetPlaceholders,
 } from '@anvio/integrations';
@@ -21,6 +22,7 @@ import {
 } from '@anvio/channels';
 import { createAuthProvider } from '@anvio/auth';
 import { agentToolPolicy, parseAutomationDefinition } from '@anvio/core';
+import { openMcpOAuthStore } from './mcp-oauth-store.js';
 import { createPolicyEnforcingToolPort } from './tool-policy-port.js';
 import type {
   ChannelHubPort,
@@ -264,7 +266,9 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
   // call at the tool-gateway wiring will hit the already-loaded value.
   const integrationRegistry = createIntegrationRegistry(workspace.storage);
   const mcpConfig = await integrationRegistry.load();
-  const mcpBridge = createMcpBridge(integrationRegistry);
+  const mcpBridge = createMcpBridge(integrationRegistry, {
+    oauthStore: await openMcpOAuthStore(workspace.rootDir),
+  });
 
   // Slash-command registry — ADR-0023. Composed from the workspace loader
   // (agents + skills) and the learning engine's draft list, plus the
@@ -436,14 +440,9 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     );
   });
 
-  const enabledMcpServers = (await integrationRegistry.listEnabled()).map((entry) => ({
-    id: entry.id,
-    allowedTools: entry.server.allowedTools,
-  }));
-  const mcpCatalog = await loadMcpToolCatalog(mcpBridge, enabledMcpServers);
-
   const mcpFirstCallGate = createMcpFirstCallGate({
     enabled: mcpConfig.spec.firstCallApproval !== false,
+    getServerPolicy: async (serverId) => (await integrationRegistry.get(serverId))?.server,
     getApproved: async (sessionId) => {
       const stored = await workspace.sessions.get(sessionId);
       const keys = stored?.metadata?.mcpApprovedTools;
@@ -468,11 +467,13 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
   const mcpToolPort = createMcpToolPort(toolPort, {
     mcpBridge,
     gate: mcpFirstCallGate,
-    mcpToolNames: mcpCatalog.names,
-    mcpToolDefinitions: mcpCatalog.definitions,
+    toolSearch: {
+      mode: mcpConfig.spec.toolSearch,
+      thresholdTokens: mcpConfig.spec.toolSearchThresholdTokens,
+    },
   });
   toolPort = mcpToolPort;
-  // Outermost: one policy decision per call, whatever the tool kind (T-006).
+  // One policy decision per call, whatever the tool kind (T-006).
   toolPort = createPolicyEnforcingToolPort(
     toolPort,
     {
@@ -488,15 +489,21 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     },
     toolApprovals,
   );
-  const reloadMcpCatalog = async () => {
-    const servers = (await integrationRegistry.listEnabled()).map((entry) => ({
-      id: entry.id,
-      allowedTools: entry.server.allowedTools,
-    }));
-    const catalog = await loadMcpToolCatalog(mcpBridge, servers);
-    mcpToolPort.setCatalog(catalog);
-    return catalog;
-  };
+  // Outermost, so that everything inside sees the MCP tool a search call stands for.
+  toolPort = createMcpToolSearchPort(toolPort, mcpToolPort);
+
+  const mcpCatalogSync = new McpCatalogSync({
+    bridge: mcpBridge,
+    port: mcpToolPort,
+    listServers: async () =>
+      (await integrationRegistry.listEnabled()).map((entry) => ({
+        id: entry.id,
+        allowedTools: entry.server.allowedTools,
+        askTools: entry.server.askTools,
+      })),
+  });
+  const reloadMcpCatalog = () => mcpCatalogSync.loadAll();
+  await reloadMcpCatalog();
 
   // Credential pools reach the request path for the first time here. Without a
   // passphrase the feature stays off rather than falling back to a known key:
@@ -1152,6 +1159,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
         // platform (and in a restarted daemon, accumulated one set per restart).
         name: 'mcp servers',
         run: async () => {
+          mcpCatalogSync.stop();
           await Promise.all([mcpBridge.close(), gbrain.gbrainClient?.close?.()]);
         },
       },
@@ -1241,6 +1249,7 @@ export {
   type PluginRemoveResult,
 } from './plugins/plugin-manager.js';
 export { findRepoRoot, findWorkspacePath } from './find-workspace.js';
+export { openMcpOAuthStore } from './mcp-oauth-store.js';
 export { publishAgentRunCompleted, finalizeAgentRun } from './agent-run.js';
 export {
   createTokenUsageAudit,
