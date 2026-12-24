@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`anvio init` no longer overwrites a workspace.** Running it again replaced seven config files, `anvio.yaml` and `mcp/servers.yaml` among them, with the defaults. Existing files are now kept and only missing ones are added.
+- **`anvio init` uses `ANVIO_WORKSPACE`.** Without a path it always wrote to `~/.anvio/workspace`. A path argument still comes first.
+
 ## [2.18.0] - 2026-12-24
 
 **MCP moves to the official SDK: remote servers can use OAuth, tool lists stay current, and large catalogs no longer fill the model's context (ADR-0042).**

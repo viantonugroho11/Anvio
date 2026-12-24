@@ -10,6 +10,7 @@ import {
   trajectoryToMarkdown,
 } from '@anvio/platform';
 import { Workspace } from '@anvio/workspace';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import {
@@ -20,13 +21,19 @@ import {
 } from '../cli-context.js';
 
 export async function cmdInit(targetPath?: string) {
-  const root = path.resolve(targetPath ?? defaultWorkspacePath());
+  const configured = path.resolve(process.env.ANVIO_WORKSPACE || defaultWorkspacePath());
+  const root = targetPath ? path.resolve(targetPath) : configured;
+  const existed = existsSync(path.join(root, 'anvio.yaml'));
   await Workspace.init(root);
   const starter = await writeStarterAgent(root);
-  console.log(`Workspace initialized at ${root}`);
+  console.log(
+    existed
+      ? `Workspace already exists at ${root}. Existing files were kept; missing ones were added.`
+      : `Workspace initialized at ${root}`,
+  );
   if (starter)
     console.log('Created starter agent: agents/assistant.md (persona: personas/assistant.md)');
-  if (root !== defaultWorkspacePath() && !process.env.ANVIO_WORKSPACE) {
+  if (root !== configured) {
     console.log(`Use it with: export ANVIO_WORKSPACE=${root}`);
   }
   console.log(

@@ -13,21 +13,21 @@ Without `ANVIO_WORKSPACE`, the CLI uses `./workspace` when the current directory
 
 ## Core
 
-| Command                                                                       | Purpose                                                 |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `anvio init [path]`                                                           | Create a workspace scaffold (no agents or personas yet) |
-| `anvio workspace validate`                                                    | Validate workspace structure and config                 |
-| `anvio agents list`                                                           | List configured agents                                  |
-| `anvio chat [--agent NAME]`                                                   | Interactive chat session                                |
-| `anvio run <agent> [message]`                                                 | Run one task; `--detach` runs it in the background      |
-| `anvio sessions list` · `anvio status [sessionId]` · `anvio logs <sessionId>` | Inspect sessions                                        |
-| `anvio session 1on1 [--agent NAME]`                                           | Dedicated 1-on-1 CLI session                            |
-| `anvio session export <id> [--md]`                                            | Export a session trajectory                             |
-| `anvio approve <session> <id>`                                                | Approve a pending tool request                          |
-| `anvio stop <sessionId>`                                                      | Stop a running session                                  |
-| `anvio inbox <sessionId> <msg>`                                               | Inject an instruction into a running agent              |
-| `anvio worktree list\|create\|remove`                                         | Git worktree isolation per session                      |
-| `anvio trash list\|rm\|restore\|prune`                                        | Workspace soft-delete and restore                       |
+| Command                                                                       | Purpose                                                                                                                |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `anvio init [path]`                                                           | Create a workspace with a starter agent at `path`, `$ANVIO_WORKSPACE` or `~/.anvio/workspace`. Existing files are kept |
+| `anvio workspace validate`                                                    | Validate workspace structure and config                                                                                |
+| `anvio agents list`                                                           | List configured agents                                                                                                 |
+| `anvio chat [--agent NAME]`                                                   | Interactive chat session                                                                                               |
+| `anvio run <agent> [message]`                                                 | Run one task; `--detach` runs it in the background                                                                     |
+| `anvio sessions list` · `anvio status [sessionId]` · `anvio logs <sessionId>` | Inspect sessions                                                                                                       |
+| `anvio session 1on1 [--agent NAME]`                                           | Dedicated 1-on-1 CLI session                                                                                           |
+| `anvio session export <id> [--md]`                                            | Export a session trajectory                                                                                            |
+| `anvio approve <session> <id>`                                                | Approve a pending tool request                                                                                         |
+| `anvio stop <sessionId>`                                                      | Stop a running session                                                                                                 |
+| `anvio inbox <sessionId> <msg>`                                               | Inject an instruction into a running agent                                                                             |
+| `anvio worktree list\|create\|remove`                                         | Git worktree isolation per session                                                                                     |
+| `anvio trash list\|rm\|restore\|prune`                                        | Workspace soft-delete and restore                                                                                      |
 
 ## Gateway and channels
 

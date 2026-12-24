@@ -206,7 +206,7 @@ function printHelp() {
   console.log(`Anvio — Local-First AI Agent Operating System
 
 Core
-  anvio init [path]                    Create a workspace with a starter agent (default ~/.anvio/workspace)
+  anvio init [path]                    Create a workspace with a starter agent (default $ANVIO_WORKSPACE, else ~/.anvio/workspace)
   anvio --version                      Print the CLI version
   anvio agents list                    List configured agents
   anvio chat [--agent NAME]            Interactive chat session

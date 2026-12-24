@@ -111,6 +111,7 @@ export class Workspace {
     return new Workspace(rootDir, config, sessions);
   }
 
+  /** Create the directories and default config files that are missing; never overwrites one. */
   static async init(rootDir: string): Promise<Workspace> {
     for (const dir of WORKSPACE_DIRS) {
       await fs.mkdir(path.join(rootDir, dir), { recursive: true });
@@ -122,18 +123,27 @@ export class Workspace {
     await fs.mkdir(path.join(rootDir, 'connections', '_state'), { recursive: true });
     await fs.mkdir(path.join(rootDir, 'skills', '_drafts'), { recursive: true });
     await fs.mkdir(path.join(rootDir, 'knowledge'), { recursive: true });
-    await fs.writeFile(path.join(rootDir, 'anvio.yaml'), defaultAnvioYaml(), 'utf-8');
-    await fs.writeFile(path.join(rootDir, 'providers/routing.yaml'), defaultRoutingYaml(), 'utf-8');
-    await fs.writeFile(path.join(rootDir, 'mcp/servers.yaml'), defaultMcpServersYaml(), 'utf-8');
-    await fs.writeFile(path.join(rootDir, 'hooks/hooks.yaml'), defaultHooksYaml(), 'utf-8');
-    await fs.writeFile(path.join(rootDir, 'harness/defaults.yaml'), defaultHarnessYaml(), 'utf-8');
-    await fs.writeFile(
-      path.join(rootDir, 'harness/channel-profiles.yaml'),
-      defaultHarnessProfilesYaml(),
-      'utf-8',
-    );
-    await fs.writeFile(path.join(rootDir, 'tools/gateway.yaml'), defaultToolGatewayYaml(), 'utf-8');
+    const defaults: Record<string, string> = {
+      'anvio.yaml': defaultAnvioYaml(),
+      'providers/routing.yaml': defaultRoutingYaml(),
+      'mcp/servers.yaml': defaultMcpServersYaml(),
+      'hooks/hooks.yaml': defaultHooksYaml(),
+      'harness/defaults.yaml': defaultHarnessYaml(),
+      'harness/channel-profiles.yaml': defaultHarnessProfilesYaml(),
+      'tools/gateway.yaml': defaultToolGatewayYaml(),
+    };
+    for (const [file, content] of Object.entries(defaults)) {
+      await writeIfMissing(path.join(rootDir, file), content);
+    }
     return Workspace.open(rootDir);
+  }
+}
+
+async function writeIfMissing(file: string, content: string): Promise<void> {
+  try {
+    await fs.writeFile(file, content, { encoding: 'utf-8', flag: 'wx' });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
   }
 }
 
