@@ -182,6 +182,8 @@ Features:
 - Long-polling via Telegram Bot API (no webhook required)
 - Forum topic support via `message_thread_id`
 - Inline Approve/Reject buttons for tool approvals
+- Replies include the message they answer, or the part of it the user selected
+- Photos, documents, video and audio, also those in the message replied to, are saved in `artifacts/inbound/<session>/` and the agent gets the path. Telegram's limit is 20 MB. Files are only fetched for senders the harness lets through, and they are not cleaned up. Each picture of an album arrives as its own message.
 
 > **Bot answers `/commands` but never replies to plain DMs?** The harness
 > engagement profile decides this. `anvio init` scaffolds

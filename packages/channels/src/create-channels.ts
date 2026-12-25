@@ -15,6 +15,7 @@ import { ChannelSessionBridge } from './channel-session-bridge.js';
 import { CliChannel } from './cli-channel.js';
 import { DiscordChannel } from './discord.js';
 import { EmailChannel } from './email.js';
+import { composeInboundContent } from './inbound-context.js';
 import { FeishuChannel } from './feishu-channel.js';
 import { GoogleChatChannel } from './google-chat.js';
 import { MatrixChannel } from './matrix.js';
@@ -124,6 +125,8 @@ export interface CreateChannelHubOptions {
   eventBus: EventBusLike;
   defaultAgent: string;
   defaultUserId: string;
+  /** Where files sent by users are saved; without it they cannot be received. */
+  workspaceRoot?: string;
   channels?: ChannelConfig;
   onApproval?: (
     sessionId: string,
@@ -245,6 +248,7 @@ export function createChannelHub(options: CreateChannelHubOptions): ChannelHubBu
     options.harness,
     options.slashCommands,
     hub,
+    options.workspaceRoot,
   );
   const onApproval =
     options.onApproval ??
@@ -512,6 +516,7 @@ function createInboundHandler(
   harness?: HarnessGatewayPort,
   slashCommands?: SlashCommandRegistry,
   hub?: ChannelHub,
+  workspaceRoot?: string,
 ): (message: InboundMessage) => Promise<void> {
   return async (message) => {
     // Slash-command router — ADR-0023. Runs BEFORE the harness gate so
@@ -569,9 +574,8 @@ function createInboundHandler(
     // command and returns empty content (issue #54). Zero-width space is
     // invisible in the transcript. Belt-and-suspenders alongside the
     // runtime-side escape in ClaudeCodeRuntime.
-    const publishedContent = message.content.startsWith('/')
-      ? `\u200b${message.content}`
-      : message.content;
+    const content = await composeInboundContent(message, workspaceRoot);
+    const publishedContent = content.startsWith('/') ? `\u200b${content}` : content;
     await eventBus.publish(EventSubjects.AGENT_RUN_REQUESTED, 'anvio.agent.run.requested', {
       sessionId: message.sessionId,
       userId: message.userId,

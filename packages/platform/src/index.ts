@@ -317,6 +317,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     eventBus,
     defaultAgent,
     defaultUserId: spec.defaultUserId,
+    workspaceRoot: workspacePath,
     channels: spec.channels,
     harness,
     slashCommands,
