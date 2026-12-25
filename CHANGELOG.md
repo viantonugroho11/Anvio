@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Agents know that past chats are stored.** They are told to use `session_search` before saying that a chat was not saved. Without a query it lists the latest sessions.
 - **Switching to `storage.provider: sqlite` keeps the chats.** An empty `state.db` takes over the sessions in `workspace/sessions/`; the files are kept.
 
+- **Telegram: agents see the message a user replies to, and photos and files.** Only the text of a message reached the agent, and a photo or file with a caption was dropped without an answer. Files are saved in `artifacts/inbound/`, up to 20 MB each.
+
 ### Fixed
 
 - **Agents know that chats can become skills.** They told users that Anvio has no such feature. They now name the actual settings, `/capture` and `/promote`.

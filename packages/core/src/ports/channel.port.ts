@@ -12,7 +12,16 @@ export interface InboundMessage {
   channel: ChannelType;
   /** Maps external thread/topic to agent session */
   channelThreadId?: string;
+  /** The message this one replies to. */
+  quoted?: { from: string; text: string };
+  /** Loaded only after the harness gate lets the sender through. */
+  files?: InboundFile[];
   metadata?: Record<string, unknown>;
+}
+
+export interface InboundFile {
+  filename: string;
+  load(): Promise<Uint8Array>;
 }
 
 export interface OutboundMessage {

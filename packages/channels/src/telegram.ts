@@ -1,6 +1,7 @@
 import type {
   ApprovalRequestMessage,
   ChannelType,
+  InboundFile,
   OutboundAttachment,
   OutboundMessage,
   SessionStore,
@@ -47,18 +48,35 @@ interface TelegramMessageEntity {
   user?: { id: number; username?: string };
 }
 
+interface TelegramFile {
+  file_id: string;
+  file_name?: string;
+}
+
+/** The parts a message and the message it replies to have in common. */
+interface TelegramContent {
+  text?: string;
+  caption?: string;
+  /** The same picture in several sizes, smallest first. */
+  photo?: TelegramFile[];
+  document?: TelegramFile;
+  video?: TelegramFile;
+  audio?: TelegramFile;
+}
+
 interface TelegramUpdate {
   update_id: number;
-  message?: {
+  message?: TelegramContent & {
     message_id: number;
-    text?: string;
-    caption?: string;
     entities?: TelegramMessageEntity[];
     caption_entities?: TelegramMessageEntity[];
     voice?: { file_id: string; mime_type?: string; duration?: number };
     chat: { id: number; type: string };
     message_thread_id?: number;
     from?: { id: number; username?: string };
+    reply_to_message?: TelegramContent & { from?: { id: number; is_bot?: boolean } };
+    /** Set when the user selected a part of the message they reply to. */
+    quote?: { text: string };
   };
   callback_query?: {
     id: string;
@@ -104,6 +122,16 @@ function parseChatTarget(session: {
     chatId: parseInt(match[1]!, 10),
     messageThreadId: topic > 0 ? topic : undefined,
   };
+}
+
+function quotedMessage(
+  msg: NonNullable<TelegramUpdate['message']>,
+): { from: string; text: string } | undefined {
+  const original = msg.reply_to_message;
+  const text = msg.quote?.text ?? original?.text ?? original?.caption;
+  if (!text) return undefined;
+  if (original?.from?.is_bot) return { from: 'a bot', text };
+  return { from: original?.from?.id === msg.from?.id ? 'the user' : 'someone else', text };
 }
 
 /** Escape the characters Telegram's legacy `Markdown` mode treats as markup. */
@@ -388,9 +416,11 @@ export class TelegramChannel extends BaseChannelAdapter {
       return;
     }
 
-    if (!msg.text) return;
+    const text = msg.text ?? msg.caption ?? '';
+    const files = [...this.filesOf(msg), ...this.filesOf(msg.reply_to_message)];
+    if (!text && files.length === 0) return;
 
-    const normalized = msg.text.trim().toLowerCase();
+    const normalized = text.trim().toLowerCase();
     if (normalized === 'approve' || normalized === 'reject') {
       const pending = session.pendingApproval;
       if (pending && this.options.onApproval) {
@@ -414,16 +444,45 @@ export class TelegramChannel extends BaseChannelAdapter {
     // there too so downstream vendors don't treat it as a CLI directive
     // (issue #54(b)).
     const entities = msg.entities ?? msg.caption_entities ?? [];
-    const mentionedBot = this.detectBotMention(msg.text, entities);
+    const mentionedBot = this.detectBotMention(text, entities);
 
     await this.dispatchInbound({
       sessionId: session.id,
       userId,
-      content: msg.text,
+      content: text,
       channel: 'telegram',
       channelThreadId: threadId,
+      quoted: quotedMessage(msg),
+      files,
       metadata: { isDm, mentionedBot },
     });
+  }
+
+  private filesOf(content: TelegramContent | undefined): InboundFile[] {
+    if (!content) return [];
+    const { document, video, audio } = content;
+    const photo = content.photo?.at(-1);
+    const found: Array<[TelegramFile | undefined, string]> = [
+      [photo, 'photo.jpg'],
+      [document, 'document'],
+      [video, 'video.mp4'],
+      [audio, 'audio.mp3'],
+    ];
+    return found.flatMap(([file, fallbackName]) =>
+      file
+        ? [{ filename: file.file_name ?? fallbackName, load: () => this.download(file.file_id) }]
+        : [],
+    );
+  }
+
+  /** Telegram refuses `getFile` above 20 MB, so that is the size limit. */
+  private async download(fileId: string): Promise<Buffer> {
+    const file = await this.api<{ file_path: string }>('getFile', { file_id: fileId });
+    const res = await fetch(
+      `https://api.telegram.org/file/bot${this.options.botToken}/${file.file_path}`,
+    );
+    if (!res.ok) throw new Error(`Telegram file download failed: ${res.status}`);
+    return Buffer.from(await res.arrayBuffer());
   }
 
   private detectBotMention(text: string, entities: TelegramMessageEntity[]): boolean {
@@ -458,12 +517,7 @@ export class TelegramChannel extends BaseChannelAdapter {
     if (!voice || !this.options.voicePipeline) return;
 
     try {
-      const file = await this.api<{ file_path: string }>('getFile', { file_id: voice.file_id });
-      const fileRes = await fetch(
-        `https://api.telegram.org/file/bot${this.options.botToken}/${file.file_path}`,
-      );
-      if (!fileRes.ok) throw new Error(`Telegram file download failed: ${fileRes.status}`);
-      const audio = Buffer.from(await fileRes.arrayBuffer());
+      const audio = await this.download(voice.file_id);
       const transcript = await transcribeInboundAudio(
         this.options.voicePipeline,
         audio,
