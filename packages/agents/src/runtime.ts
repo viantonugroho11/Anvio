@@ -122,6 +122,8 @@ export interface AgentRuntimeDeps {
   memoryBlocks?: {
     render(input: { sessionId: string; userId: string; historyHead?: string }): Promise<string>;
   };
+  /** How this agent's chats become skills, for the system prompt. */
+  learningGuidance?: (agentId: string) => Promise<string>;
   toolPort?: RuntimeToolPort;
   skillCatalog?: SkillCatalogResolver;
   /** Returns skill slugs from active goals assigned to this agent — merged into system prompt */
@@ -688,6 +690,14 @@ export class DefaultAgentRuntime implements AgentRuntime {
       } catch (error) {
         // Soul optional — fall back to persona-only context, but say so.
         this.warn(`[agents] soul "${soulSlug}" could not be loaded; using persona only`, error);
+      }
+    }
+
+    if (memory.sessionId && this.deps.learningGuidance) {
+      try {
+        parts.push(await this.deps.learningGuidance(agent.metadata.name));
+      } catch (error) {
+        this.warn('[agents] skill learning settings could not be read', error);
       }
     }
 
