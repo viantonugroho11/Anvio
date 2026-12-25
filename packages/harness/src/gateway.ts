@@ -56,7 +56,8 @@ export class HarnessGateway implements HarnessGatewayPort {
   private readonly engagementStore: EngagementStore;
   private readonly approvalGate: ApprovalGate;
   private readonly resumeTracker: SessionResumeTracker;
-  private readonly deliveredReplies = new Set<string>();
+  /** Texts sent with `anvio_channel__reply` in the current turn, per session. */
+  private readonly replies = new Map<string, string[]>();
   readonly connectBroker?: ConnectionBroker;
   private readonly workspaceRoot?: string;
 
@@ -171,11 +172,12 @@ export class HarnessGateway implements HarnessGatewayPort {
   }
 
   resetReplyTracking(sessionId: string): void {
-    this.deliveredReplies.delete(sessionId);
+    this.replies.delete(sessionId);
   }
 
-  hasDeliveredReply(sessionId: string): boolean {
-    return this.deliveredReplies.has(sessionId);
+  /** What the user was sent this turn, redacted like the message itself. */
+  deliveredReplies(sessionId: string): string[] {
+    return this.replies.get(sessionId) ?? [];
   }
 
   private outputPortDeps(): OutputPortDeps {
@@ -247,7 +249,8 @@ export class HarnessGateway implements HarnessGatewayPort {
     try {
       const output = await handler(call.arguments);
       if (call.name === 'anvio_channel__reply') {
-        this.deliveredReplies.add(ctx.sessionId);
+        const text = this.redact(String(call.arguments.text ?? ''));
+        this.replies.set(ctx.sessionId, [...this.deliveredReplies(ctx.sessionId), text]);
       }
       return { name: call.name, output, status: 'completed' };
     } catch (error) {

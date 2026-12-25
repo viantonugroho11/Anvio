@@ -411,11 +411,17 @@ export async function registerGatewayWorker(
                   );
                 }
                 if (chunk.type === 'done' && chunk.usage) {
+                  const rawIsHidden = harness.shouldSuppressRawOutput(channel as ChannelType);
+                  const replies = harness.deliveredReplies(sessionId);
+                  // The transcript holds what the user read. After replying with the
+                  // tool, a model often ends on "sent it", which nobody sees.
+                  const shown =
+                    rawIsHidden && replies.length > 0 ? replies : [...replies, fullContent];
                   await workspace.sessions.update(sessionId, {
                     messages: [
                       ...stored.messages,
                       { role: 'user', content },
-                      { role: 'assistant', content: fullContent },
+                      { role: 'assistant', content: shown.filter((t) => t.trim()).join('\n\n') },
                     ],
                     status: 'completed',
                     pendingApproval: undefined,
@@ -445,7 +451,7 @@ export async function registerGatewayWorker(
                     provider: chunk.provider,
                     model: chunk.model,
                   });
-                  if (!harness.shouldSuppressRawOutput(channel as ChannelType)) {
+                  if (!rawIsHidden) {
                     await deliver(log, 'reply', sessionId, channel, () =>
                       channelHub.sendMessage(channel as ChannelType, sessionId, {
                         sessionId,
@@ -453,7 +459,7 @@ export async function registerGatewayWorker(
                         content: fullContent,
                       }),
                     );
-                  } else if (fullContent.trim() && !harness.hasDeliveredReply(sessionId)) {
+                  } else if (fullContent.trim() && replies.length === 0) {
                     // Strict mode used to drop the whole answer here, so a model
                     // that forgot anvio_channel__reply left the user with nothing
                     // (or only an earlier one-line status ping). Deliver the raw
