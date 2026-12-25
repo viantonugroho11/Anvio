@@ -181,6 +181,8 @@ Or from any channel with the shared slash-command router (v2.1.0, ADR-0023):
 
 When the learning loop produces a draft during a chat session, the bot now announces it in the channel with the `/draft`, `/promote`, and `/discard` commands prefilled — no CLI trip required.
 
+The system prompt tells agents when their chats are reviewed and which commands the user has, following the settings below.
+
 ### Force capture and offline transcripts
 
 `SkillEvolutionSummarizer.shouldCreate` returning `false` used to drop the session silently. `--force` on the CLI and `/capture` in chat bypass that gate:
