@@ -226,6 +226,10 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
         type: 'preset' as const,
         preset: 'claude_code' as const,
         append: buildClaudeCodeAppend(request, toolPort?.getToolInstructions()),
+        // By default Claude Code records the prompt on the first turn and ignores
+        // later ones on resume, so a changed persona, soul or skill did not
+        // reach a running chat.
+        snapshot: false,
       },
       ...(this.options.approvalPort ? { canUseTool: this.buildPermissionHandler(request) } : {}),
     };
