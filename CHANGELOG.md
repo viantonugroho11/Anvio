@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Agents know that chats can become skills.** They told users that Anvio has no such feature. They now name the actual settings, `/capture` and `/promote`.
 - **`session_search` only returns chats of the user the agent is talking to.** It searched everyone's.
 - **`memory_recall` ignores a `userId` chosen by the model**, which could read another person's memory.
 - **Searches find messages that match only some of the words**, best match first, with the text around the match. SQLite required every word, and the file store the exact phrase.

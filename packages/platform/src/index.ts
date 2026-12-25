@@ -78,6 +78,7 @@ import { storedSessionToRuntime } from './session-runtime.js';
 import { RuntimeRoutingAgentRuntime } from './runtime-routing-agent-runtime.js';
 import { bootstrapA2A } from './a2a-bootstrap.js';
 import { A2ATool, createAnvioUserBuilder } from '@anvio/a2a';
+import { renderLearningGuidance } from './learning-guidance.js';
 import { createSlashCommandRegistry } from './slash-commands.js';
 import { registerPlatformExtras } from './slash-commands-extras.js';
 import { createRemoteBinding } from './remote-binding.js';
@@ -519,6 +520,11 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     skillCatalog,
     memoryStore: memoryProvider,
     memoryBlocks: new MemoryBlocks(curatedMemory),
+    learningGuidance: async (agentId) =>
+      renderLearningGuidance(
+        (await resolveLearningSoul(agentId))?.spec.evolution,
+        spec.learning.skillReviewInterval,
+      ),
     soulService,
     modelProviders,
     modelRouter,
