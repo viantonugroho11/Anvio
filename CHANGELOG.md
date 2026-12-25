@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Agents know that chats can become skills.** They told users that Anvio has no such feature. They now name the actual settings, `/capture` and `/promote`.
 - **Changes to the system prompt reach running chats on the Claude Code runtime.** Claude Code reused the prompt from the start of the chat, so a changed persona, soul or skill only showed up after `/reset` or once Claude Code had compacted the chat.
+- **MCP calls count towards a skill review.** Only Anvio's own tools did, so work done through MCP servers, such as a health check in Grafana, almost never became a skill. A review now also reads the results of those calls.
+- **Agents no longer take an empty `skills_list` as proof that chats cannot become skills.** They are told that it has no drafts.
 - **`session_search` only returns chats of the user the agent is talking to.** It searched everyone's.
 - **`memory_recall` ignores a `userId` chosen by the model**, which could read another person's memory.
 - **Searches find messages that match only some of the words**, best match first, with the text around the match. SQLite required every word, and the file store the exact phrase.

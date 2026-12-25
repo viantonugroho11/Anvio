@@ -205,7 +205,7 @@ The transcript is an array of `{ role, content }` — paste from Slack, an issue
 | `mention` | Only draft when the session contains a `/capture` marker |
 | `manual` | Never draft automatically; only `--force` / `/capture` produce drafts |
 
-A review looks at the conversation and the recent tool results together, and updates the session's own draft instead of adding files. Scheduled runs and delegated sub-agents do not count. The mode also applies to agents without a soul, which use `auto`.
+A review looks at the conversation and the recent tool results together, and updates the session's own draft instead of adding files. Calls to Anvio's own tools and to MCP servers count; failed calls and Claude Code's built-in tools, such as `Bash`, do not. Scheduled runs and delegated sub-agents do not count either. The mode also applies to agents without a soul, which use `auto`.
 
 `allowAutoUpdate: false` still wins — a soul with evolution off never drafts, regardless of `captureOn`.
 

@@ -30,6 +30,10 @@ describe('renderLearningGuidance', () => {
     expect(text).not.toContain('tool calls');
   });
 
+  it('says that skills_list has no drafts, so an empty list proves nothing', () => {
+    expect(renderLearningGuidance(undefined, 10)).toMatch(/Drafts are not in skills_list/);
+  });
+
   it('says when skills are published without review', () => {
     const open = { ...evolution, requireApproval: false };
     expect(renderLearningGuidance(open, 10)).toContain('published at once');

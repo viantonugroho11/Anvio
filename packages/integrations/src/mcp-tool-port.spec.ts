@@ -59,6 +59,25 @@ describe('McpToolPort × McpFirstCallGate', () => {
     expect(output.toolName).toBe('search_code');
   });
 
+  it('reports calls that ran, and keeps their result when the observer fails', async () => {
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    const bridge = makeBridge();
+    const gate = createMcpFirstCallGate({ enabled: true });
+    const onToolCompleted = vi.fn().mockRejectedValue(new Error('observer broke'));
+    const port = new McpToolPort(makeInnerPort(), { mcpBridge: bridge, gate, onToolCompleted });
+    const call = { name: 'anvio_mcp__github__search_code', arguments: { q: 'x' } };
+
+    expect((await port.call(call, ctx)).status).toBe('pending_approval');
+    await gate.approve('s1', 'github', 'search_code');
+    vi.mocked(bridge.callTool).mockResolvedValueOnce({ status: 'failed', output: null } as never);
+    expect((await port.call(call, ctx)).status).toBe('failed');
+    expect(onToolCompleted).not.toHaveBeenCalled();
+
+    const result = await port.call(call, ctx);
+    expect(result).toMatchObject({ status: 'completed', output: 'bridge ran search_code' });
+    expect(onToolCompleted).toHaveBeenCalledExactlyOnceWith(ctx, call, result);
+  });
+
   it('passes through after approval', async () => {
     const bridge = makeBridge();
     const gate = createMcpFirstCallGate({ enabled: true });
