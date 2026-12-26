@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.21.0] - 2026-12-26
+
+**Anvio runs on Node 26, the Docker images build again, and files sent at the same moment are no longer lost.**
+
+### ⚠️ Behaviour changes
+
+- **Node 22.12 is the minimum** (was 20). Node 20 no longer gets updates, and `better-sqlite3` does not support it any more. Check with `node -v` before you update.
+- **Working from the source needs pnpm 12.** Run `npm install -g pnpm@12` once; pnpm 9 refuses to run in the repository. The published CLI does not need pnpm.
+
+### Changed
+
+- **Dependencies are up to date**, among them the Anthropic SDK, the Claude Agent SDK, Codex, NestJS and Next.js. Packages compile with TypeScript 7.
+- **`scripts/install.sh` installs pnpm with npm**, because Node 25 and later no longer ship Corepack.
+
+### Fixed
+
+- **Both files arrive when two with the same name are received in the same millisecond.** The second was lost, and the agent told the user that it could not be received.
+- **The Docker images for the API, worker and gateway build and start.** Most workspace packages were missing from the build. The images now use Node 26 and contain production dependencies only.
+- **Local data stays out of the Docker build.** A new `.dockerignore` excludes `workspace/`, `.env` files and keys.
+
 ## [2.20.0] - 2026-12-26
 
 **One approval lasts for the session, and chats become skills right after the reply, also when Claude Code did the work.**
