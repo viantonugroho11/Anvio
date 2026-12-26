@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { InboundMessage } from '@anvio/core';
@@ -24,14 +25,14 @@ export async function composeInboundContent(
     parts.push([`[In reply to a message from ${from}:]`, ...lines].join('\n'));
   }
   if (message.content) parts.push(message.content);
-  for (const [index, file] of (message.files ?? []).entries()) {
+  for (const file of message.files ?? []) {
     const name = safeFileName(file.filename);
     try {
       if (!workspaceRoot) throw new Error('no workspace to save it in');
       const relative = path.posix.join(
         INBOUND_DIR,
         safeFileName(message.sessionId),
-        `${Date.now()}-${index}-${name}`,
+        `${Date.now()}-${randomUUID().slice(0, 8)}-${name}`,
       );
       const target = path.join(workspaceRoot, relative);
       const data = await file.load();
