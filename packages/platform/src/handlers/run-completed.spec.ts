@@ -94,7 +94,7 @@ describe('createRunCompletedHandler', () => {
     await createRunCompletedHandler(base)({ data: { sessionId: 's1', usage } });
     expect(record).toHaveBeenCalledOnce();
     expect(onSessionCompleted).not.toHaveBeenCalled();
-    expect(touch).toHaveBeenCalledWith('s1', expect.any(Function), { now: false });
+    expect(touch).toHaveBeenCalledWith('s1', expect.any(Function), { now: false, due: false });
 
     const captured = { ...(await base.sessions.get('s1'))! };
     captured.messages = [
@@ -104,7 +104,33 @@ describe('createRunCompletedHandler', () => {
     await createRunCompletedHandler({ ...base, sessions: { get: async () => captured } })({
       data: { sessionId: 's1' },
     });
-    expect(touch).toHaveBeenLastCalledWith('s1', expect.any(Function), { now: true });
+    expect(touch).toHaveBeenLastCalledWith('s1', expect.any(Function), { now: true, due: false });
+  });
+
+  it.each([
+    ['the tool count is reached', 3, 2, undefined, true],
+    ['the tool count is not reached', 2, 2, undefined, false],
+    ['the turn count is reached', 0, 9, 'manual', true],
+    ['the soul never reviews by tool count', 50, 2, 'manual', false],
+  ])('a review is due when %s: %s calls, %s turns', async (_case, calls, turns, mode, due) => {
+    const touch = vi.fn(async () => {});
+    const buffer = new ToolUseBuffer();
+    for (let n = 0; n < calls; n++) buffer.record('s1', 'Bash', 'ok');
+    const { base } = deps({ learningQueue: { touch } });
+    const stored = { ...(await base.sessions.get('s1'))! };
+    stored.metadata = { memoryReviewTurnCount: turns };
+    const save = (key: string) => async (_id: string, count: number) => {
+      stored.metadata = { ...stored.metadata, [key]: count };
+    };
+    await createRunCompletedHandler({
+      ...base,
+      sessions: { get: async () => ({ ...stored }) },
+      resolveLearningSoul: async () =>
+        mode ? ({ spec: { evolution: { captureOn: mode } } } as never) : undefined,
+      toolReview: { buffer, interval: 3, saveCount: save('skillReviewToolCount') },
+      memoryReview: { interval: 10, saveCount: save('memoryReviewTurnCount') },
+    })({ data: { sessionId: 's1' } });
+    expect(touch).toHaveBeenCalledWith('s1', expect.any(Function), { now: false, due });
   });
 
   it('ignores events for unknown sessions', async () => {

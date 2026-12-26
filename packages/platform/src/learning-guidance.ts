@@ -19,7 +19,7 @@ export function renderLearningGuidance(
   const { allowAutoUpdate, captureOn, requireApproval } = evolution;
   const byToolCalls =
     captureOn === 'auto' && skillReviewInterval > 0
-      ? `after about ${skillReviewInterval} tool calls in one chat, once it goes quiet`
+      ? `after about ${skillReviewInterval} tool calls in one chat, right after the reply`
       : undefined;
   const when = captureOn === 'always' ? 'whenever a chat goes quiet' : byToolCalls;
   const automatic = allowAutoUpdate && when;

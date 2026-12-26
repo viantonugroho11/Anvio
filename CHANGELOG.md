@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **One approval lasts for the session.** On the Claude Code runtime, tools such as `WebSearch` and `Bash` asked at every call. Now one approval covers all later calls of that tool, and for an MCP server all its tools; those in `askTools` still need their own. The question says what it covers. Approving `Bash` once allows any command until the session ends.
 - **Claude Code's own tools count towards a skill review.** Work done with `Bash`, `Write`, `Edit` or `WebSearch` was not counted, so such chats rarely became a skill. The review now also reads what these tools returned, and reviews come sooner. `learning.skillReviewInterval` sets how many calls it takes.
+- **Due reviews start a few seconds after the reply.** Learned skills and facts took 5 minutes of silence to appear. Chats without a due review are still summarized after `ANVIO_LEARNING_IDLE_MS`.
 
 ### Added
 

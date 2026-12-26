@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_LEARNING_IDLE_MS,
+  LEARNING_DUE_DELAY_MS,
   resolveLearningIdleMs,
   SessionIdleQueue,
 } from './session-idle-queue.js';
@@ -42,6 +43,22 @@ describe('SessionIdleQueue (issue #64)', () => {
     expect(work).not.toHaveBeenCalled();
     busy = false;
     await vi.advanceTimersByTimeAsync(500);
+    expect(work).toHaveBeenCalledOnce();
+  });
+
+  it('starts due work soon after the turn, but not during the next one', async () => {
+    let busy = true;
+    const queue = new SessionIdleQueue(
+      () => {},
+      () => busy,
+    );
+    queue.setIdleMs(60_000);
+    const work = vi.fn(async () => {});
+    await queue.touch('s1', work, { due: true });
+    await vi.advanceTimersByTimeAsync(LEARNING_DUE_DELAY_MS);
+    expect(work).not.toHaveBeenCalled();
+    busy = false;
+    await vi.advanceTimersByTimeAsync(LEARNING_DUE_DELAY_MS);
     expect(work).toHaveBeenCalledOnce();
   });
 
