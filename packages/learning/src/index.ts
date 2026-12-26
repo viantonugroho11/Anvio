@@ -9,6 +9,7 @@ import type {
 import {
   SkillEvolutionWriter,
   type PendingDraft,
+  type PromoteAllResult,
   type PromoteDraftOptions,
   type PromoteDraftResult,
   type SkillDraftInput,
@@ -361,6 +362,14 @@ export class LearningEngine {
     return this.skillWriter.promoteDraft(slug, `${workspaceRoot}/skills`, options);
   }
 
+  /** Save every pending draft that passes the checks for publishing without review. */
+  promoteAllDrafts(
+    workspaceRoot: string,
+    options: Pick<PromoteDraftOptions, 'actor' | 'channel'> = {},
+  ): Promise<PromoteAllResult> {
+    return this.skillWriter.promoteAll(`${workspaceRoot}/skills`, options);
+  }
+
   /**
    * Force-extract a draft from a specific session, bypassing
    * `SkillEvolutionSummarizer.shouldCreate`. This is the "human wanted it
@@ -495,7 +504,12 @@ export function hasCaptureMention(messages: ChatMessage[]): boolean {
   return messages.some((m) => /(^|\s)\/capture(\s|$)/i.test(m.content ?? ''));
 }
 
-export { SkillEvolutionWriter, draftBody, type PendingDraft } from './skill-evolution.js';
+export {
+  SkillEvolutionWriter,
+  draftBody,
+  type PendingDraft,
+  type PromoteAllResult,
+} from './skill-evolution.js';
 export { SkillEvolutionSummarizer } from './skill-evolution-summarizer.js';
 export { MemoryNudgeEngine } from './memory-nudge.js';
 export { SessionSummarizer } from './session-summarizer.js';

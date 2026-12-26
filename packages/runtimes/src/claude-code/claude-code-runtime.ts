@@ -8,6 +8,7 @@ import type {
   RuntimeStreamEvent,
   RuntimeToolPort,
   TokenUsage,
+  VendorToolCompletedHandler,
 } from '@anvio/core';
 import { AnvioError } from '@anvio/core';
 import {
@@ -15,6 +16,7 @@ import {
   readVendorSessionId,
 } from '../shared/session-history.js';
 import { createAnvioMcpServer, mcpToolName } from './claude-code-tool-bridge.js';
+import { summarizeToolCall, VendorToolWatcher } from './claude-code-tool-watcher.js';
 import {
   buildClaudeCodeAgentEnv,
   resolveClaudeCodeOAuthToken,
@@ -41,14 +43,13 @@ export interface ClaudeCodeRuntimeOptions extends ResolveClaudeCodeOAuthOptions 
    * "ask" decision is terminal and the gating is invisible to the user.
    */
   approvalPort?: RuntimeApprovalPort;
+  /** Told about each tool the SDK ran itself; those of `toolPort` are left out. */
+  onToolCompleted?: VendorToolCompletedHandler;
 }
 
-/** Short one-liner for the approval prompt; the full input goes with it. */
-function summarizeToolCall(toolName: string, input: Record<string, unknown>): string {
-  const command = input.command ?? input.file_path ?? input.path ?? input.url;
-  return typeof command === 'string' && command.trim()
-    ? `Run ${toolName}: ${command.trim().slice(0, 300)}`
-    : `Run ${toolName}`;
+function toolContext(request: RuntimeRequest) {
+  const { id, agentId, userId, channel } = request.session;
+  return { sessionId: id, agentId, userId, channel };
 }
 
 function mapUsage(usage?: {
@@ -193,12 +194,7 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
         : undefined);
     const toolPort = this.options.toolPort;
     const toolNames = toolPort?.listTools() ?? [];
-    const ctx = {
-      sessionId: request.session.id,
-      agentId: request.session.agentId,
-      userId: request.session.userId,
-      channel: request.session.channel,
-    };
+    const ctx = toolContext(request);
 
     return {
       cwd: this.options.cwd ?? process.cwd(),
@@ -319,6 +315,11 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
     }
   }
 
+  private watchTools(request: RuntimeRequest): VendorToolWatcher | undefined {
+    const { onToolCompleted } = this.options;
+    return onToolCompleted && new VendorToolWatcher(onToolCompleted, toolContext(request));
+  }
+
   private async runOnce(
     request: RuntimeRequest,
     oauthToken: string,
@@ -330,10 +331,12 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
     let sessionId = request.session.id;
     let vendorSessionId: string | undefined;
 
+    const tools = this.watchTools(request);
     for await (const message of this.runQuery({
       prompt: escapeSdkSlashPrompt(buildResumeAwarePrompt(request, resume)),
       options: this.buildQueryOptions(request, oauthToken, resume),
     })) {
+      await tools?.see(message);
       if (message.type === 'result') {
         sessionId = message.session_id;
         vendorSessionId = message.session_id;
@@ -395,6 +398,7 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
     let usage: TokenUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
     let vendorSessionId: string | undefined;
     let emitted = false;
+    const tools = this.watchTools(request);
 
     const iterator = this.runQuery({
       prompt: escapeSdkSlashPrompt(buildResumeAwarePrompt(request, resume)),
@@ -419,6 +423,7 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
       }
       if (next.done) break;
       const message = next.value;
+      await tools?.see(message);
 
       const delta = extractStreamDelta(message);
       if (delta) {

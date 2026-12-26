@@ -52,6 +52,7 @@ export class RuntimeFactory {
           resolveOAuthToken: opts.resolveClaudeCodeOAuthToken,
           toolPort: opts.runtimeToolPort,
           approvalPort: opts.runtimeApprovalPort,
+          onToolCompleted: opts.onVendorToolCompleted,
         }),
       ],
       [

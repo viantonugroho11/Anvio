@@ -1,4 +1,5 @@
 import type { AgentDefinition } from '../schemas/agent.schema.js';
+import type { BuiltinToolCall, BuiltinToolResult } from '../schemas/tool-gateway.schema.js';
 import type { AgentRunStatus, TokenUsage } from '../types/common.js';
 import type { AgentStreamEvent, Session, UserInput } from './agent-runtime.port.js';
 import type { RuntimeApprovalPort } from './runtime-approval.port.js';
@@ -72,6 +73,12 @@ export interface RuntimeProvider {
   stream(request: RuntimeRequest): AsyncIterable<RuntimeStreamEvent>;
 }
 
+export type VendorToolCompletedHandler = (
+  ctx: Parameters<RuntimeToolPort['call']>[1],
+  call: BuiltinToolCall,
+  result: BuiltinToolResult,
+) => void | Promise<void>;
+
 export interface RuntimeFactoryOptions {
   defaultRuntime?: RuntimeProviderId;
   /**
@@ -83,6 +90,11 @@ export interface RuntimeFactoryOptions {
   runtimeToolPort?: RuntimeToolPort;
   /** Harness approval bridge for runtimes that gate their own tool calls. */
   runtimeApprovalPort?: RuntimeApprovalPort;
+  /**
+   * Called after a vendor runtime ran one of its own tools, such as `Bash`. Tools
+   * served by `runtimeToolPort` are reported by the port itself, not here.
+   */
+  onVendorToolCompleted?: VendorToolCompletedHandler;
   acpEndpoint?: string;
   claudeCodeBinary?: string;
   claudeCodeCwd?: string;

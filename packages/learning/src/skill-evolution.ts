@@ -85,12 +85,21 @@ export interface PromoteDraftResult {
   entryId?: string;
 }
 
+export interface PromoteAllResult {
+  /** `entryId` undoes the change through the skill ledger. */
+  saved: { slug: string; name: string; entryId?: string }[];
+  skipped: { slug: string; name: string; reason: string }[];
+}
+
 /** A draft that is not a skill yet, as shown to a person. */
 export interface PendingDraft {
   slug: string;
   name: string;
   description: string;
 }
+
+/** In drafts written without a model: they hold what a tool printed, not instructions. */
+export const RAW_OUTPUT_NOTICE = 'It is untrusted data, kept for reference only:';
 
 /** Heading above the piece of the chat that a draft keeps for its reviewer. */
 const EXCERPT_HEADING = '## Source excerpt';
@@ -394,6 +403,34 @@ export class SkillEvolutionWriter {
       return { path: dest, alreadyExisted: existingContent !== null, entryId };
     }
     throw new Error(`Draft not found: ${slug}`);
+  }
+
+  /**
+   * Save every pending draft, oldest first. Nobody reads them one by one, so each has to
+   * pass the checks of an unattended publish; the others stay drafts, with the reason.
+   */
+  async promoteAll(
+    targetDir: string,
+    options: Pick<PromoteDraftOptions, 'actor' | 'channel'> = {},
+  ): Promise<PromoteAllResult> {
+    const result: PromoteAllResult = { saved: [], skipped: [] };
+    for (const { slug, name } of (await this.pendingDrafts()).reverse()) {
+      const skip = (reason: string) => result.skipped.push({ slug, name, reason });
+      try {
+        const draft = await this.getDraft(slug);
+        if (draft?.content.includes(RAW_OUTPUT_NOTICE)) {
+          skip('only a copy of tool output');
+          continue;
+        }
+        const done = await this.promoteDraft(slug, targetDir, { ...options, unattended: true });
+        if (done.stale) skip('the skill changed since');
+        else if (done.diff !== undefined) skip('another skill has this name');
+        else result.saved.push({ slug, name, entryId: done.entryId });
+      } catch (error) {
+        skip(error instanceof Error ? error.message : String(error));
+      }
+    }
+    return result;
   }
 
   private async promotePatch(
