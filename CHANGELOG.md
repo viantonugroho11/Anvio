@@ -7,18 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-26
+
+**Agents remember past chats and learn from them with only a Claude Code login. On Telegram, learned skills come with buttons.**
+
 ### Added
 
 - **Learning works with only a Claude Code login.** Without a model API key, summaries were cut-off excerpts and no facts were stored. The learning loop now uses the operator's login (`CLAUDE_CODE_OAUTH_TOKEN` or `anvio setup-token --claude`). These calls count towards the subscription.
 - **Agents know that past chats are stored.** They are told to use `session_search` before saying that a chat was not saved. Without a query it lists the latest sessions.
 - **Switching to `storage.provider: sqlite` keeps the chats.** An empty `state.db` takes over the sessions in `workspace/sessions/`; the files are kept.
-
 - **Telegram: agents see the message a user replies to, and photos and files.** Only the text of a message reached the agent, and a photo or file with a caption was dropped without an answer. Files are saved in `artifacts/inbound/`, up to 20 MB each.
 - **Telegram: buttons for learned skills.** A new draft, `/drafts` and `/draft` have Save, Discard and View buttons, and a saved skill has Undo. Other channels show the commands as text.
 
 ### Changed
 
-- **Skill drafts have readable names.** They are named by topic, such as `check-service-health`, instead of agent, session id and timestamp. Learned skills no longer start with the agent's name. `/drafts` lists titles and leaves out drafts that are already saved.
+- **Skill drafts have readable names.** They are named by topic, such as `check-service-health`, instead of agent, session id and timestamp. Learned skills no longer start with the agent's name. `/drafts` lists titles and leaves out drafts that are already saved. Drafts from earlier versions keep the name they had.
 - **Saved skills no longer contain the chat excerpt** that a draft keeps for its reviewer.
 
 ### Fixed
