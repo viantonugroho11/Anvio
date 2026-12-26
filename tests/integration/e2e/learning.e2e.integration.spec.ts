@@ -23,6 +23,20 @@ spec:
     skillReviewInterval: 3
 `;
 
+const MCP_YAML = `apiVersion: anvio.io/v1
+kind: McpConfig
+metadata:
+  name: default
+spec:
+  firstCallApproval: false
+  servers:
+    calc:
+      command: ${JSON.stringify(process.execPath)}
+      args: [${JSON.stringify(path.join(__dirname, 'fixtures/official-mcp-server.mjs'))}]
+      enabled: true
+      transport: stdio
+`;
+
 const RECALL = { name: 'anvio_tools__memory_recall', arguments: { query: 'helm' } };
 
 describe('learning loop on the real platform', () => {
@@ -100,6 +114,33 @@ describe('learning loop on the real platform', () => {
     expect(await drafts()).toHaveLength(1);
     expect(await savedCount(sessionId)).toBe(0);
   });
+
+  it('counts MCP calls towards a review, but not failed ones', async () => {
+    vi.stubEnv('ANVIO_LEARNING_IDLE_MS', '600000');
+    const add = (args: Record<string, unknown>) => ({
+      name: 'anvio_mcp__calc__add',
+      arguments: args,
+    });
+    const provider = new ProgrammableProvider((request) =>
+      request.messages.at(-1)?.role === 'tool'
+        ? { text: 'done' }
+        : { toolCalls: [add({ a: 40, b: 2 }), add({ a: 1, b: 1 }), add({ a: 'x' })] },
+    );
+    h = await bootE2E({
+      provider,
+      files: { 'anvio.yaml': ANVIO_YAML, 'mcp/servers.yaml': MCP_YAML },
+    });
+    const { platform } = h;
+
+    const sessionId = await h.say('add some numbers');
+    await h.reply(sessionId);
+    await vi.waitFor(async () =>
+      expect(
+        (await platform.workspace.sessions.get(sessionId))?.metadata?.skillReviewToolCount,
+      ).toBe(2),
+    );
+    await platform.shutdown();
+  }, 30_000);
 
   it('runs an agent with a learned Markdown skill and records its use', async () => {
     const provider = new ProgrammableProvider(() => ({ text: 'done' }));

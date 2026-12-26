@@ -67,7 +67,7 @@ import {
 import { createKanbanEngine } from '@anvio/kanban';
 import { createGoalEngine } from '@anvio/goals';
 import { LearningEngine, SessionSummarizer, ToolUseBuffer } from '@anvio/learning';
-import { ToolGateway } from '@anvio/tools';
+import { ToolGateway, type ToolCompletedHandler } from '@anvio/tools';
 import { createCodeExecutor } from '@anvio/execution';
 import { DagExecutor, createWorkflowRegistry } from '@anvio/workflows';
 import { SkillLedger, SkillUsage, Workspace } from '@anvio/workspace';
@@ -411,14 +411,14 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
 
   // Awaited inside the turn, so it only records; the review runs after the reply (ADR-0041).
   const toolUseBuffer = new ToolUseBuffer();
-  toolGateway.setOnToolCompleted(async (ctx, call, result) => {
-    if (call.name.endsWith('__skill_view') && typeof call.arguments?.slug === 'string') {
+  const recordToolUse: ToolCompletedHandler = async (ctx, call, result) => {
+    if (call.name === 'anvio_tools__skill_view' && typeof call.arguments?.slug === 'string') {
       await skillUsage.record(ctx.sessionId, [call.arguments.slug]).catch((error: unknown) => {
         console.warn('[platform] could not record skill use:', error);
       });
     }
     if (ctx.channel && UNREVIEWED_CHANNELS.has(ctx.channel)) return;
-    if (call.name.endsWith('__skill_manage') && call.arguments?.action === 'create') {
+    if (call.name === 'anvio_tools__skill_manage' && call.arguments?.action === 'create') {
       toolUseBuffer.restart(ctx.sessionId);
       return;
     }
@@ -428,7 +428,8 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       call.name,
       result.error != null ? `${result.error}\n${output}` : output,
     );
-  });
+  };
+  toolGateway.setOnToolCompleted(recordToolUse);
 
   const mcpFirstCallGate = createMcpFirstCallGate({
     enabled: mcpConfig.spec.firstCallApproval !== false,
@@ -461,6 +462,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       mode: mcpConfig.spec.toolSearch,
       thresholdTokens: mcpConfig.spec.toolSearchThresholdTokens,
     },
+    onToolCompleted: recordToolUse,
   });
   toolPort = mcpToolPort;
   // One policy decision per call, whatever the tool kind (T-006).

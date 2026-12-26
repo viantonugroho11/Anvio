@@ -29,6 +29,12 @@ export interface McpToolPortOptions {
   mcpToolDefinitions?: ModelToolDefinition[];
   /** Replace the MCP tools with three search tools (ADR-0042); off when omitted. */
   toolSearch?: { mode: McpToolSearchMode; thresholdTokens: number };
+  /** Runs after a successful MCP call. These calls never reach the tool gateway's own hook. */
+  onToolCompleted?: (
+    ctx: RuntimeToolContext,
+    call: BuiltinToolCall,
+    result: BuiltinToolResult,
+  ) => void | Promise<void>;
 }
 
 function mapMcpStatus(status: 'completed' | 'failed' | 'skipped'): BuiltinToolResult['status'] {
@@ -181,18 +187,27 @@ export class McpToolPort implements RuntimeToolPort {
       return pendingApprovalResult(call, serverId, toolName);
     }
 
-    const result = await this.options.mcpBridge.callTool({
+    const outcome = await this.options.mcpBridge.callTool({
       serverId,
       toolName,
       arguments: call.arguments,
     });
 
-    return {
+    const result: BuiltinToolResult = {
       name: call.name,
-      output: result.output,
-      status: mapMcpStatus(result.status),
-      error: result.error,
+      output: outcome.output,
+      status: mapMcpStatus(outcome.status),
+      error: outcome.error,
     };
+    if (result.status === 'completed' && this.options.onToolCompleted) {
+      // The tool already ran, so a failing observer must not make the model retry it.
+      try {
+        await this.options.onToolCompleted(ctx, call, result);
+      } catch (error) {
+        console.error(`[mcp] onToolCompleted hook failed for ${call.name}:`, error);
+      }
+    }
+    return result;
   }
 }
 

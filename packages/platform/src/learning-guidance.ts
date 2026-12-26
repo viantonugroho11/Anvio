@@ -33,6 +33,7 @@ export function renderLearningGuidance(
     automatic && !requireApproval
       ? 'Skills from automatic reviews are published at once. Those from /capture are drafts, which the user saves with /promote <slug>.'
       : 'The result is a draft: /drafts lists them, /draft <slug> shows one and /promote <slug> saves it as a skill.',
-    'Only the user can send these commands. Do not say that skills cannot come from chats.',
+    'Drafts are not in skills_list, so an empty list does not mean that this does not work.',
+    'Only the user can send these commands. Do not say that skills cannot come from chats, and correct it if this chat or a note says so.',
   ].join('\n');
 }
