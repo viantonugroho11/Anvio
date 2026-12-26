@@ -8,6 +8,7 @@ import type {
 } from '@anvio/core';
 import {
   SkillEvolutionWriter,
+  type PendingDraft,
   type PromoteDraftOptions,
   type PromoteDraftResult,
   type SkillDraftInput,
@@ -76,7 +77,14 @@ export interface SessionLearningResult {
   /** A skill review ran, with or without a draft, so its counter starts over. */
   skillReviewed?: boolean;
   /** `patches` and `diff` are set for a change to an existing skill. */
-  skillDraft?: { path: string; slug: string; patches?: string; diff?: string };
+  skillDraft?: {
+    path: string;
+    slug: string;
+    name?: string;
+    description?: string;
+    patches?: string;
+    diff?: string;
+  };
   /** Set when the draft was also published (`requireApproval: false`). */
   promotedPath?: string;
   /** Ledger entry to roll back to undo the publishing. */
@@ -211,14 +219,8 @@ export class LearningEngine {
         userId: input.userId,
       });
     } else if (proposal) {
-      const agentSlug = toSlug(input.agentId);
       const draftInput: SkillDraftInput = {
-        slug: agentSlug,
-        // Named by topic, or every review of an agent would claim one skill file.
-        targetSlug:
-          toolOutcomes.length > 0 || publish
-            ? `${agentSlug}-${toSlug(proposal.topic).toLowerCase().slice(0, 48)}`.replace(/-+$/, '')
-            : undefined,
+        slug: skillSlug(proposal.topic, input.agentId),
         sessionId: input.sessionId,
         agentId: input.agentId,
         topic: proposal.topic,
@@ -233,7 +235,13 @@ export class LearningEngine {
       // A session can go quiet, resume and go quiet again, so keep rewriting
       // its own draft rather than stacking one file each time (issue #64).
       const draft = await this.skillWriter.proposeDraft(draftInput, { replaceForSession: true });
-      skillDraft = { path: draft.path, slug: draft.definition.metadata.slug };
+      const { metadata, spec } = draft.definition;
+      skillDraft = {
+        path: draft.path,
+        slug: metadata.slug,
+        name: spec.name,
+        description: spec.description,
+      };
     }
 
     if (skillDraft && publish) {
@@ -294,6 +302,10 @@ export class LearningEngine {
 
   listDrafts(): Promise<string[]> {
     return this.skillWriter.listDrafts();
+  }
+
+  pendingDrafts(): Promise<PendingDraft[]> {
+    return this.skillWriter.pendingDrafts();
   }
 
   getDraft(slug: string) {
@@ -363,14 +375,14 @@ export class LearningEngine {
     messages: ChatMessage[];
     channel?: string;
     force?: boolean;
-  }): Promise<{ path: string; slug: string } | null> {
+  }): Promise<{ path: string; slug: string; name: string } | null> {
     const proposal = await this.skillSummarizer.fromSession(
       { sessionId: input.sessionId, agentId: input.agentId, messages: input.messages },
       { force: input.force ?? true },
     );
     if (!proposal) return null;
     const draft = await this.skillWriter.proposeDraft({
-      slug: toSlug(input.agentId),
+      slug: skillSlug(proposal.topic, input.agentId),
       sessionId: input.sessionId,
       agentId: input.agentId,
       topic: proposal.topic,
@@ -382,7 +394,8 @@ export class LearningEngine {
       sourceUserId: input.userId,
       sourceMessages: input.messages.length,
     });
-    return { path: draft.path, slug: draft.definition.metadata.slug };
+    const { metadata, spec } = draft.definition;
+    return { path: draft.path, slug: metadata.slug, name: spec.name };
   }
 
   /**
@@ -449,8 +462,28 @@ function lastUserTurns(messages: ChatMessage[], turns: number): ChatMessage[] {
   return messages;
 }
 
+/** Short enough for a chat button that carries a command with the name in it. */
+const MAX_SLUG_LENGTH = 40;
+
+/**
+ * A skill is named by its topic: named by the agent, every skill it learns would
+ * claim one file. Falls back to the agent when the topic has no Latin letters.
+ */
+function skillSlug(topic: string, agentId: string): string {
+  const words = toSlug(topic).split('-').filter(Boolean);
+  let slug = (words.shift() ?? `${toSlug(agentId)}-skill`).slice(0, MAX_SLUG_LENGTH);
+  for (const word of words) {
+    if (slug.length + 1 + word.length > MAX_SLUG_LENGTH) break;
+    slug += `-${word}`;
+  }
+  return slug;
+}
+
 function toSlug(text: string): string {
-  return text.replace(/[^a-z0-9-]+/gi, '-').replace(/^-+|-+$/g, '');
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 /**
@@ -462,7 +495,7 @@ export function hasCaptureMention(messages: ChatMessage[]): boolean {
   return messages.some((m) => /(^|\s)\/capture(\s|$)/i.test(m.content ?? ''));
 }
 
-export { SkillEvolutionWriter } from './skill-evolution.js';
+export { SkillEvolutionWriter, draftBody, type PendingDraft } from './skill-evolution.js';
 export { SkillEvolutionSummarizer } from './skill-evolution-summarizer.js';
 export { MemoryNudgeEngine } from './memory-nudge.js';
 export { SessionSummarizer } from './session-summarizer.js';

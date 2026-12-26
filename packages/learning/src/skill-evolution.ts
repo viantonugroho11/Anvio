@@ -5,9 +5,11 @@ import type { SkillChange, SkillDefinition, SkillLedgerPort } from '@anvio/core'
 import {
   isLearnedSkill,
   lineDiff,
+  parseSkillMd,
   parseSkillDefinition,
   resolveInsideRoot,
   scanLearnedText,
+  splitSkillMd,
   writeFileAtomic,
 } from '@anvio/core';
 import {
@@ -23,9 +25,8 @@ import {
 } from './skill-patch.js';
 
 export interface SkillDraftInput {
+  /** Name the skill is published under. The draft has it too, with a number if it is taken. */
   slug: string;
-  /** Slug the skill is published under. Defaults to `slug`. */
-  targetSlug?: string;
   sessionId: string;
   agentId: string;
   topic: string;
@@ -54,9 +55,9 @@ interface DraftLineage {
 
 export interface ProposeDraftOptions {
   /**
-   * Overwrite the draft already captured for this session+agent instead of
-   * writing a new timestamped file. Used by the automatic path; the
-   * explicit `/capture` path keeps writing distinct drafts.
+   * Overwrite the draft this session+agent already has, unless it was published.
+   * Used by the automatic path; the explicit `/capture` path keeps writing
+   * distinct drafts.
    */
   replaceForSession?: boolean;
 }
@@ -84,6 +85,16 @@ export interface PromoteDraftResult {
   entryId?: string;
 }
 
+/** A draft that is not a skill yet, as shown to a person. */
+export interface PendingDraft {
+  slug: string;
+  name: string;
+  description: string;
+}
+
+/** Heading above the piece of the chat that a draft keeps for its reviewer. */
+const EXCERPT_HEADING = '## Source excerpt';
+
 export class SkillEvolutionWriter {
   constructor(
     private readonly draftsDir: string,
@@ -95,20 +106,13 @@ export class SkillEvolutionWriter {
     options: ProposeDraftOptions = {},
   ): Promise<{ path: string; definition: SkillDefinition }> {
     await fs.mkdir(this.draftsDir, { recursive: true });
-    // Slug carries the session id (short) alongside the timestamp so a
-    // reviewer can grep a draft back to the run it came from. The old
-    // `-draft-${Date.now()}` was unique but opaque (issue #56 (c)).
-    const sessionShort = short(input.sessionId);
-    // The learning loop runs once per agent run, so an ongoing conversation
-    // used to leave one timestamped draft per turn (issue #64). Reuse the
-    // draft this session already has — a later turn knows strictly more
-    // about the pattern than an earlier one.
-    const existing = options.replaceForSession
-      ? await this.findDraftForSession(input.slug, sessionShort)
-      : null;
-    const slug = existing ?? `${input.slug}-${sessionShort}-${Date.now()}`;
+    // An ongoing conversation used to leave one draft per turn (issue #64). Reuse
+    // the draft this session already has, under the name the user was told: a later
+    // turn knows strictly more about the pattern than an earlier one.
+    const existing = options.replaceForSession ? await this.findSessionDraft(input) : null;
+    const slug = existing?.slug ?? (await freeName(this.draftsDir, input.slug));
     const lineage: DraftLineage = {
-      targetSlug: input.targetSlug ?? input.slug,
+      targetSlug: existing?.targetSlug ?? input.slug,
       sourceSessionId: input.sessionId,
       sourceAgentId: input.agentId,
       sourceChannel: input.sourceChannel,
@@ -124,7 +128,7 @@ export class SkillEvolutionWriter {
       spec: {
         name: input.topic,
         description: input.description ?? `Draft skill from session ${input.sessionId} (${input.agentId})`,
-        instructions: `${input.instructions}\n\n## Source excerpt\n${input.sourceExcerpt}`,
+        instructions: `${input.instructions}\n\n${EXCERPT_HEADING}\n${input.sourceExcerpt}`,
         permissions: [],
         toolRequirements: [],
         contextRequirements: [],
@@ -160,7 +164,7 @@ export class SkillEvolutionWriter {
         // A change that is published at once is only still pending after a person
         // rolled it back, so it must not come along with the next one.
         if (input.publish && isLearnedSkill(live)) return live;
-        const pending = await this.findDraftForSession(`patch-${slug}`, short(input.sessionId));
+        const pending = await this.findSessionPatch(slug, input.sessionId);
         const draft = pending ? await this.getDraft(pending) : null;
         const patch = draft ? parsePatchDraft(draft.content) : undefined;
         return patch?.header.base === hashSkill(live) ? patch.content : live;
@@ -176,10 +180,9 @@ export class SkillEvolutionWriter {
   ): Promise<{ path: string; slug: string; patches: string; diff: string }> {
     const { skill, content, reason } = proposal;
     const live = await fs.readFile(path.join(skillsDir, `${skill}.md`), 'utf-8');
-    const sessionShort = short(source.sessionId);
     const slug =
-      (await this.findDraftForSession(`patch-${skill}`, sessionShort)) ??
-      `patch-${skill}-${sessionShort}-${Date.now()}`;
+      (await this.findSessionPatch(skill, source.sessionId)) ??
+      (await freeName(this.draftsDir, `patch-${skill}`));
     const file = this.draftPath(`${slug}.md`, slug);
     const capturedAt = new Date().toISOString();
     await fs.mkdir(this.draftsDir, { recursive: true });
@@ -190,24 +193,56 @@ export class SkillEvolutionWriter {
     return { path: file, slug, patches: skill, diff: lineDiff(live, content) };
   }
 
-  /**
-   * Existing draft slug for this agent+session, if the loop already wrote
-   * one. Matches the `<slug>-<sessionShort>-<timestamp>` naming; the newest
-   * wins when several exist from before this behavior.
-   */
-  private async findDraftForSession(slug: string, sessionShort: string): Promise<string | null> {
-    let entries: string[];
-    try {
-      entries = await fs.readdir(this.draftsDir);
-    } catch {
-      return null;
+  /** The unpublished draft this agent already wrote for the session. */
+  private async findSessionDraft(
+    input: Pick<SkillDraftInput, 'sessionId' | 'agentId'>,
+  ): Promise<{ slug: string; targetSlug: string } | null> {
+    for (const name of await this.listDrafts()) {
+      const raw = name.endsWith('.md') ? await readOptional(path.join(this.draftsDir, name)) : '';
+      if (!raw || parsePatchDraft(raw)) continue;
+      if (readSourceField(raw, 'sessionId') !== input.sessionId) continue;
+      if (readSourceField(raw, 'agentId') !== input.agentId) continue;
+      const targetSlug = targetOf(raw, name);
+      if ((await readOptional(this.liveSkillPath(targetSlug))) !== undefined) continue;
+      return { slug: name.replace(/\.md$/, ''), targetSlug };
     }
-    const prefix = `${slug}-${sessionShort}-`;
-    const matches = entries
-      .filter((name) => name.endsWith('.md') && name.startsWith(prefix))
-      .map((name) => name.replace(/\.md$/, ''))
-      .sort();
-    return matches.at(-1) ?? null;
+    return null;
+  }
+
+  private async findSessionPatch(skill: string, sessionId: string): Promise<string | null> {
+    for (const name of await this.listDrafts()) {
+      const raw = name.endsWith('.md') ? await readOptional(path.join(this.draftsDir, name)) : '';
+      const header = raw ? parsePatchDraft(raw)?.header : undefined;
+      if (header?.skill === skill && header.sessionId === sessionId) {
+        return name.replace(/\.md$/, '');
+      }
+    }
+    return null;
+  }
+
+  /** Drafts that `/promote` would still change something with, newest first. */
+  async pendingDrafts(): Promise<PendingDraft[]> {
+    const found = await Promise.all(
+      (await this.listDrafts()).map(async (name) => {
+        const file = path.join(this.draftsDir, name);
+        const raw = await readOptional(file);
+        if (raw === undefined) return [];
+        const slug = name.replace(/\.(md|ya?ml)$/, '');
+        const patch = name.endsWith('.md') ? parsePatchDraft(raw) : undefined;
+        const target = patch?.header.skill ?? targetOf(raw, name);
+        const live = await readOptional(this.liveSkillPath(target));
+        if (live !== undefined && live === (patch?.content ?? withoutExcerpt(raw))) return [];
+        const { mtimeMs } = await fs.stat(file);
+        const shown = patch
+          ? { name: `Change to ${target}`, description: patch.header.reason }
+          : describeDraft(raw, slug);
+        return [{ slug, ...shown, mtimeMs }];
+      }),
+    );
+    return found
+      .flat()
+      .sort((a, b) => b.mtimeMs - a.mtimeMs)
+      .map(({ slug, name, description }) => ({ slug, name, description }));
   }
 
   async listDrafts(): Promise<string[]> {
@@ -261,7 +296,9 @@ export class SkillEvolutionWriter {
       }
       const trash = path.join(this.draftsDir, '_discarded');
       await fs.mkdir(trash, { recursive: true });
-      const dest = path.join(trash, path.basename(src));
+      // Names repeat, and an earlier discarded draft must stay recoverable.
+      const { name: base, ext } = path.parse(src);
+      const dest = path.join(trash, `${await freeName(trash, base, ext)}${ext}`);
       await fs.rename(src, dest);
       return { path: dest };
     }
@@ -330,9 +367,9 @@ export class SkillEvolutionWriter {
       if (name.endsWith('.md') && parsePatchDraft(raw)) {
         return this.promotePatch(raw, targetDir, reason, options);
       }
-      const base = readSourceField(raw, 'targetSlug') ?? slugFromDraftName(name);
+      const base = targetOf(raw, name);
       const dest = resolveInsideRoot(targetDir, `${base}.md`, invalid);
-      const rendered = name.endsWith('.md') ? raw : renderSkillMd(parseSkillDefinition(parseYaml(raw)));
+      const rendered = name.endsWith('.md') ? withoutExcerpt(raw) : renderSkillMd(parseSkillDefinition(parseYaml(raw)));
 
       // Diff-mode guard: refuse to overwrite an existing skill unless
       // the caller passed `force: true`. Return the diff so the caller
@@ -415,9 +452,33 @@ export class SkillEvolutionWriter {
   }
 }
 
-/** Enough of a session id to find a draft's session again. */
-function short(sessionId: string): string {
-  return sessionId.slice(0, 8) || 'nosession';
+/** `name`, or `name-2` and so on when a file already has it. */
+async function freeName(dir: string, name: string, ext = '.md'): Promise<string> {
+  const taken = new Set(await fs.readdir(dir).catch(() => []));
+  let free = name;
+  for (let n = 2; taken.has(`${free}${ext}`); n++) free = `${name}-${n}`;
+  return free;
+}
+
+/** The chat excerpt helps a reviewer; in a skill it is noise that leaks the chat. */
+function withoutExcerpt(raw: string): string {
+  const at = raw.indexOf(`\n${EXCERPT_HEADING}\n`);
+  return at < 0 ? raw : `${raw.slice(0, at).trimEnd()}\n`;
+}
+
+function describeDraft(raw: string, slug: string): { name: string; description: string } {
+  try {
+    const { name, description } = parseSkillMd(raw, slug).spec;
+    return { name, description: description === name ? '' : description };
+  } catch {
+    // Older drafts can have frontmatter that is not valid YAML.
+    return { name: slug, description: '' };
+  }
+}
+
+/** What a person reads to decide: the instructions, without lineage and excerpt. */
+export function draftBody(raw: string): string {
+  return splitSkillMd(withoutExcerpt(raw)).body.trim();
 }
 
 function readOptional(file: string): Promise<string | undefined> {
@@ -430,10 +491,14 @@ function readOptional(file: string): Promise<string | undefined> {
  * makes the frontmatter unparseable. The last match wins because those model-written
  * fields come first and could contain a line that looks like this one.
  */
-function readSourceField(raw: string, field: 'targetSlug' | 'sessionId'): string | undefined {
+function readSourceField(raw: string, field: 'targetSlug' | 'sessionId' | 'agentId'): string | undefined {
   const frontmatter = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(raw)?.[1] ?? '';
   const pattern = field === 'targetSlug' ? '[a-z0-9][a-z0-9-]*' : '\\S+';
   return [...frontmatter.matchAll(new RegExp(`^ {2}${field}: (${pattern})$`, 'gim'))].at(-1)?.[1];
+}
+
+function targetOf(raw: string, fileName: string): string {
+  return readSourceField(raw, 'targetSlug') ?? slugFromDraftName(fileName);
 }
 
 /**

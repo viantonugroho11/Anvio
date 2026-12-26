@@ -80,7 +80,11 @@ describe('createRunCompletedHandler', () => {
     expect(sendMessage).toHaveBeenCalledWith(
       'slack',
       's1',
-      expect.objectContaining({ content: expect.stringContaining('/promote triage-abc') }),
+      expect.objectContaining({
+        actions: expect.arrayContaining([
+          { label: '✅ Save', command: '/promote triage-abc', once: true },
+        ]),
+      }),
     );
   });
 
@@ -259,9 +263,10 @@ describe('createRunCompletedHandler', () => {
       'slack',
       's1',
       expect.objectContaining({
-        content: expect.stringMatching(
-          /change to skill.*deploy[^]*\+ Tag it\.[^]*\/promote patch-/i,
-        ),
+        content: expect.stringMatching(/skill change.*deploy[^]*\+ Tag it\./i),
+        actions: expect.arrayContaining([
+          { label: '✅ Save', command: '/promote patch-deploy-1', once: true },
+        ]),
       }),
     );
   });
@@ -291,7 +296,12 @@ describe('createRunCompletedHandler', () => {
       learningEngine: {
         onSessionCompleted: async () => ({
           memoryNudge: { factsStored: 0, facts: [] },
-          skillDraft: { slug: 'triage-abc', path: '/x' },
+          skillDraft: {
+            slug: 'triage-abc',
+            path: '/x',
+            name: 'Triage bugs',
+            description: 'How to triage',
+          },
           promotedPath: '/ws/skills/triage.md',
           promotedEntryId: 'abc123',
         }),
@@ -302,7 +312,11 @@ describe('createRunCompletedHandler', () => {
       'slack',
       's1',
       expect.objectContaining({
-        content: expect.stringMatching(/published.*triage[^]*\/skills rollback abc123/i),
+        content: '✨ New skill learned: Triage bugs\nHow to triage',
+        actions: [
+          { label: '👀 View', command: '/draft triage-abc' },
+          { label: '↩️ Undo', command: '/skills rollback abc123', once: true },
+        ],
       }),
     );
   });

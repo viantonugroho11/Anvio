@@ -82,11 +82,8 @@ import { renderLearningGuidance } from './learning-guidance.js';
 import { createSlashCommandRegistry } from './slash-commands.js';
 import { registerPlatformExtras } from './slash-commands-extras.js';
 import { createRemoteBinding } from './remote-binding.js';
-import {
-  createRunCompletedHandler,
-  MEMORY_REVIEW_COUNT_KEY,
-  SKILL_REVIEW_COUNT_KEY,
-} from './handlers/run-completed.js';
+import { createRunCompletedHandler } from './handlers/run-completed.js';
+import { MEMORY_REVIEW_COUNT_KEY, SKILL_REVIEW_COUNT_KEY } from '@anvio/core';
 import { createMockModelProvider } from './mock-model-provider.js';
 import { MAX_MIXTURE_AGENTS, withDelegationDepth } from './delegation-depth.js';
 
@@ -1018,11 +1015,14 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     },
   });
 
-  const learningQueue = new SessionIdleQueue((sessionId, error) =>
-    console.error(
-      `[platform] learning loop for session ${sessionId} failed:`,
-      error instanceof Error ? (error.stack ?? error.message) : error,
-    ),
+  const runAdmission = new RunAdmission();
+  const learningQueue = new SessionIdleQueue(
+    (sessionId, error) =>
+      console.error(
+        `[platform] learning loop for session ${sessionId} failed:`,
+        error instanceof Error ? (error.stack ?? error.message) : error,
+      ),
+    (sessionId) => runAdmission.isBusy(sessionId),
   );
   const tokenUsageAudit = createTokenUsageAudit(workspace.storage);
 
@@ -1058,8 +1058,6 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       fallbackProviderId: modelProvider.providerId,
     }),
   );
-
-  const runAdmission = new RunAdmission();
 
   // A2A protocol server (ADR-0028)
   let a2aServer: PlatformContext['a2aServer'];

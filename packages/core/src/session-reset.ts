@@ -1,5 +1,10 @@
 import type { SessionStore, StoredSession } from './ports/session-store.port.js';
 
+/** Session metadata key: tool calls since the last skill review (ADR-0041). */
+export const SKILL_REVIEW_COUNT_KEY = 'skillReviewToolCount';
+/** Session metadata key: user turns since the last memory review. */
+export const MEMORY_REVIEW_COUNT_KEY = 'memoryReviewTurnCount';
+
 /**
  * Give a chat thread a new, empty session and return it.
  *
@@ -24,7 +29,14 @@ export async function resetSession(
     status: 'idle',
     detached: old.detached,
     // The rest belongs to the thread, such as a remote binding or a chosen provider.
-    metadata: { ...old.metadata, agentRunCheckpoint: undefined, vendorSessions: undefined },
+    metadata: {
+      ...old.metadata,
+      agentRunCheckpoint: undefined,
+      vendorSessions: undefined,
+      // These count work in the old chat, which is still reviewed on its own.
+      [SKILL_REVIEW_COUNT_KEY]: undefined,
+      [MEMORY_REVIEW_COUNT_KEY]: undefined,
+    },
   });
   await sessions.update(old.id, {
     channelThread: undefined,

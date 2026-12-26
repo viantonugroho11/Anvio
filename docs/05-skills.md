@@ -158,7 +158,7 @@ anvio skill list               # list installed
 
 ## Learning loop
 
-When a session has been quiet for `ANVIO_LEARNING_IDLE_MS` (default 5 minutes; one-shot CLI runs and `/capture` do not wait) and the soul's `evolution.allowAutoUpdate` is enabled, the learning loop (`packages/learning`) may auto-draft a skill from the session pattern. Drafts land in `workspace/skills/_drafts/` with a slug that includes the source session id (`<agent>-<sessionShort>-<timestamp>.md`) so a reviewer can trace them back to the run.
+When a session has been quiet for `ANVIO_LEARNING_IDLE_MS` (default 5 minutes; one-shot CLI runs and `/capture` do not wait) and the soul's `evolution.allowAutoUpdate` is enabled, the learning loop (`packages/learning`) may auto-draft a skill from the session pattern. Drafts land in `workspace/skills/_drafts/`, named by their topic like the skill they become (`check-service-health.md`), with a number when the name is taken.
 
 Each draft carries lineage under a `source:` key in its frontmatter — `sessionId`, `agentId`, `channel`, `userId`, `messages` (count), `capturedAt`, and `targetSlug` (the name it is published under). This survives the skill parser (which ignores unknown top-level keys) and stays grepable.
 
@@ -179,7 +179,22 @@ Or from any channel with the shared slash-command router (v2.1.0, ADR-0023):
 /capture              # force-extract a draft from the current session
 ```
 
-When the learning loop produces a draft during a chat session, the bot now announces it in the channel with the `/draft`, `/promote`, and `/discard` commands prefilled — no CLI trip required.
+When the learning loop produces a draft during a chat session, the bot announces it by its title. On Telegram it has Save, Discard and View buttons, and so have `/drafts` and `/draft`; other channels show the commands as text. A button does the same as typing its command. `/drafts` leaves out drafts that are already saved.
+
+A draft ends with an excerpt of the chat for its reviewer. The excerpt is not copied into the skill.
+
+### Save skills without asking
+
+By default a person saves each draft. To let the agent save what it learns, put this at the very top of the `SOUL.md` of its soul, above the first heading:
+
+```yaml
+---
+evolution:
+  requireApproval: false
+---
+```
+
+The bot then announces each new or improved skill with an Undo button (`/skills rollback <id>`). A draft still waits for a person when the scan finds text that looks like an injected instruction, when another skill has its name, or when it would change a skill that was not learned. The scan does not catch everything: tool results, such as a fetched page, can influence what is learned.
 
 The system prompt tells agents when their chats are reviewed and which commands the user has, following the settings below.
 

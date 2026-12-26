@@ -37,6 +37,8 @@ describe.each(['filesystem', 'sqlite'])('resetSession (%s)', (provider) => {
       metadata: {
         vendorSessions: { 'claude-code': 'old' },
         agentRunCheckpoint: { label: 'x' },
+        skillReviewToolCount: 16,
+        memoryReviewTurnCount: 6,
         remote: { host: 'devbox' },
       },
     });
@@ -53,6 +55,10 @@ describe.each(['filesystem', 'sqlite'])('resetSession (%s)', (provider) => {
     expect(live.metadata?.vendorSessions).toBeUndefined();
     expect(live.metadata?.agentRunCheckpoint).toBeUndefined();
     expect(live.metadata?.remote).toEqual({ host: 'devbox' });
+    // They count work in the old chat, which is still reviewed.
+    expect(live.metadata?.skillReviewToolCount).toBeUndefined();
+    expect(live.metadata?.memoryReviewTurnCount).toBeUndefined();
+    expect((await store.get(id))?.metadata?.skillReviewToolCount).toBe(16);
   });
 
   it('keeps the old messages searchable for their owner only', async () => {

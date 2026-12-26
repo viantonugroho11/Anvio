@@ -6,6 +6,8 @@
 // could not share it. This port makes the router a first-class thing the
 // platform composes from workspace content and every adapter consults.
 
+import type { MessageAction } from './channel.port.js';
+
 export type SlashCommandScope = 'global' | 'dm' | 'group';
 
 export interface SlashCommandContext {
@@ -26,6 +28,8 @@ export interface SlashCommandResult {
    * as their native syntax; the router does not.
    */
   reply?: string;
+  /** What the user can do next, offered with `reply`. */
+  actions?: MessageAction[];
   /**
    * When true, the inbound is fully handled — the router's caller must
    * NOT forward the content to the model. When false, the reply (if any)

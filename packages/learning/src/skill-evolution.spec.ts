@@ -40,16 +40,48 @@ describe('SkillEvolutionWriter draft lifecycle', () => {
     expect(raw).toMatch(/capturedAt: \d{4}-\d{2}-\d{2}T/);
   });
 
-  it('slug includes sessionShort and timestamp', async () => {
-    const { path: p } = await writer.proposeDraft({
-      slug: 'ag',
-      sessionId: 'session_1234567890',
-      agentId: 'ag',
-      topic: 'x',
-      instructions: 'i',
-      sourceExcerpt: 'e',
+  it('names a draft like its skill, with a number when the name is taken', async () => {
+    const input = { agentId: 'a', topic: 'x', instructions: 'i', sourceExcerpt: 'e' };
+    const names = [];
+    for (const sessionId of ['s1', 's2', 's3']) {
+      const { path: p } = await writer.proposeDraft({ ...input, slug: 'check-health', sessionId });
+      names.push(path.basename(p));
+    }
+    expect(names).toEqual(['check-health.md', 'check-health-2.md', 'check-health-3.md']);
+    const promoted = await writer.promoteDraft('check-health-2', await tempDir());
+    expect(path.basename(promoted.path)).toBe('check-health.md');
+  });
+
+  it('keeps an earlier discarded draft of the same name', async () => {
+    const input = { slug: 'x', sessionId: 's', agentId: 'a', topic: 'x', sourceExcerpt: 'e' };
+    await writer.proposeDraft({ ...input, instructions: 'first' });
+    await writer.discardDraft('x');
+    await writer.proposeDraft({ ...input, instructions: 'second' });
+    await writer.discardDraft('x');
+    const trash = await fs.readdir(path.join(draftsDir, '_discarded'));
+    expect(trash.sort()).toEqual(['x-2.md', 'x.md']);
+  });
+
+  it('does not publish the chat excerpt, and stops listing a published draft', async () => {
+    const skills = await tempDir();
+    writer = new SkillEvolutionWriter(path.join(skills, '_drafts'));
+    await writer.proposeDraft({
+      slug: 'check-health',
+      sessionId: 's',
+      agentId: 'a',
+      topic: 'Check: health',
+      description: 'How to check',
+      instructions: 'Look at the dashboard.',
+      sourceExcerpt: 'USER: private words',
     });
-    expect(path.basename(p)).toMatch(/^ag-session_-\d+\.md$/);
+    expect(await writer.pendingDrafts()).toEqual([
+      { slug: 'check-health', name: 'Check: health', description: 'How to check' },
+    ]);
+    const { path: live } = await writer.promoteDraft('check-health', skills);
+    const text = await fs.readFile(live, 'utf-8');
+    expect(text).toContain('Look at the dashboard.');
+    expect(text).not.toContain('private words');
+    expect(await writer.pendingDrafts()).toEqual([]);
   });
 
   it('discardDraft moves the file to _discarded/', async () => {
@@ -111,8 +143,8 @@ describe('SkillEvolutionWriter draft lifecycle', () => {
     const removed = await writer.pruneDrafts(7 * 86_400_000);
     expect(removed).toEqual([oldP]);
     const left = await writer.listDrafts();
-    expect(left.some((f) => f.startsWith('new-'))).toBe(true);
-    expect(left.some((f) => f.startsWith('old-'))).toBe(false);
+    expect(left.some((f) => f === 'new.md')).toBe(true);
+    expect(left.some((f) => f === 'old.md')).toBe(false);
   });
 
   it('promoteDraft refuses to overwrite when content differs; --force applies', async () => {
@@ -204,11 +236,10 @@ describe('promoted slug (ADR-0041)', () => {
     expect(path.basename(promoted.path)).toBe('deploy-helper.md');
   });
 
-  it('prefers an explicit target slug over the draft name', async () => {
+  it('is not misled by a target slug inside model-written text', async () => {
     const writer = new SkillEvolutionWriter(await tempDir());
     const { path: p } = await writer.proposeDraft({
-      slug: 'architect',
-      targetSlug: 'architect-fetch-pages',
+      slug: 'architect-fetch-pages',
       sessionId: 'abcdefgh',
       agentId: 'architect',
       topic: 'x\n  targetSlug: forged',
@@ -265,6 +296,16 @@ describe('per-session draft dedupe (issue #64)', () => {
     expect(await writer.listDrafts()).toHaveLength(1);
     // The later turn knows more about the pattern — it wins.
     expect(await fs.readFile(second.path, 'utf-8')).toContain('turn two');
+  });
+
+  it('starts a new draft once the earlier one is a skill', async () => {
+    const skills = await tempDir();
+    writer = new SkillEvolutionWriter(path.join(skills, '_drafts'));
+    const options = { replaceForSession: true };
+    await writer.proposeDraft(draft('s', 'one'), options);
+    await writer.promoteDraft('tech-lead', skills);
+    const next = await writer.proposeDraft({ ...draft('s', 'two'), slug: 'other' }, options);
+    expect(path.basename(next.path)).toBe('other.md');
   });
 
   it('keeps drafts from different sessions apart', async () => {

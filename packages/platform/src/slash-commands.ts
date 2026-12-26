@@ -6,6 +6,7 @@
 // on a restricted-zone workspace still gets a reply, rather than being
 // silently dropped.
 
+import path from 'node:path';
 import type {
   AgentDefinition,
   ConfigLoader,
@@ -16,7 +17,7 @@ import type {
   SlashCommandResult,
 } from '@anvio/core';
 import { resetSession } from '@anvio/core';
-import type { LearningEngine } from '@anvio/learning';
+import { draftBody, type LearningEngine } from '@anvio/learning';
 import type { GoalEngine } from '@anvio/core';
 import type { SoulService } from '@anvio/souls';
 import type { IntegrationRegistry, McpBridge } from '@anvio/integrations';
@@ -44,6 +45,12 @@ export interface SlashCommandFactoryOptions {
 
 /** Chat surfaces choke on multi-KB replies. */
 const MAX_DIFF_CHARS = 2000;
+
+const MAX_LISTED_DRAFTS = 8;
+
+function cut(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
 
 function shorten(text: string): string {
   if (text.length <= MAX_DIFF_CHARS) return text;
@@ -363,13 +370,24 @@ export function createSlashCommandRegistry(
       name: 'drafts',
       description: 'List pending skill drafts from this workspace',
       handler: async () => {
-        const files = await learning.listDrafts();
+        const drafts = await learning.pendingDrafts();
+        if (drafts.length === 0) return { swallow: true, reply: 'No skill drafts pending.' };
+        const shown = drafts.slice(0, MAX_LISTED_DRAFTS);
+        const more = drafts.length - shown.length;
         return {
           swallow: true,
-          reply:
-            files.length > 0
-              ? `Drafts (${files.length}):\n${files.map((f) => `  ${f}`).join('\n')}`
-              : 'No skill drafts pending.',
+          reply: [
+            `📝 Skill drafts (${drafts.length}), newest first`,
+            ...shown.map(
+              (d, i) =>
+                `\n${i + 1}. ${d.name}${d.description ? `\n${cut(d.description, 140)}` : ''}`,
+            ),
+            ...(more > 0 ? [`\n… and ${more} older`] : []),
+          ].join('\n'),
+          actions: shown.map((d, i) => ({
+            label: `${i + 1}. ${cut(d.name, 28)}`,
+            command: `/draft ${d.slug}`,
+          })),
         };
       },
     });
@@ -382,10 +400,25 @@ export function createSlashCommandRegistry(
         if (!slug) return { swallow: true, reply: 'Usage: /draft <slug>' };
         const draft = await learning.getDraft(slug);
         if (!draft) return { swallow: true, reply: `Draft not found: ${slug}` };
-        // Cap the body — chat surfaces choke on multi-KB blocks and the
-        // reviewer usually just wants the frontmatter to decide.
+        const name = path.basename(draft.path).replace(/\.(md|ya?ml)$/, '');
+        const pending = (await learning.pendingDrafts()).find((d) => d.slug === name);
+        // Cap the body — chat surfaces choke on multi-KB blocks.
         // For a change to an existing skill, only what it changes.
-        return { swallow: true, reply: shorten(draft.diff ?? draft.content) };
+        const body = shorten(draft.diff ?? draftBody(draft.content));
+        return {
+          swallow: true,
+          reply: pending
+            ? [`📝 ${pending.name}`, ...(pending.description ? [pending.description] : []), '', body].join(
+                '\n',
+              )
+            : `${body}\n\n✅ Already saved as a skill.`,
+          actions: pending
+            ? [
+                { label: '✅ Save', command: `/promote ${name}`, once: true },
+                { label: '🗑 Discard', command: `/discard ${name}`, once: true },
+              ]
+            : [],
+        };
       },
     });
 
@@ -399,7 +432,7 @@ export function createSlashCommandRegistry(
         return {
           swallow: true,
           reply: result
-            ? `Discarded → ${result.path}`
+            ? `🗑 Discarded: ${slug}`
             : `Draft not found: ${slug}`,
         };
       },
@@ -428,12 +461,27 @@ export function createSlashCommandRegistry(
                 '',
                 shorten(result.diff),
               ].join('\n'),
+              actions: [
+                { label: '♻️ Replace it', command: `/promote ${slug} --force`, once: true },
+                { label: '🗑 Discard draft', command: `/discard ${slug}`, once: true },
+              ],
             };
           }
           const verb = result.applied ? 'Changed' : result.alreadyExisted ? 'Overwrote' : 'Promoted';
-          const undo = result.entryId ? `\nUndo: /skills rollback ${result.entryId}` : '';
           const applied = result.applied ? `\n\n${shorten(result.applied)}` : '';
-          return { swallow: true, reply: `${verb} → ${result.path}${undo}${applied}` };
+          return {
+            swallow: true,
+            reply: `✅ ${verb} skill: ${path.basename(result.path, '.md')}${applied}`,
+            actions: result.entryId
+              ? [
+                  {
+                    label: '↩️ Undo',
+                    command: `/skills rollback ${result.entryId}`,
+                    once: true,
+                  },
+                ]
+              : [],
+          };
         } catch (error) {
           return {
             swallow: true,
@@ -460,8 +508,15 @@ export function createSlashCommandRegistry(
         return {
           swallow: true,
           reply: draft
-            ? `Captured draft: ${draft.slug}\n  ${draft.path}\nUse /promote ${draft.slug} to save.`
+            ? `📝 Skill ready to save: ${draft.name}`
             : 'Nothing to capture — the session is too short.',
+          actions: draft
+            ? [
+                { label: '✅ Save', command: `/promote ${draft.slug}`, once: true },
+                { label: '🗑 Discard', command: `/discard ${draft.slug}`, once: true },
+                { label: '👀 View', command: `/draft ${draft.slug}` },
+              ]
+            : [],
         };
       },
     });

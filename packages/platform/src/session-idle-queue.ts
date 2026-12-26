@@ -25,7 +25,11 @@ export class SessionIdleQueue {
   >();
   private readonly running = new Set<Promise<void>>();
 
-  constructor(private readonly onError: (sessionId: string, error: unknown) => void) {}
+  constructor(
+    private readonly onError: (sessionId: string, error: unknown) => void,
+    /** A session with a turn in progress is not quiet, however long the turn takes. */
+    private readonly isBusy: (sessionId: string) => boolean = () => false,
+  ) {}
 
   setIdleMs(ms: number): void {
     this.idleMs = ms;
@@ -45,7 +49,14 @@ export class SessionIdleQueue {
       await work();
       return;
     }
-    const timer = setTimeout(() => void this.start(sessionId), this.idleMs);
+    this.schedule(sessionId, work);
+  }
+
+  private schedule(sessionId: string, work: Work): void {
+    const timer = setTimeout(() => {
+      if (this.isBusy(sessionId)) this.schedule(sessionId, work);
+      else void this.start(sessionId);
+    }, this.idleMs);
     timer.unref?.();
     this.waiting.set(sessionId, { timer, work });
   }
