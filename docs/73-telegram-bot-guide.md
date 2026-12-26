@@ -13,7 +13,7 @@ vs API-key distinction see [30 — Runtime providers](./30-runtime-providers.md)
 | Requirement | Version | Install without sudo |
 | ----------- | ------- | -------------------- |
 | Node.js     | 22.12+  | `nvm install 26` (nvm is userspace) |
-| pnpm        | 9+      | `npm install -g pnpm@9` |
+| pnpm        | 12+     | `npm install -g pnpm@12` |
 | git         | any     | preinstalled on most images |
 | `claude` CLI | latest | `npm i -g @anthropic-ai/claude-code` (needed for `--claude` OAuth) |
 
