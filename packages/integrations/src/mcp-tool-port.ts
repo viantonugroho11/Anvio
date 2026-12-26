@@ -57,9 +57,10 @@ function pendingApprovalResult(
   call: BuiltinToolCall,
   serverId: string,
   toolName: string,
+  scope: string | undefined,
 ): BuiltinToolResult {
   const requestId = crypto.randomUUID();
-  const summary = `Approve first MCP use: ${serverId}.${toolName}`;
+  const summary = `Approve first MCP use: ${serverId}.${toolName} (grants ${scope})`;
   return {
     name: call.name,
     output: { summary, serverId, toolName, arguments: call.arguments },
@@ -139,7 +140,7 @@ export class McpToolPort implements RuntimeToolPort {
         [
           '## MCP tools',
           `Tools of the connected MCP servers are loaded on demand: find one with ${MCP_SEARCH_TOOL}, load its schema with ${MCP_DESCRIBE_TOOL}, run it with ${MCP_CALL_TOOL}.`,
-          'First use of each MCP tool per session may require human approval.',
+          'First use of each MCP server per session may require human approval.',
         ].join('\n'),
       ]
         .filter(Boolean)
@@ -152,7 +153,7 @@ export class McpToolPort implements RuntimeToolPort {
       this.inner.getToolInstructions(),
       [
         '## MCP tools',
-        'First use of each MCP tool per session may require human approval.',
+        'First use of each MCP server per session may require human approval.',
         'Tool names use the form anvio_mcp__{server}__{tool}.',
         '',
         mcpLines,
@@ -184,7 +185,8 @@ export class McpToolPort implements RuntimeToolPort {
 
     const { serverId, toolName } = parsed;
     if (await this.options.gate.needsApproval(ctx.sessionId, serverId, toolName)) {
-      return pendingApprovalResult(call, serverId, toolName);
+      const scope = await this.options.gate.scopeOf(call.name);
+      return pendingApprovalResult(call, serverId, toolName, scope);
     }
 
     const outcome = await this.options.mcpBridge.callTool({

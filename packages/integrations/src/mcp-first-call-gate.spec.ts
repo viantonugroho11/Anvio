@@ -31,6 +31,8 @@ describe('mcp-first-call-gate', () => {
     });
 
     await gate.approveToolName('sess-a', 'anvio_mcp__github__create_issue');
-    expect(store.get('sess-a')).toContain('github/create_issue');
+    expect(store.get('sess-a')).toEqual(['github/*']);
+    expect(await gate.isToolNameAllowed('sess-a', 'anvio_mcp__github__search_code')).toBe(true);
+    expect(await gate.isToolNameAllowed('sess-a', 'anvio_mcp__other__search_code')).toBe(false);
   });
 });

@@ -54,7 +54,7 @@ Presets merge into `mcp/servers.yaml` with `enabled: false` by default.
 
 ## First-call approval
 
-When `firstCallApproval: true`, each MCP tool requires human approval once per session (`anvio approve <session> <requestId>`). Approved tools are stored in session metadata.
+When `firstCallApproval: true`, each MCP server requires human approval once per session (`anvio approve <session> <requestId>`). It covers all tools of the server, except those in `askTools`, which each need their own. Approvals are stored in session metadata, so they survive a restart, and `/reset` clears them.
 
 To stop the questions for one server you trust, set `trust: full` on it, and list the tools that should still ask in `askTools`:
 

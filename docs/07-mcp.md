@@ -15,7 +15,7 @@ Anvio is an **MCP client**. It connects agents to external MCP servers and expos
 | Catalog sync         | `packages/integrations/src/mcp-catalog-sync.ts`     | Reloads tools that changed; retries servers that were down                                                                                                            |
 | Tool search          | `packages/integrations/src/mcp-tool-search.ts`      | Search, describe and call tools for large catalogs                                                                                                                    |
 | Tool catalog / port  | `packages/platform`                                 | MCP tools appear to agents as `anvio_mcp__<server>__<tool>`                                                                                                           |
-| First-call gate      | `packages/platform` (`mcpFirstCallGate`)            | The first call to each MCP tool in a session requires human approval; the run pauses and resumes after the decision. `trust` and `askTools` on a server override this |
+| First-call gate      | `packages/platform` (`mcpFirstCallGate`)            | The first call to each MCP server in a session requires human approval; the run pauses and resumes after the decision. `trust` and `askTools` on a server override this |
 
 The clients wrap the official SDK client ([ADR-0042](adr/0042-official-mcp-sdk-client-and-tool-search.md)). Conformance is checked by an end-to-end test against a server built with `@modelcontextprotocol/sdk` (`tests/integration/e2e/mcp-approval.e2e.integration.spec.ts`).
 

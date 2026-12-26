@@ -68,6 +68,8 @@ export class ApprovalGate {
     summary: string,
     toolName = 'harness_action',
     existingRequestId?: string,
+    /** Shown to the approver, but not matched against approver scopes. */
+    note?: string,
   ): Promise<string> {
     const requestId = existingRequestId ?? randomUUID();
     const ctx: HarnessApprovalContext & { channel: ChannelType } = {
@@ -83,7 +85,7 @@ export class ApprovalGate {
       sessionId,
       requestId,
       toolName,
-      reason: summary,
+      reason: note ? `${summary}\n${note}` : summary,
       actions: ['approve', 'reject'],
     });
 

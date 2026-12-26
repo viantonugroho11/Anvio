@@ -5,6 +5,9 @@ export const SKILL_REVIEW_COUNT_KEY = 'skillReviewToolCount';
 /** Session metadata key: user turns since the last memory review. */
 export const MEMORY_REVIEW_COUNT_KEY = 'memoryReviewTurnCount';
 
+/** Session metadata key: what a person approved for the rest of the session. */
+export const APPROVED_TOOLS_KEY = 'approvedTools';
+
 /**
  * Give a chat thread a new, empty session and return it.
  *
@@ -33,6 +36,7 @@ export async function resetSession(
       ...old.metadata,
       agentRunCheckpoint: undefined,
       vendorSessions: undefined,
+      [APPROVED_TOOLS_KEY]: undefined,
       // These count work in the old chat, which is still reviewed on its own.
       [SKILL_REVIEW_COUNT_KEY]: undefined,
       [MEMORY_REVIEW_COUNT_KEY]: undefined,
