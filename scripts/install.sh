@@ -84,13 +84,20 @@ check_node() {
 
 ensure_pnpm() {
   if command -v pnpm >/dev/null 2>&1; then
+    # pnpm 10+ switches to the version the repo pins; older ones refuse to run.
+    local major
+    major="$(cd / && pnpm -v | cut -d. -f1)"
+    if [[ "$major" -lt 10 ]]; then
+      err "pnpm $(cd / && pnpm -v) is too old. Update it with: npm install -g pnpm@12.31.0"
+      exit 1
+    fi
     log "pnpm $(pnpm -v) OK"
     return
   fi
   # Node 25+ no longer ships Corepack, so install pnpm with npm.
   log "Installing pnpm via npm..."
   need_cmd npm
-  npm install -g pnpm@9.15.9
+  npm install -g pnpm@12.31.0
   log "pnpm $(pnpm -v) ready"
 }
 
