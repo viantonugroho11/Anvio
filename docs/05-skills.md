@@ -185,11 +185,13 @@ A draft ends with an excerpt of the chat for its reviewer. The excerpt is not co
 
 ### Save skills without asking
 
-By default a person saves each draft. To let the agent save what it learns, set this in the `SOUL.md` of its soul:
+By default a person saves each draft. To let the agent save what it learns, put this at the very top of the `SOUL.md` of its soul, above the first heading:
 
 ```yaml
+---
 evolution:
   requireApproval: false
+---
 ```
 
 The bot then announces each new or improved skill with an Undo button (`/skills rollback <id>`). A draft still waits for a person when the scan finds text that looks like an injected instruction, when another skill has its name, or when it would change a skill that was not learned. The scan does not catch everything: tool results, such as a fetched page, can influence what is learned.
