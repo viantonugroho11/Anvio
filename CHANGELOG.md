@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.20.0] - 2026-12-26
+
+**One approval lasts for the session, and chats become skills right after the reply, also when Claude Code did the work.**
+
 ### ⚠️ Behaviour changes
 
 - **One approval lasts for the session.** On the Claude Code runtime, tools such as `WebSearch` and `Bash` asked at every call. Now one approval covers all later calls of that tool, and for an MCP server all its tools; those in `askTools` still need their own. The question says what it covers. Approving `Bash` once allows any command until the session ends.
