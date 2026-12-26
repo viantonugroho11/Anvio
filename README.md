@@ -462,7 +462,7 @@ Run one Anvio process per workspace directory. Shutdown does not drain in-flight
 
 | Layer            | Technologies                                                                                         |
 | ---------------- | ---------------------------------------------------------------------------------------------------- |
-| Language & build | TypeScript 5.8, Node.js 22.12+, pnpm workspaces, Turborepo                                           |
+| Language & build | TypeScript 7, Node.js 22.12+, pnpm workspaces, Turborepo                                             |
 | Agent runtime    | Own tool loop (`packages/agents`); Claude Agent SDK for the `claude-code` runtime                    |
 | MCP              | Own MCP client (`packages/integrations`) — stdio (NDJSON) and Streamable HTTP with HTTP+SSE fallback |
 | Models           | Anthropic and Gemini adapters, one OpenAI-compatible adapter for the other 15 providers + `custom`   |
