@@ -77,7 +77,7 @@ Do not set `ANTHROPIC_API_KEY` alongside `runtime.provider: claude-code`: the ke
 
 | Level       | Storage                                              | Events     | Auth                                   | Requires                        |
 | ----------- | ---------------------------------------------------- | ---------- | -------------------------------------- | ------------------------------- |
-| 1 (default) | Filesystem (`workspace/sessions/*.json`, `memory/`)  | In-process | Off; HTTP surfaces bind to `127.0.0.1` | Node 20+ only                   |
+| 1 (default) | Filesystem (`workspace/sessions/*.json`, `memory/`)  | In-process | Off; HTTP surfaces bind to `127.0.0.1` | Node 22.12+ only                |
 | 2           | `storage.provider: sqlite` (`state.db`, FTS5 search) | In-process | Optional                               | —                               |
 | 3+          | PostgreSQL (`packages/db`), Redis, NATS JetStream    | NATS       | JWT                                    | `docker/docker-compose.dev.yml` |
 
