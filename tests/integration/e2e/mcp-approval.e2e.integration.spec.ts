@@ -169,7 +169,7 @@ describe('MCP (official SDK server over stdio)', () => {
         yield { type: 'text_delta', delta: 'done' };
         yield {
           type: 'done',
-          stopReason: 'end_turn',
+          finishReason: 'end_turn',
           usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
         };
       },
