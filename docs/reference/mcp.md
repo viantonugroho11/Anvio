@@ -52,7 +52,7 @@ spec:
 | `url`            | URL                         | —                           | Required for `http`                                                                               |
 | `headers`        | map                         | `{}`                        | Values may use `${VAR}` placeholders                                                              |
 | `allowedTools`   | string[]                    | all                         | Only these tool names are exposed to the agent                                                    |
-| `trust`          | `ask` \| `full`             | follows `firstCallApproval` | Whether the first call per session needs approval, see [below](#permissions-and-safety)          |
+| `trust`          | `ask` \| `full`             | follows `firstCallApproval` | Whether the first call per session needs approval, see [below](#permissions-and-safety)           |
 | `askTools`       | string[]                    | none                        | Tools that need their own approval whatever `trust` says                                          |
 | `timeoutSeconds` | number                      | `30`                        | Limit for one request; a tool that reports progress may take up to 10 minutes                     |
 | `auth`           | `oauth`                     | —                           | `http` only: log in with `anvio mcp login <id>`, see [below](#oauth)                              |
