@@ -83,7 +83,7 @@ import { createSlashCommandRegistry } from './slash-commands.js';
 import { registerPlatformExtras } from './slash-commands-extras.js';
 import { createRemoteBinding } from './remote-binding.js';
 import { createRunCompletedHandler } from './handlers/run-completed.js';
-import { MEMORY_REVIEW_COUNT_KEY, SKILL_REVIEW_COUNT_KEY } from '@anvio/core';
+import { APPROVED_TOOLS_KEY, MEMORY_REVIEW_COUNT_KEY, SKILL_REVIEW_COUNT_KEY } from '@anvio/core';
 import { createMockModelProvider } from './mock-model-provider.js';
 import { MAX_MIXTURE_AGENTS, withDelegationDepth } from './delegation-depth.js';
 
@@ -433,7 +433,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     getServerPolicy: async (serverId) => (await integrationRegistry.get(serverId))?.server,
     getApproved: async (sessionId) => {
       const stored = await workspace.sessions.get(sessionId);
-      const keys = stored?.metadata?.mcpApprovedTools;
+      const keys = stored?.metadata?.[APPROVED_TOOLS_KEY];
       return Array.isArray(keys)
         ? keys.filter((key): key is string => typeof key === 'string')
         : [];
@@ -442,7 +442,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       const stored = await workspace.sessions.get(sessionId);
       if (!stored) return;
       await workspace.sessions.update(sessionId, {
-        metadata: { ...stored.metadata, mcpApprovedTools: keys },
+        metadata: { ...stored.metadata, [APPROVED_TOOLS_KEY]: keys },
       });
     },
   });

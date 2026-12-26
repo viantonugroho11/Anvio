@@ -250,6 +250,11 @@ export async function registerGatewayWorker(
             }
             log.info({ resume: Boolean(event.data.resumeApproval) }, 'agent run started');
 
+            // Read again at each write: during the turn, approvals and other handlers
+            // save metadata too, and `stored` would put the old values back.
+            const currentMetadata = async () =>
+              (await workspace.sessions.get(sessionId))?.metadata ?? stored.metadata;
+
             await workspace.sessions.update(sessionId, { status: 'calling_model' });
             harness.resetReplyTracking(sessionId);
 
@@ -289,7 +294,7 @@ export async function registerGatewayWorker(
                 const wt = await workspace.worktrees.create(sessionId);
                 await workspace.sessions.update(sessionId, {
                   metadata: {
-                    ...stored.metadata,
+                    ...(await currentMetadata()),
                     worktreePath: wt.path,
                     worktreeBranch: wt.branch,
                   },
@@ -359,7 +364,7 @@ export async function registerGatewayWorker(
                     status: 'awaiting_approval',
                     pendingApproval: chunk.request,
                     metadata: {
-                      ...stored.metadata,
+                      ...(await currentMetadata()),
                       agentRunCheckpoint: chunk.checkpoint,
                     },
                   });
@@ -426,7 +431,7 @@ export async function registerGatewayWorker(
                     status: 'completed',
                     pendingApproval: undefined,
                     metadata: {
-                      ...stored.metadata,
+                      ...(await currentMetadata()),
                       agentRunCheckpoint: undefined,
                       // Vendor runtimes keep their own transcript; store the
                       // handle so the next turn resumes it instead of starting

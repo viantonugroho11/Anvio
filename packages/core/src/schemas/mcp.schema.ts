@@ -19,13 +19,13 @@ export const mcpServerSpecSchema = z
     /** When set, only these MCP tool names are exposed to the agent for this server. */
     allowedTools: z.array(z.string()).optional(),
     /**
-     * First-call approval for this server: `ask` holds each tool once per
-     * session, `full` runs them without asking. Unset follows
+     * First-call approval for this server: `ask` holds the first call per
+     * session, `full` runs its tools without asking. Unset follows
      * `firstCallApproval`. `mcp_manage` and plugin installs never write it,
      * so a server they add or replace starts untrusted.
      */
     trust: z.enum(['ask', 'full']).optional(),
-    /** MCP tool names that need first-call approval whatever `trust` says. */
+    /** MCP tool names that need their own first-call approval whatever `trust` says. */
     askTools: z.array(z.string()).optional(),
     /** Seconds one request may take; default 30. A tool that reports progress may take longer. */
     timeoutSeconds: z.number().int().positive().max(3600).optional(),

@@ -38,6 +38,7 @@ describe.each(['filesystem', 'sqlite'])('resetSession (%s)', (provider) => {
         vendorSessions: { 'claude-code': 'old' },
         agentRunCheckpoint: { label: 'x' },
         skillReviewToolCount: 16,
+        approvedTools: ['tool:Bash'],
         memoryReviewTurnCount: 6,
         remote: { host: 'devbox' },
       },
@@ -54,6 +55,7 @@ describe.each(['filesystem', 'sqlite'])('resetSession (%s)', (provider) => {
     expect(live.id).not.toBe(id);
     expect(live.metadata?.vendorSessions).toBeUndefined();
     expect(live.metadata?.agentRunCheckpoint).toBeUndefined();
+    expect(live.metadata?.approvedTools).toBeUndefined();
     expect(live.metadata?.remote).toEqual({ host: 'devbox' });
     // They count work in the old chat, which is still reviewed.
     expect(live.metadata?.skillReviewToolCount).toBeUndefined();

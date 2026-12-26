@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ⚠️ Behaviour changes
+
+- **One approval lasts for the session.** On the Claude Code runtime, tools such as `WebSearch` and `Bash` asked at every call. Now one approval covers all later calls of that tool, and for an MCP server all its tools; those in `askTools` still need their own. The question says what it covers. Approving `Bash` once allows any command until the session ends.
+
+### Fixed
+
+- **Approvals survive a restart.** They were lost from the session as soon as the agent finished its answer.
+- **`/reset` clears approvals.**
+- **Calls made at the same time share one approval question.** Each asked its own.
+
 ## [2.19.0] - 2026-12-26
 
 **Agents remember past chats and learn from them with only a Claude Code login. On Telegram, learned skills come with buttons.**

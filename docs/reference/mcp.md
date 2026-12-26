@@ -20,7 +20,7 @@ kind: McpConfig
 metadata:
   name: default
 spec:
-  firstCallApproval: true # default — first call to each MCP tool needs a human OK
+  firstCallApproval: true # default — first call to each MCP server needs a human OK
   toolSearch: auto # auto | on | off, see "Tool search"
   agentAllowedCommands: [npx, uvx, node, python3, docker] # what mcp_manage may spawn
   agentAllowedEnv: [] # ${VAR} names mcp_manage may reference; default none
@@ -52,8 +52,8 @@ spec:
 | `url`            | URL                         | —                           | Required for `http`                                                                               |
 | `headers`        | map                         | `{}`                        | Values may use `${VAR}` placeholders                                                              |
 | `allowedTools`   | string[]                    | all                         | Only these tool names are exposed to the agent                                                    |
-| `trust`          | `ask` \| `full`             | follows `firstCallApproval` | Whether the first call to each tool needs approval, see [below](#permissions-and-safety)          |
-| `askTools`       | string[]                    | none                        | Tools that need approval whatever `trust` says                                                    |
+| `trust`          | `ask` \| `full`             | follows `firstCallApproval` | Whether the first call per session needs approval, see [below](#permissions-and-safety)           |
+| `askTools`       | string[]                    | none                        | Tools that need their own approval whatever `trust` says                                          |
 | `timeoutSeconds` | number                      | `30`                        | Limit for one request; a tool that reports progress may take up to 10 minutes                     |
 | `auth`           | `oauth`                     | —                           | `http` only: log in with `anvio mcp login <id>`, see [below](#oauth)                              |
 | `oauth`          | map                         | —                           | `clientId`, `clientSecret`, `scope`, `redirectPort`; only for servers without client registration |
@@ -123,10 +123,10 @@ Tool definitions are sent to the model with every request. When those of all MCP
 
 ## Permissions and safety
 
-- **First-call approval** (`firstCallApproval: true`): the first call to each MCP tool pauses the run for a human decision, resumed with `anvio approve <session> <id>` or a channel approval.
+- **First-call approval** (`firstCallApproval: true`): the first call to an MCP server pauses the run for a human decision, resumed with `anvio approve <session> <id>` or a channel approval. The approval covers all tools of that server until a new session starts, for example with `/reset`. A tool in `askTools` needs its own.
 - **Trust per server** (`trust`, `askTools`) overrides `firstCallApproval` for one server:
 
-  | Setting                   | First call to a tool in a session          |
+  | Setting                   | First call to a server in a session        |
   | ------------------------- | ------------------------------------------ |
   | `trust` not set           | follows `firstCallApproval`                |
   | `trust: ask`              | asks, also with `firstCallApproval: false` |

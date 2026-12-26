@@ -300,6 +300,7 @@ export class HarnessGateway implements HarnessGatewayPort {
     summary: string,
     toolName: string,
     input: Record<string, unknown> = {},
+    note?: string,
   ): Promise<boolean> {
     // No one can approve this → posting an inline button would just hang the
     // run until timeout (fail closed, silently). Tell the channel why and deny
@@ -337,7 +338,14 @@ export class HarnessGateway implements HarnessGatewayPort {
       metadata: { ...stored?.metadata, inlineApprovalRequestId: requestId },
     });
 
-    await this.approvalGate.requestApproval(sessionId, channel, summary, toolName, requestId);
+    await this.approvalGate.requestApproval(
+      sessionId,
+      channel,
+      summary,
+      toolName,
+      requestId,
+      note,
+    );
 
     const approved = await this.approvalGate.waitFor(requestId);
 

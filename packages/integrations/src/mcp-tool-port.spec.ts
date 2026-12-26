@@ -115,13 +115,18 @@ describe('McpToolPort × McpFirstCallGate', () => {
     expect(res.status).toBe('pending_approval');
   });
 
-  it('per-tool isolation — approving search_code does not approve create_issue', async () => {
-    const gate = createMcpFirstCallGate({ enabled: true });
+  it('covers the server — except askTools, and other servers', async () => {
+    const gate = createMcpFirstCallGate({
+      enabled: true,
+      getServerPolicy: () => ({ askTools: ['delete_repo'] }),
+    });
     const port = new McpToolPort(makeInnerPort(), { mcpBridge: makeBridge(), gate });
 
     await gate.approve('s1', 'github', 'search_code');
-    const res = await port.call({ name: 'anvio_mcp__github__create_issue', arguments: {} }, ctx);
-    expect(res.status).toBe('pending_approval');
+    const status = async (name: string) => (await port.call({ name, arguments: {} }, ctx)).status;
+    expect(await status('anvio_mcp__github__create_issue')).toBe('completed');
+    expect(await status('anvio_mcp__github__delete_repo')).toBe('pending_approval');
+    expect(await status('anvio_mcp__gitlab__create_issue')).toBe('pending_approval');
   });
 
   it('fails cleanly on malformed MCP tool name', async () => {

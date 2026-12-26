@@ -78,6 +78,12 @@ The default is `[]`: nothing pauses unless the agent asks for it. Effects per bu
 - Runs with nobody to answer (automations, A2A) stop at the approval. Do not set `requiredFor` on their agents unless that is what you want.
 - Tools that a vendor runtime runs itself (Claude Code built-ins, Cursor, Codex) do not pass through this check.
 
+### Approval on the Claude Code runtime
+
+Claude Code asks before it runs its own tools, such as `WebSearch`, `Bash` or `Edit`, and Anvio sends the question to an approver. One approval covers every later call of that tool in the session, with any arguments; for a tool of an MCP server it covers the whole server. `/reset` starts a new session, which asks again. A refusal is not remembered.
+
+> Approving `Bash` once lets the agent run any command until the session ends. Approve it only in a chat where you would accept that.
+
 ## Spend budget enforcement (since v1.27.0)
 
 `SpendBudgetLedger` (`@anvio/models`) enforces per-key USD caps at the router boundary:

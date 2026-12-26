@@ -34,7 +34,7 @@ export interface McpFirstCallGateOptions {
   persistApproved?: (sessionId: string, keys: string[]) => Promise<void> | void;
 }
 
-/** Tracks first-use approval for MCP tools per session. */
+/** Tracks what a person approved per session: MCP servers, and tools of a vendor runtime. */
 export class McpFirstCallGate {
   private readonly memory = new Map<string, Set<string>>();
   private readonly enabled: boolean;
@@ -50,14 +50,33 @@ export class McpFirstCallGate {
   }
 
   async isApproved(sessionId: string, serverId: string, toolName: string): Promise<boolean> {
-    const key = mcpApprovalKey(serverId, toolName);
+    return this.isGranted(sessionId, await this.keyFor(serverId, toolName));
+  }
+
+  /** One approval covers the whole server; a tool in `askTools` is only covered by its own. */
+  async approve(sessionId: string, serverId: string, toolName: string): Promise<void> {
+    await this.grant(sessionId, await this.keyFor(serverId, toolName));
+  }
+
+  private async keyFor(serverId: string, toolName: string): Promise<string> {
+    const policy = await this.getServerPolicy?.(serverId);
+    return mcpApprovalKey(serverId, policy?.askTools?.includes(toolName) ? toolName : '*');
+  }
+
+  /** What approving a full `anvio_mcp__server__tool` name covers; undefined when malformed. */
+  async scopeOf(fullToolName: string): Promise<string | undefined> {
+    const parsed = parseMcpToolName(fullToolName);
+    return parsed ? this.keyFor(parsed.serverId, parsed.toolName) : undefined;
+  }
+
+  /** Whether a person already allowed `key` in this session. */
+  async isGranted(sessionId: string, key: string): Promise<boolean> {
     if (this.memory.get(sessionId)?.has(key)) return true;
     const persisted = await this.getApproved?.(sessionId);
     return Array.isArray(persisted) && persisted.includes(key);
   }
 
-  async approve(sessionId: string, serverId: string, toolName: string): Promise<void> {
-    const key = mcpApprovalKey(serverId, toolName);
+  async grant(sessionId: string, key: string): Promise<void> {
     const set = this.memory.get(sessionId) ?? new Set<string>();
     set.add(key);
     this.memory.set(sessionId, set);

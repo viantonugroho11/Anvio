@@ -159,6 +159,30 @@ describe('MCP (official SDK server over stdio)', () => {
     expect(mcpCalled).toBe(false);
   }, 40_000);
 
+  it('MCP-08 an approval given during a turn is still stored after it, for the next start', async () => {
+    let h: E2EHarness | undefined;
+    // Claude Code holds its turn open on the question, so the grant lands mid-turn.
+    const provider = new ProgrammableProvider(() => ({
+      stream: async function* () {
+        const [session] = await h!.platform.workspace.sessions.list();
+        await h!.platform.mcpFirstCallGate.grant(session!.id, 'tool:WebSearch');
+        yield { type: 'text_delta', delta: 'done' };
+        yield {
+          type: 'done',
+          finishReason: 'end_turn',
+          usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
+        };
+      },
+    }));
+    h = await bootE2E({ provider });
+    harnesses.push(h);
+    const sessionId = await h.say('search the web');
+    await h.reply(sessionId);
+    await h.waitForStatus(sessionId, 'completed');
+    const stored = await h.platform.workspace.sessions.get(sessionId);
+    expect(stored?.metadata?.approvedTools).toEqual(['tool:WebSearch']);
+  }, 30_000);
+
   it('MCP-06 trust: full runs a tool unasked, askTools of that server still asks', async () => {
     const provider = new ProgrammableProvider((req) => {
       const tool = lastToolResult(req);
