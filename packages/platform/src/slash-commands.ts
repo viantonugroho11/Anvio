@@ -17,7 +17,7 @@ import type {
   SlashCommandResult,
 } from '@anvio/core';
 import { resetSession } from '@anvio/core';
-import { draftBody, type LearningEngine } from '@anvio/learning';
+import { draftBody, type LearningEngine, type PromoteAllResult } from '@anvio/learning';
 import type { GoalEngine } from '@anvio/core';
 import type { SoulService } from '@anvio/souls';
 import type { IntegrationRegistry, McpBridge } from '@anvio/integrations';
@@ -77,6 +77,40 @@ async function rollbackSkill(
   } catch (error) {
     return `Rollback failed: ${error instanceof Error ? error.message : String(error)}`;
   }
+}
+
+function describePromoteAll({
+  saved,
+  skipped,
+}: PromoteAllResult): Pick<SlashCommandResult, 'reply' | 'actions'> {
+  if (saved.length + skipped.length === 0) return { reply: 'No skill drafts pending.' };
+  const list = (lines: string[]) => [
+    ...lines.slice(0, MAX_LISTED_DRAFTS),
+    ...(lines.length > MAX_LISTED_DRAFTS ? [`… and ${lines.length - MAX_LISTED_DRAFTS} more`] : []),
+  ];
+  return {
+    reply: [
+      saved.length > 0 ? `✅ Saved ${saved.length} as skills` : 'No draft was saved.',
+      ...list(saved.map((d) => `• ${cut(d.name, 80)}`)),
+      ...(skipped.length > 0
+        ? [
+            `\n📝 ${skipped.length} still a draft. Look at them with /drafts.`,
+            ...list(skipped.map((d) => `• ${cut(d.name, 80)}: ${d.reason}`)),
+          ]
+        : []),
+    ].join('\n'),
+    actions: saved.slice(0, MAX_LISTED_DRAFTS).flatMap((d) =>
+      d.entryId
+        ? [
+            {
+              label: `↩️ Undo ${cut(d.name, 28)}`,
+              command: `/skills rollback ${d.entryId}`,
+              once: true,
+            },
+          ]
+        : [],
+    ),
+  };
 }
 
 /**
@@ -384,10 +418,15 @@ export function createSlashCommandRegistry(
             ),
             ...(more > 0 ? [`\n… and ${more} older`] : []),
           ].join('\n'),
-          actions: shown.map((d, i) => ({
-            label: `${i + 1}. ${cut(d.name, 28)}`,
-            command: `/draft ${d.slug}`,
-          })),
+          actions: [
+            ...shown.map((d, i) => ({
+              label: `${i + 1}. ${cut(d.name, 28)}`,
+              command: `/draft ${d.slug}`,
+            })),
+            ...(drafts.length > 1
+              ? [{ label: '✅ Save all', command: '/promote all', once: true }]
+              : []),
+          ],
         };
       },
     });
@@ -440,10 +479,18 @@ export function createSlashCommandRegistry(
 
     register({
       name: 'promote',
-      description: 'Promote a skill draft to workspace/skills: /promote <slug> [--force]',
+      description:
+        'Save a skill draft, or every draft that passes the checks: /promote <slug> [--force] | /promote all',
       handler: async (ctx) => {
         const slug = ctx.argsList[0];
-        if (!slug) return { swallow: true, reply: 'Usage: /promote <slug> [--force]' };
+        if (!slug) return { swallow: true, reply: 'Usage: /promote <slug> [--force] | /promote all' };
+        if (slug === 'all') {
+          const result = await learning.promoteAllDrafts(options.workspacePath, {
+            actor: ctx.userId,
+            channel: ctx.channel,
+          });
+          return { swallow: true, ...describePromoteAll(result) };
+        }
         const force = ctx.argsList.includes('--force');
         try {
           const result = await learning.promoteDraft(slug, options.workspacePath, {

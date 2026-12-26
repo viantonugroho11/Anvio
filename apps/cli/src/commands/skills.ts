@@ -432,8 +432,17 @@ async function runLearning(sub: string[], workspace: Workspace, gbrain: GbrainOp
     case 'promote': {
       const slug = sub[1];
       if (!slug) {
-        console.error('Usage: anvio learning promote <draft-slug> [--force]');
+        console.error('Usage: anvio learning promote <draft-slug> [--force] | promote all');
         process.exit(1);
+      }
+      if (slug === 'all') {
+        const { saved, skipped } = await engine.promoteAllDrafts(wsPath, { actor: 'cli' });
+        for (const d of saved) {
+          console.log(`Promoted ${d.slug} (undo with: anvio skill rollback ${d.entryId})`);
+        }
+        for (const d of skipped) console.log(`Kept as a draft: ${d.slug} (${d.reason})`);
+        if (saved.length + skipped.length === 0) console.log('No skill drafts pending.');
+        break;
       }
       const force = sub.includes('--force');
       const result = await engine.promoteDraft(slug, wsPath, { force, actor: 'cli' });
@@ -517,7 +526,7 @@ async function runLearning(sub: string[], workspace: Workspace, gbrain: GbrainOp
     }
     default:
       console.error(
-        'Usage: anvio learning drafts [prune]|draft <slug>|discard <slug>|promote <slug> [--force]|promote-session <sid> [--force]|capture --messages <path> --agent <slug>|summarize-sessions',
+        'Usage: anvio learning drafts [prune]|draft <slug>|discard <slug>|promote <slug> [--force]|promote all|promote-session <sid> [--force]|capture --messages <path> --agent <slug>|summarize-sessions',
       );
       process.exit(1);
   }

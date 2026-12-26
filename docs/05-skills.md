@@ -167,6 +167,7 @@ Manage drafts from the CLI:
 ```bash
 anvio skill drafts               # list pending drafts (alias of `anvio learning drafts`)
 anvio skill promote <slug>       # promote to workspace/skills/ (alias of `anvio learning promote`)
+anvio skill promote all          # promote every draft that passes the checks
 ```
 
 Or from any channel with the shared slash-command router (v2.1.0, ADR-0023):
@@ -175,11 +176,14 @@ Or from any channel with the shared slash-command router (v2.1.0, ADR-0023):
 /drafts               # list pending drafts
 /draft <slug>         # show a draft's frontmatter + body
 /promote <slug>       # promote a draft (add --force to overwrite)
+/promote all          # promote every draft that passes the checks
 /discard <slug>       # soft-delete (moves to _drafts/_discarded/)
 /capture              # force-extract a draft from the current session
 ```
 
 When the learning loop produces a draft during a chat session, the bot announces it by its title. On Telegram it has Save, Discard and View buttons, and so have `/drafts` and `/draft`; other channels show the commands as text. A button does the same as typing its command. `/drafts` leaves out drafts that are already saved.
+
+`promote all` does not ask about each draft, so some stay drafts, with the reason: those that only copy tool output, look like an injected instruction or contain a credential, or would replace another skill or change one that was not learned. Each saved skill can be undone on its own.
 
 A draft ends with an excerpt of the chat for its reviewer. The excerpt is not copied into the skill.
 
@@ -220,7 +224,7 @@ The transcript is an array of `{ role, content }` — paste from Slack, an issue
 | `mention` | Only draft when the session contains a `/capture` marker |
 | `manual` | Never draft automatically; only `--force` / `/capture` produce drafts |
 
-A review looks at the conversation and the recent tool results together, and updates the session's own draft instead of adding files. Calls to Anvio's own tools and to MCP servers count; failed calls and Claude Code's built-in tools, such as `Bash`, do not. Scheduled runs and delegated sub-agents do not count either. The mode also applies to agents without a soul, which use `auto`.
+A review looks at the conversation and the recent tool results together, and updates the session's own draft instead of adding files. Calls to Anvio's own tools, to MCP servers and to Claude Code's built-in tools, such as `Bash`, count; failed calls, `ToolSearch` and the built-in tools of the other vendor CLIs do not. The review reads up to 800 characters of each of the last 10 results, so what a command printed can reach the model that reviews. Scheduled runs and delegated sub-agents do not count either. The mode also applies to agents without a soul, which use `auto`.
 
 `allowAutoUpdate: false` still wins — a soul with evolution off never drafts, regardless of `captureOn`.
 

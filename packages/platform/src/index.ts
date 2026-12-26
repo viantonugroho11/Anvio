@@ -575,6 +575,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       defaultRuntime: spec.runtime.default,
       runtimeToolPort: toolPort,
       runtimeApprovalPort: harness.enabled ? runtimeApprovalPort : undefined,
+      onVendorToolCompleted: recordToolUse,
       acpEndpoint: spec.acp.enabled
         ? `http://${spec.acp.host}:${spec.acp.port}`
         : process.env.ANVIO_ACP_ENDPOINT,
