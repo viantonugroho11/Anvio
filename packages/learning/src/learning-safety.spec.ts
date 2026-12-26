@@ -141,7 +141,7 @@ describe('tool-use learning does not publish by default (audit T-001, probe Q2)'
     });
 
     // Named by topic: under the agent's name alone, the second one would never fit.
-    expect(path.basename(result.promotedPath!)).toMatch(/^architect-.+\.md$/);
+    expect(path.basename(result.promotedPath!)).toBe('please-review-the-deployment-pipeline.md');
   });
 
   it.each(['fails', 'is missing'])('keeps the draft when the ledger %s', async (how) => {

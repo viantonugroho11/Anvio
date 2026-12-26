@@ -9,6 +9,7 @@ import type {
   OutboundMessage,
   ProgressUpdate,
 } from '@anvio/core';
+import { withActionText } from '@anvio/core';
 
 export class ChannelHub implements ChannelHubPort {
   private readonly adapters = new Map<ChannelType, ChannelAdapter>();
@@ -36,7 +37,13 @@ export class ChannelHub implements ChannelHubPort {
   ): Promise<void> {
     const adapter = this.adapters.get(channel);
     if (!adapter) return;
-    await adapter.sendMessage(sessionId, message);
+    const { actions, ...rest } = message;
+    await adapter.sendMessage(
+      sessionId,
+      adapter.supportsActions || !actions || message.content === undefined
+        ? message
+        : { ...rest, content: withActionText(message.content, actions) },
+    );
   }
 
   async sendProgress(

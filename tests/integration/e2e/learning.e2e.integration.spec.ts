@@ -65,7 +65,7 @@ describe('learning loop on the real platform', () => {
     const { platform, channel, workspacePath } = h;
     const drafts = async () =>
       (await fs.readdir(path.join(workspacePath, 'skills/_drafts')).catch(() => [])).filter((f) =>
-        f.startsWith('e2e-'),
+        f.endsWith('.md'),
       );
     const savedCount = async (id: string) =>
       (await platform.workspace.sessions.get(id))?.metadata?.skillReviewToolCount;

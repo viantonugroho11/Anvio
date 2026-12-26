@@ -24,12 +24,28 @@ export interface InboundFile {
   load(): Promise<Uint8Array>;
 }
 
+/** Something the user can do next, sent back as a slash command. */
+export interface MessageAction {
+  label: string;
+  command: string;
+  /** Doing it settles the message, so its buttons go away. */
+  once?: boolean;
+}
+
+/** For channels without buttons: the commands as text under the message. */
+export function withActionText(content: string, actions: MessageAction[] = []): string {
+  if (actions.length === 0) return content;
+  return `${content}\n\n${actions.map((a) => `${a.label}: ${a.command}`).join('\n')}`;
+}
+
 export interface OutboundMessage {
   sessionId: string;
   content?: string;
   delta?: string;
   type: 'message' | 'chunk' | 'done' | 'error';
   error?: string;
+  /** Offered with `content`: as buttons, or as text where there are none. */
+  actions?: MessageAction[];
   metadata?: Record<string, unknown>;
 }
 
@@ -50,6 +66,8 @@ export type InboundMessageHandler = (message: InboundMessage) => Promise<void>;
  */
 export interface ChannelAdapter {
   readonly channelType: ChannelType;
+  /** Shows `OutboundMessage.actions` as buttons; others get them as text from the hub. */
+  readonly supportsActions?: boolean;
   sendMessage(sessionId: string, message: OutboundMessage): Promise<void>;
   sendProgress?(sessionId: string, update: ProgressUpdate): Promise<void>;
   sendNotification?(sessionId: string, notification: AgentNotification): Promise<void>;

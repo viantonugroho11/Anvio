@@ -82,10 +82,16 @@ export async function cronjobTool(
   return fn(input);
 }
 
-export async function skillsListTool(fn: ListSkillsFn | undefined): Promise<{ skills: string[] }> {
+/** Agents read an empty list as proof that chats never become skills. */
+const SKILLS_LIST_NOTE =
+  'Published skills only. A skill learned from a chat is listed once it is saved; the user sees unsaved ones with /drafts.';
+
+export async function skillsListTool(
+  fn: ListSkillsFn | undefined,
+): Promise<{ skills: string[]; note: string }> {
   if (!fn) throw new Error('listSkills handler not configured');
   const skills = await fn();
-  return { skills };
+  return { skills, note: SKILLS_LIST_NOTE };
 }
 
 export async function skillViewTool(

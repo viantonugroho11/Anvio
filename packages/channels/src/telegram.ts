@@ -2,6 +2,7 @@ import type {
   ApprovalRequestMessage,
   ChannelType,
   InboundFile,
+  MessageAction,
   OutboundAttachment,
   OutboundMessage,
   SessionStore,
@@ -9,7 +10,7 @@ import type {
 } from '@anvio/core';
 import type { ChannelVoiceOptions, VoicePipeline } from '@anvio/voice';
 import { isChannelVoiceEnabled, transcribeInboundAudio, voiceInboundContent } from '@anvio/voice';
-import { KeyedSerialQueue } from '@anvio/core';
+import { KeyedSerialQueue, withActionText } from '@anvio/core';
 import { BaseChannelAdapter } from './base-channel-adapter.js';
 import { ChannelSessionBridge } from './channel-session-bridge.js';
 
@@ -81,7 +82,7 @@ interface TelegramUpdate {
   callback_query?: {
     id: string;
     data?: string;
-    message?: { chat: { id: number }; message_thread_id?: number; message_id?: number; text?: string };
+    message?: { chat: { id: number; type?: string }; message_thread_id?: number; message_id?: number; text?: string };
     from?: { id: number };
   };
 }
@@ -104,6 +105,26 @@ const TYPING_REFRESH_MS = 4000;
 
 function threadKey(chatId: number, topicId?: number): string {
   return `chat:${chatId}:topic:${topicId ?? 0}`;
+}
+
+/** Telegram refuses a message with a button that carries more than this. */
+const MAX_CALLBACK_BYTES = 64;
+const BUTTONS_PER_ROW = 2;
+
+/** Buttons for actions; `rest` are those whose command does not fit in one. */
+function actionKeyboard(actions: MessageAction[]) {
+  const buttons: Array<{ text: string; callback_data: string }> = [];
+  const rest: MessageAction[] = [];
+  for (const action of actions) {
+    const data = `${action.once ? '1' : 'c'}:${action.command}`;
+    if (Buffer.byteLength(data) > MAX_CALLBACK_BYTES) rest.push(action);
+    else buttons.push({ text: action.label, callback_data: data });
+  }
+  const keyboard: (typeof buttons)[] = [];
+  for (let i = 0; i < buttons.length; i += BUTTONS_PER_ROW) {
+    keyboard.push(buttons.slice(i, i + BUTTONS_PER_ROW));
+  }
+  return { keyboard, rest };
 }
 
 function parseChatTarget(session: {
@@ -147,6 +168,7 @@ export class TelegramChannel extends BaseChannelAdapter {
   private readonly apiBase: string;
   /** Telegram rejects a sendMessage body over 4096 characters. */
   protected readonly maxMessageLength = 4096;
+  readonly supportsActions = true;
   protected readonly isLiveChatSurface = true;
   protected readonly supportsNativeTyping = true;
   /** Telegram expires a chat action after ~5s; refresh just inside that. */
@@ -230,8 +252,13 @@ export class TelegramChannel extends BaseChannelAdapter {
     const text = this.resolveOutboundText(sessionId, message);
     if (!text) return;
 
-    for (const chunk of this.chunkForDelivery(text)) {
-      await this.sendText(target, chunk);
+    const { keyboard, rest } = actionKeyboard(message.actions ?? []);
+    const chunks = this.chunkForDelivery(withActionText(text, rest));
+    for (const [i, chunk] of chunks.entries()) {
+      const last = i === chunks.length - 1;
+      await this.sendText(target, chunk, {
+        replyMarkup: last && keyboard.length > 0 ? { inline_keyboard: keyboard } : undefined,
+      });
     }
   }
 
@@ -547,8 +574,53 @@ export class TelegramChannel extends BaseChannelAdapter {
     }
   }
 
+  /** A button does what typing its command does, as the person who pressed it. */
+  private async handleActionButton(
+    cq: NonNullable<TelegramUpdate['callback_query']>,
+    command: string,
+    once: boolean,
+  ): Promise<void> {
+    const message = cq.message!;
+    // Answered first: until then the client shows the button as loading.
+    await this.api('answerCallbackQuery', { callback_query_id: cq.id });
+    if (!cq.from) return;
+    const userId = `telegram:${cq.from.id}`;
+    const threadId = threadKey(message.chat.id, message.message_thread_id);
+    const session = await this.options.sessionBridge.resolveOrCreate(
+      'telegram',
+      threadId,
+      userId,
+      this.options.defaultAgent,
+    );
+    if (once && message.message_id !== undefined) {
+      await this.api('editMessageReplyMarkup', {
+        chat_id: message.chat.id,
+        message_id: message.message_id,
+        reply_markup: { inline_keyboard: [] },
+      }).catch((error: unknown) =>
+        console.warn(
+          '[Telegram] could not remove used buttons:',
+          error instanceof Error ? error.message : error,
+        ),
+      );
+    }
+    await this.dispatchInbound({
+      sessionId: session.id,
+      userId,
+      content: command,
+      channel: 'telegram',
+      channelThreadId: threadId,
+      metadata: { isDm: message.chat.type === 'private' },
+    });
+  }
+
   private async handleCallback(cq: NonNullable<TelegramUpdate['callback_query']>): Promise<void> {
     if (!cq.data || !cq.message) return;
+    const command = /^([c1]):(\/[^]*)$/.exec(cq.data);
+    if (command) {
+      await this.handleActionButton(cq, command[2]!, command[1] === '1');
+      return;
+    }
     const [action, requestId] = cq.data.split(':');
     if (!requestId || !this.options.onApproval) return;
 

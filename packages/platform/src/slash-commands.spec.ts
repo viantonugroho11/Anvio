@@ -234,6 +234,39 @@ describe('SlashCommandRegistry', () => {
     expect(await say('/skills rollback nope')).toMatch(/No skill change/);
   });
 
+  it('lists drafts by title, with a way to save each one', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'anvio-slash-'));
+    const learning = new LearningEngine({} as never, root);
+    await learning.createDraft({
+      slug: 'check-health',
+      sessionId: 's',
+      agentId: 'a',
+      description: 'Check service health',
+      instructions: 'Look at the dashboard.',
+    });
+    const registry = createSlashCommandRegistry({
+      loader: {} as never,
+      sessions: {} as never,
+      defaultAgent: 'a',
+      workspacePath: root,
+      learningEngine: learning,
+    });
+    const say = (text: string) =>
+      registry.dispatch(text, { userId: 'u', channel: 'telegram', sessionId: 's' } as never);
+
+    const list = await say('/drafts');
+    expect(list?.reply).toContain('1. Check service health');
+    expect(list?.actions).toEqual([
+      { label: '1. Check service health', command: '/draft check-health' },
+    ]);
+    const draft = await say(list!.actions![0]!.command);
+    expect(draft?.reply).toBe('📝 Check service health\n\nLook at the dashboard.');
+    const saved = await say(draft!.actions![0]!.command);
+    expect(saved?.reply).toBe('✅ Promoted skill: check-health');
+    expect((await say('/drafts'))?.reply).toBe('No skill drafts pending.');
+    expect((await say('/draft check-health'))?.reply).toContain('Already saved');
+  });
+
   it('/draft and /promote show what a change to a skill does', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'anvio-slash-'));
     const file = path.join(root, 'skills/deploy.md');
@@ -257,7 +290,7 @@ describe('SlashCommandRegistry', () => {
       return (await reg.dispatch(text, ctx))?.reply ?? '';
     };
     const diff = '- Push.\n+ Push, then watch.';
-    expect(await say('/draft patch-deploy-1')).toBe(diff);
+    expect(await say('/draft patch-deploy-1')).toBe(`📝 Change to deploy\n\n${diff}`);
 
     await fs.writeFile(file, 'By hand.\n');
     expect(await say('/promote patch-deploy-1')).toMatch(/changed since[^]*--force[^]*- By hand\./);

@@ -1,19 +1,20 @@
-import path from 'node:path';
 import type {
   AgentDefinition,
   ChannelType,
+  OutboundMessage,
   SessionStore,
   SoulDefinition,
   StoredSession,
 } from '@anvio/core';
-import { hasCaptureMention, type LearningEngine, type ToolUseBuffer } from '@anvio/learning';
+import { MEMORY_REVIEW_COUNT_KEY, SKILL_REVIEW_COUNT_KEY } from '@anvio/core';
+import {
+  hasCaptureMention,
+  type LearningEngine,
+  type SessionLearningResult,
+  type ToolUseBuffer,
+} from '@anvio/learning';
 import type { SessionIdleQueue } from '../session-idle-queue.js';
 import type { TokenUsageAudit } from '../token-usage-audit.js';
-
-/** Session metadata key: tool calls since the last skill review (ADR-0041). */
-export const SKILL_REVIEW_COUNT_KEY = 'skillReviewToolCount';
-/** Session metadata key: user turns since the last memory review. */
-export const MEMORY_REVIEW_COUNT_KEY = 'memoryReviewTurnCount';
 
 /**
  * Channels that show a picker where /promote and /discard mean something.
@@ -67,11 +68,7 @@ export interface RunCompletedHandlerDeps {
     /** Channels where no person is talking. */
     skipChannels?: ReadonlySet<string>;
   };
-  sendMessage: (
-    channel: ChannelType,
-    sessionId: string,
-    message: { sessionId: string; type: 'done'; content: string },
-  ) => Promise<void>;
+  sendMessage: (channel: ChannelType, sessionId: string, message: OutboundMessage) => Promise<void>;
   /** Provider recorded when neither the event nor the agent names one. */
   fallbackProviderId: string;
   warn?: (message: string, error?: unknown) => void;
@@ -205,27 +202,7 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
         await deps.sendMessage(stored.channel as ChannelType, stored.id, {
           sessionId: stored.id,
           type: 'done',
-          content: learningResult.promotedPath
-            ? [
-                `📝 Skill ${draft.patches ? 'changed' : 'published'} without review: \`${path.basename(learningResult.promotedPath, '.md')}\``,
-                ...(draft.diff ? [formatDiff(draft.diff)] : []),
-                ...(learningResult.promotedEntryId
-                  ? [`Undo: /skills rollback ${learningResult.promotedEntryId}`]
-                  : []),
-              ].join('\n')
-            : [
-                draft.patches
-                  ? `📝 Change to skill \`${draft.patches}\` drafted: \`${draft.slug}\``
-                  : `📝 Skill draft captured: \`${draft.slug}\``,
-                ...(draft.diff ? [formatDiff(draft.diff)] : []),
-                ...(learningResult.publishError
-                  ? [`Not published: ${learningResult.publishError}`]
-                  : []),
-                '',
-                `View: /draft ${draft.slug}`,
-                `Save: /promote ${draft.slug}`,
-                `Drop: /discard ${draft.slug}`,
-              ].join('\n'),
+          ...describeLearned(learningResult),
         });
       } catch (error) {
         // Non-fatal — the draft is on disk regardless.
@@ -233,6 +210,52 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
       }
     }
   }
+}
+
+/** Tells the user what was learned, by its title, with what they can do about it. */
+function describeLearned(
+  result: SessionLearningResult,
+): Required<Pick<OutboundMessage, 'content' | 'actions'>> {
+  const draft = result.skillDraft!;
+  const { slug, patches } = draft;
+  const title = patches ?? draft.name ?? slug;
+  const details = [
+    ...(draft.description && !patches ? [draft.description] : []),
+    ...(draft.diff ? [formatDiff(draft.diff)] : []),
+  ];
+  const view = { label: '👀 View', command: `/draft ${slug}` };
+  if (result.promotedPath) {
+    return {
+      content: [
+        `✨ ${patches ? 'Skill improved' : 'New skill learned'}: ${title}`,
+        ...details,
+      ].join('\n'),
+      actions: [
+        ...(patches ? [] : [view]),
+        ...(result.promotedEntryId
+          ? [
+              {
+                label: '↩️ Undo',
+                command: `/skills rollback ${result.promotedEntryId}`,
+                once: true,
+              },
+            ]
+          : []),
+      ],
+    };
+  }
+  return {
+    content: [
+      `📝 ${patches ? 'Skill change' : 'Skill'} ready to save: ${title}`,
+      ...details,
+      ...(result.publishError ? [`Not published: ${result.publishError}`] : []),
+    ].join('\n'),
+    actions: [
+      { label: '✅ Save', command: `/promote ${slug}`, once: true },
+      { label: '🗑 Discard', command: `/discard ${slug}`, once: true },
+      view,
+    ],
+  };
 }
 
 /** Longer diffs are cut; `/draft` shows more. */

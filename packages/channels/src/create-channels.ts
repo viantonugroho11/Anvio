@@ -547,6 +547,7 @@ function createInboundHandler(
             sessionId,
             type: 'done',
             content: result.reply,
+            actions: result.actions,
           });
         }
         if (result.swallow) return;

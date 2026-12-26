@@ -29,6 +29,22 @@ describe('SessionIdleQueue (issue #64)', () => {
     expect(queue.size).toBe(0);
   });
 
+  it('waits while a turn is in progress, however long that takes', async () => {
+    let busy = true;
+    const queue = new SessionIdleQueue(
+      () => {},
+      () => busy,
+    );
+    queue.setIdleMs(1000);
+    const work = vi.fn(async () => {});
+    await queue.touch('s1', work);
+    await vi.advanceTimersByTimeAsync(3500);
+    expect(work).not.toHaveBeenCalled();
+    busy = false;
+    await vi.advanceTimersByTimeAsync(500);
+    expect(work).toHaveBeenCalledOnce();
+  });
+
   it('`now` replaces the waiting work instead of adding to it', async () => {
     const queue = new SessionIdleQueue(() => {});
     queue.setIdleMs(1000);

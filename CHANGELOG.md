@@ -14,13 +14,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Switching to `storage.provider: sqlite` keeps the chats.** An empty `state.db` takes over the sessions in `workspace/sessions/`; the files are kept.
 
 - **Telegram: agents see the message a user replies to, and photos and files.** Only the text of a message reached the agent, and a photo or file with a caption was dropped without an answer. Files are saved in `artifacts/inbound/`, up to 20 MB each.
+- **Telegram: buttons for learned skills.** A new draft, `/drafts` and `/draft` have Save, Discard and View buttons, and a saved skill has Undo. Other channels show the commands as text.
+
+### Changed
+
+- **Skill drafts have readable names.** They are named by topic, such as `check-service-health`, instead of agent, session id and timestamp. Learned skills no longer start with the agent's name. `/drafts` lists titles and leaves out drafts that are already saved.
+- **Saved skills no longer contain the chat excerpt** that a draft keeps for its reviewer.
 
 ### Fixed
 
 - **Agents know that chats can become skills.** They told users that Anvio has no such feature. They now name the actual settings, `/capture` and `/promote`.
 - **Changes to the system prompt reach running chats on the Claude Code runtime.** Claude Code reused the prompt from the start of the chat, so a changed persona, soul or skill only showed up after `/reset` or once Claude Code had compacted the chat.
 - **MCP calls count towards a skill review.** Only Anvio's own tools did, so work done through MCP servers, such as a health check in Grafana, almost never became a skill. A review now also reads the results of those calls.
-- **Agents no longer take an empty `skills_list` as proof that chats cannot become skills.** They are told that it has no drafts.
+- **Agents no longer take an empty `skills_list` as proof that chats cannot become skills.** They are told that it has no drafts, in the prompt and in the result of the tool.
+- **`/reset` starts the count towards a review at zero.** The new chat took over the old count, so it was reviewed when it had hardly begun.
+- **A review waits until the agent has finished.** It could start in the middle of a turn that took longer than the idle time.
 - **`session_search` only returns chats of the user the agent is talking to.** It searched everyone's.
 - **`memory_recall` ignores a `userId` chosen by the model**, which could read another person's memory.
 - **Searches find messages that match only some of the words**, best match first, with the text around the match. SQLite required every word, and the file store the exact phrase.
