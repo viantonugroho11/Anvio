@@ -24,7 +24,7 @@
     "yaml": "^2.9.1"
   },
   "optionalDependencies": {
-    "playwright": "^1.66.0"
+    "playwright": "^1.66.1"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
