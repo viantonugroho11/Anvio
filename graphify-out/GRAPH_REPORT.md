@@ -1,16 +1,16 @@
-# Graph Report - Anvio  (2026-12-23)
+# Graph Report - Anvio  (2026-12-26)
 
 ## Corpus Check
-- 898 files · ~725,882 words
+- 993 files · ~791,338 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 8463 nodes · 12875 edges · 650 communities (524 shown, 126 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 112 edges (avg confidence: 0.78)
+- 9153 nodes · 14339 edges · 674 communities (556 shown, 118 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 152 edges (avg confidence: 0.76)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `360d9a94`
+- Built from commit: `d28a3685`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -237,7 +237,6 @@
 - Post P11 Gap Register — v1.17.0 → Roadmap P12+
 - README.md
 - Anvio documentation
-- Built-in tool catalog
 - FilesystemGoalStore
 - IntegrationRegistry
 - McpBridge
@@ -385,7 +384,6 @@
 - SkillRegistry
 - tool.port.ts
 - knowledge.schema.ts
-- mcp.schema.ts
 - PostgresLongTermMemory
 - ConnectionBroker
 - MemoryNudgeEngine
@@ -521,30 +519,54 @@
 - [2.3.0] - 2026-09-01
 - [2.5.0] - 2026-09-09
 - [2.6.3] - 2026-09-14
+- learned-text-scan.ts
 - [2.9.0] - 2026-10-04
 - Personas
 - Tool Runtime
 - Runbooks
+- agent-placeholder-policy.ts
+- ADR-0042: Official SDK client behind `McpBridge`, live tool catalog and tool search
+- A2ATool
+- anvio-error.ts
+- skill-md-text.ts
 - 10 — Executive Summary (Phase 2)
 - 08 — Planning & Learning Comparison
+- mcp-preset.ts
+- patchFile
+- [2.14.0] - 2026-12-21
+- [2.17.0] - 2026-12-24
+- [2.18.0] - 2026-12-24
 - official-mcp-server.mjs
 - runtime-provider.integration.spec.ts
 - Architect Persona
+- [2.3.0] - 2026-09-01
+- MCP Architecture
 - [1.17.0] - 2026-06-19
 - [1.20.0] - 2026-06-20
 - [1.21.0] - 2026-07-02
+- ADR 0004: Qdrant for Semantic Memory
 - [1.23.0] - 2026-07-04
 - [1.24.0] - 2026-07-04
-- [1.25.0] - 2026-08-03
+- ADR 0006: MCP Architecture
+- ADR-0037: Remote MCP servers over HTTP
 - [1.8.0] - 2026-06-19
+- 09-plugin-and-protocol-comparison.md
+- [1.10.0] - 2026-06-19
 - [2.6.2] - 2026-09-14
 - 16-database-schema.md
 - Expanded Channels (Phase I)
+- skill-ledger.integration.spec.ts
+- curated-memory.integration.spec.ts
+- esbuild
+- @eslint/js
+- mermaid
 - migrate.ts
 - anvio.integration.spec.ts
 - session-serialization.integration.spec.ts
 - simulation.integration.spec.ts
 - AGENTS.md
+- @types/node
+- vitepress-plugin-mermaid
 - @anvio/automation
 - @anvio/blueprints
 - @anvio/channels
@@ -628,49 +650,49 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `runBuiltinTool()` - 81 edges
-2. `Changelog` - 63 edges
+2. `Changelog` - 72 edges
 3. `buffer` - 50 edges
-4. `main()` - 45 edges
-5. `resolveWorkspacePath()` - 37 edges
-6. `createPlatform()` - 36 edges
-7. `Detailed findings` - 35 edges
-8. `BaseChannelAdapter` - 34 edges
+4. `createPlatform()` - 47 edges
+5. `main()` - 46 edges
+6. `resolveWorkspacePath()` - 41 edges
+7. `BaseChannelAdapter` - 35 edges
+8. `Detailed findings` - 35 edges
 9. `HarnessGateway` - 31 edges
-10. `AppService` - 29 edges
+10. `TelegramChannel` - 30 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `readAllStdin()` --indirect_call--> `chunk()`  [INFERRED]
   apps/cli/src/cli-context.ts → packages/channels/src/base-channel-adapter.spec.ts
+- `cmdBatch()` --indirect_call--> `options()`  [INFERRED]
+  apps/cli/src/commands/planning.ts → packages/channels/src/send-attachment.spec.ts
+- `runLearning()` --indirect_call--> `soul()`  [INFERRED]
+  apps/cli/src/commands/skills.ts → packages/learning/src/consolidate-episodic.spec.ts
+- `MetricsPage()` --indirect_call--> `text()`  [INFERRED]
+  apps/web/src/app/(dashboard)/metrics/page.tsx → packages/integrations/src/mcp-client.spec.ts
 - `mapWithConcurrency()` --indirect_call--> `item()`  [INFERRED]
   packages/agents/src/orchestrator.ts → docs/.vitepress/config.mts
-- `evaluate()` --indirect_call--> `item()`  [INFERRED]
-  packages/skills/src/condition-expression.ts → docs/.vitepress/config.mts
-- `workspaceDependencyVersions()` --indirect_call--> `group()`  [INFERRED]
-  scripts/bundle-cli.mjs → docs/.vitepress/config.mts
-- `callMethod()` --indirect_call--> `arg()`  [INFERRED]
-  packages/skills/src/condition-expression.ts → scripts/bundle-cli.mjs
 
 ## Import Cycles
 - 2-file cycle: `packages/platform/src/index.ts -> packages/platform/src/simulation.ts -> packages/platform/src/index.ts`
 - 2-file cycle: `packages/platform/src/index.ts -> packages/platform/src/unified-gateway.ts -> packages/platform/src/index.ts`
 
-## Communities (650 total, 126 thin omitted)
+## Communities (674 total, 118 thin omitted)
 
 ### Community 0 - "README.md"
-Cohesion: 0.11
-Nodes (4): Deployment, Operating notes, Contributing, Example DAG
+Cohesion: 0.12
+Nodes (3): Deployment, Operating notes, Contributing
 
 ### Community 1 - "index.ts"
 Cohesion: 0.05
-Nodes (28): AGENT, AGENT, A2AClient, A2AClientOptions, createA2AFetch(), A2ATool, A2AToolConfig, A2AToolResult (+20 more)
+Nodes (29): AGENT, AGENT, A2AClient, A2AClientOptions, createA2AFetch(), A2ATool, A2AToolConfig, A2AToolResult (+21 more)
 
 ### Community 2 - "soul-md-parser.ts"
-Cohesion: 0.24
-Nodes (16): hashSoulSource(), readCachedPolicy(), writeCachedPolicy(), bulletValues(), fieldValue(), loadSoulPolicy(), parseSoulMd(), policyFromSoulDefinition() (+8 more)
+Cohesion: 0.06
+Nodes (32): ModelProvider, SoulStore, hashSoulSource(), readCachedPolicy(), writeCachedPolicy(), bulletValues(), fieldValue(), loadSoulPolicy() (+24 more)
 
 ### Community 3 - "ChannelType"
-Cohesion: 0.05
-Nodes (30): ApprovalResolveOutcome, HarnessApprovalContext, HarnessApprovalMessage, HarnessGatewayPort, HarnessOutputAction, HarnessOutputPort, HarnessOutputRequest, HarnessTrustTier (+22 more)
+Cohesion: 0.03
+Nodes (43): ChannelAdapter, ChannelHubPort, ChannelStartFailure, InboundFile, InboundMessage, InboundMessageHandler, MessageAction, OutboundAttachment (+35 more)
 
 ### Community 4 - "buffer"
 Cohesion: 0.08
@@ -678,11 +700,11 @@ Nodes (38): ADR-0030, buffer, botFrameworkJwks, enqueueRun(), handleGatewayHttp(
 
 ### Community 5 - "automation-engine.ts"
 Cohesion: 0.06
-Nodes (26): ActionExecutionContext, ActionExecutionResult, ActionExecutor, ActionExecutorDeps, sleep(), AutomationEngine, AutomationEngineOptions, AutomationEventBus (+18 more)
+Nodes (28): ActionExecutionContext, ActionExecutionResult, ActionExecutor, ActionExecutorDeps, sleep(), AutomationEngine, AutomationEngineOptions, AutomationEventBus (+20 more)
 
 ### Community 6 - "runtime-provider.port.ts"
-Cohesion: 0.07
-Nodes (35): AgentResult, AgentRuntime, AgentRuntimeContext, AgentStopReason, AgentStreamEvent, ApprovalDecision, ApprovalRequest, Session (+27 more)
+Cohesion: 0.05
+Nodes (49): AgentMdFrontmatter, AgentResult, AgentRuntime, AgentRuntimeContext, AgentStopReason, AgentStreamEvent, ApprovalDecision, Session (+41 more)
 
 ### Community 7 - "index.ts"
 Cohesion: 0.07
@@ -693,12 +715,12 @@ Cohesion: 0.05
 Nodes (40): bcryptjs, drizzle-kit, drizzle-orm, dependencies, @anvio/core, bcryptjs, drizzle-orm, postgres (+32 more)
 
 ### Community 9 - "CHANGELOG.md"
-Cohesion: 0.06
-Nodes (30): Behaviour, Components, Configuration, MCP Architecture, ADR 0002: NestJS for Apps, Decision, Rationale, ADR 0003: PostgreSQL + Drizzle (+22 more)
+Cohesion: 0.08
+Nodes (14): ADR 0002: NestJS for Apps, Decision, Rationale, ADR 0006: MCP Architecture, Decision, Rationale, Reconciliation note (2026-10-25), ADR-0037: Remote MCP servers over HTTP (+6 more)
 
 ### Community 10 - "index.ts"
-Cohesion: 0.07
-Nodes (23): RFC-7231, EmailChannelOptions, FeishuChannel, FeishuChannelOptions, FetchRetryOptions, fetchWithRetry(), retryAfterMs(), sleep() (+15 more)
+Cohesion: 0.06
+Nodes (24): RFC-7231, EmailChannelOptions, FeishuChannel, FeishuChannelOptions, FetchRetryOptions, fetchWithRetry(), retryAfterMs(), sleep() (+16 more)
 
 ### Community 11 - "types.ts"
 Cohesion: 0.06
@@ -706,11 +728,11 @@ Nodes (34): createEvent(), deserializeEvent(), serializeEvent(), EventBus, Event
 
 ### Community 12 - "claude-code-runtime.ts"
 Cohesion: 0.08
-Nodes (29): buildClaudeCodeAgentEnv(), extractOAuthTokenFromSetupOutput(), parseClaudeCodeConnectionPayload(), ResolveClaudeCodeOAuthOptions, resolveClaudeCodeOAuthToken(), runClaudeSetupToken(), captureOptions(), mockRequest() (+21 more)
+Nodes (25): ResolveClaudeCodeOAuthOptions, resolveClaudeCodeOAuthToken(), buildClaudeCodeAppend(), ClaudeCodeRuntimeOptions, ClaudeCodeRuntimeProvider, escapeSdkSlashPrompt(), extractAssistantText(), extractStreamDelta() (+17 more)
 
 ### Community 13 - "harness.ts"
-Cohesion: 0.08
-Nodes (32): boot(), harnesses, provider, agentMd(), bootE2E(), E2EHarness, E2EOptions, gatewayYaml() (+24 more)
+Cohesion: 0.06
+Nodes (47): A2ATask, boot(), KEYS, rpc(), send(), turn(), boot(), harnesses (+39 more)
 
 ### Community 14 - "api.ts"
 Cohesion: 0.06
@@ -721,32 +743,32 @@ Cohesion: 0.06
 Nodes (34): @opentelemetry/api, @opentelemetry/auto-instrumentations-node, @opentelemetry/exporter-trace-otlp-http, @opentelemetry/resources, @opentelemetry/sdk-node, @opentelemetry/semantic-conventions, dependencies, @opentelemetry/api (+26 more)
 
 ### Community 16 - "index.ts"
-Cohesion: 0.07
-Nodes (25): ExecTarget, webSearch(), imageGenerate(), textToSpeech(), ToolCompletedHandler, ToolGateway, ToolGatewayCallContext, fail() (+17 more)
+Cohesion: 0.10
+Nodes (19): webSearch(), imageGenerate(), textToSpeech(), ToolCompletedHandler, ToolGateway, ToolGatewayCallContext, ctx, gateway() (+11 more)
 
 ### Community 17 - "main.ts"
-Cohesion: 0.13
-Nodes (41): gatewayPidPath(), readAllStdin(), resolveWorkspacePath(), cmdGateway(), cmdMcp(), cmdTrash(), cmdWorkspace(), cmdConnect() (+33 more)
+Cohesion: 0.18
+Nodes (30): getPlatform(), readAllStdin(), cmdAutomation(), cmdCron(), cmdAcp(), cmdChannels(), cmdCredentials(), cmdExecution() (+22 more)
 
 ### Community 18 - "telegram.ts"
 Cohesion: 0.07
-Nodes (22): Call, makeChannel(), buildTelegramCommandList(), DEFAULT_SLASH_COMMANDS, Call, makeChannel(), Update, escapeLeadingSlash() (+14 more)
+Nodes (21): actionKeyboard(), Call, buildTelegramCommandList(), DEFAULT_SLASH_COMMANDS, Call, Update, escapeLeadingSlash(), escapeLegacyMarkdown() (+13 more)
 
 ### Community 19 - "goal.schema.ts"
 Cohesion: 0.07
 Nodes (19): CreateGoalInput, GoalEngine, GoalStore, UpdateGoalProgressInput, goalAssigneeSchema, GoalDefinition, goalDefinitionSchema, goalIndexSchema (+11 more)
 
 ### Community 20 - "codex-runtime.ts"
-Cohesion: 0.08
-Nodes (24): buildAntigravityAgentEnv(), isAntigravityRuntimeConfigured(), parseAntigravityConnectionPayload(), ResolveAntigravityAuthOptions, resolveAntigravityOAuthToken(), AntigravityRuntimeOptions, AntigravityRuntimeProvider, buildCodexAgentEnv() (+16 more)
+Cohesion: 0.14
+Nodes (14): buildAntigravityAgentEnv(), isAntigravityRuntimeConfigured(), parseAntigravityConnectionPayload(), ResolveAntigravityAuthOptions, resolveAntigravityOAuthToken(), AntigravityRuntimeOptions, AntigravityRuntimeProvider, CodexRuntimeOptions (+6 more)
 
 ### Community 21 - "package.json"
 Cohesion: 0.07
 Nodes (29): dependencies, @anvio/core, @anvio/voice, yaml, devDependencies, typescript, vitest, exports (+21 more)
 
 ### Community 22 - "create-channels.ts"
-Cohesion: 0.06
-Nodes (21): ChannelHubBundle, ChannelHub, adapter(), SocketAdapter, APPROVAL_OUTCOME_MESSAGE, setup(), CHANNELS_WITH_NATIVE_APPROVAL_FEEDBACK, createApprovalHandler() (+13 more)
+Cohesion: 0.05
+Nodes (29): ChannelHubBundle, ChannelHub, APPROVAL_OUTCOME_MESSAGE, setup(), CHANNELS_WITH_NATIVE_APPROVAL_FEEDBACK, createApprovalHandler(), createChannelHub(), CreateChannelHubOptions (+21 more)
 
 ### Community 23 - "dependencies"
 Cohesion: 0.04
@@ -757,8 +779,8 @@ Cohesion: 0.07
 Nodes (30): @anthropic-ai/sdk, dependencies, @anthropic-ai/sdk, @anvio/core, @anvio/observability, @anvio/storage, yaml, devDependencies (+22 more)
 
 ### Community 25 - "index.ts"
-Cohesion: 0.07
-Nodes (39): ADR-0011, ADR-0028, ADR-0029, channel(), A2ABootstrapOptions, bootstrapA2A(), findRepoRoot(), findWorkspacePath() (+31 more)
+Cohesion: 0.06
+Nodes (44): ADR-0011, ADR-0028, ADR-0029, channel(), definition(), findRepoRoot(), findWorkspacePath(), createPlatform() (+36 more)
 
 ### Community 26 - "slack.ts"
 Cohesion: 0.07
@@ -769,32 +791,32 @@ Cohesion: 0.08
 Nodes (4): MemoryEntry, MemoryProvider, SoulContext, HonchoMemoryProvider
 
 ### Community 28 - "imap-client.ts"
-Cohesion: 0.07
-Nodes (29): RFC-2177, RFC-822, EmailChannel, awaitTaggedResponse(), dispatchNewMessages(), extractFetchBody(), hasIdleCapability(), idleWatchInbox() (+21 more)
+Cohesion: 0.08
+Nodes (21): AcpServer, createAcpServer(), readJson(), AcpErrorResponse, AcpHealthResponse, AcpPromptRequest, AcpPromptResponse, AcpRunHandler (+13 more)
 
 ### Community 29 - "dependencies"
 Cohesion: 0.04
 Nodes (44): dependencies, @anvio/channels, @anvio/core, @anvio/events, @anvio/observability, @anvio/platform, @nestjs/common, @nestjs/core (+36 more)
 
 ### Community 30 - "Implementation Units"
-Cohesion: 0.09
-Nodes (13): ChannelAdapter, ChannelHubPort, ChannelStartFailure, InboundMessage, InboundMessageHandler, OutboundMessage, AgentNotification, ApprovalRequestMessage (+5 more)
+Cohesion: 0.10
+Nodes (29): BundleItem, check(), insideBundle(), itemName(), listFiles(), PluginBundle, readMarkdownItems(), readPluginBundle() (+21 more)
 
 ### Community 31 - "Implementation Units"
-Cohesion: 0.13
-Nodes (14): finalizeAgentRun(), publishAgentRunCompleted(), CHAT_CHANNELS, deliver(), GatewayWorkerHandle, registerGatewayWorker(), repairInterruptedSessions(), resolveMaxConcurrentRuns() (+6 more)
+Cohesion: 0.08
+Nodes (20): EventBusLike, A2ABootstrapOptions, ActiveTask, bootstrapA2A(), terminalStatus(), finalizeAgentRun(), publishAgentRunCompleted(), CHAT_CHANNELS (+12 more)
 
 ### Community 32 - "index.ts"
-Cohesion: 0.10
-Nodes (31): AntigravitySetupTokenOptions, isAuthSuccess(), runAntigravitySetupToken(), CodexSetupTokenOptions, defaultCodexAuthPath(), parseCodexConnectionPayload(), runCodexSetupToken(), CursorSetupTokenOptions (+23 more)
+Cohesion: 0.16
+Nodes (19): AntigravitySetupTokenOptions, isAuthSuccess(), runAntigravitySetupToken(), CodexSetupTokenOptions, defaultCodexAuthPath(), parseCodexConnectionPayload(), runCodexSetupToken(), CursorSetupTokenOptions (+11 more)
 
 ### Community 33 - "package.json"
 Cohesion: 0.07
 Nodes (28): nats, dependencies, @anvio/core, nats, uuid, devDependencies, @types/uuid, typescript (+20 more)
 
 ### Community 34 - "00-executive-summary.md"
-Cohesion: 0.36
-Nodes (3): 04 — Failure Injection, Failure cases in other suites, Not injected
+Cohesion: 0.29
+Nodes (7): 00 — Executive Summary: Post-Refactoring Verification, Conditions that remain, Headline results, Report index, The most serious defects found (all fixed), Verdict, What was done
 
 ### Community 35 - "Hermes vNext — Architecture Design Document"
 Cohesion: 0.05
@@ -825,7 +847,7 @@ Cohesion: 0.09
 Nodes (23): CreateKanbanTaskInput, KanbanEngine, KanbanStore, AgentWorkStatus, agentWorkStatusSchema, AssigneeState, assigneeStateSchema, assigneeTypeSchema (+15 more)
 
 ### Community 42 - "index.ts"
-Cohesion: 0.11
+Cohesion: 0.10
 Nodes (23): loadHarnessConfig(), loadHarnessProfiles(), resolveChannelProfile(), LoginHostOptions, LoginHostSession, startLoginHost(), EngagementState, EngagementStore (+15 more)
 
 ### Community 43 - "Detailed findings"
@@ -838,11 +860,11 @@ Nodes (7): haCallService(), haConfig(), haFail(), haFetch(), haGetState(), haLis
 
 ### Community 45 - "workspace.schema.ts"
 Cohesion: 0.05
-Nodes (36): A2AApiKey, a2aApiKeySchema, A2AAuthConfig, a2aAuthConfigSchema, A2AConfig, a2aConfigSchema, A2ARemoteConfig, a2aRemoteSchema (+28 more)
+Nodes (38): A2AApiKey, a2aApiKeySchema, A2AAuthConfig, a2aAuthConfigSchema, A2AConfig, a2aConfigSchema, A2ARemoteConfig, a2aRemoteSchema (+30 more)
 
 ### Community 46 - "provider-factory.ts"
 Cohesion: 0.12
-Nodes (19): createMemoryProviderFromConfig(), createMemoryStore(), createMemoryProvider(), createStubProvider(), fallbackSummary(), FilesystemMemoryOptions, SummarizerFn, createGbrainProvider() (+11 more)
+Nodes (18): createMemoryProviderFromConfig(), createMemoryStore(), createMemoryProvider(), createStubProvider(), fallbackSummary(), FilesystemMemoryOptions, SummarizerFn, createGbrainProvider() (+10 more)
 
 ### Community 47 - "index.ts"
 Cohesion: 0.11
@@ -850,14 +872,14 @@ Nodes (30): A2ADelegateFn, a2aDelegateTool(), SessionSearchFn, BuiltinToolContex
 
 ### Community 48 - "package.json"
 Cohesion: 0.06
-Nodes (32): @anthropic-ai/claude-agent-sdk, @modelcontextprotocol/sdk, @openai/codex, dependencies, @anthropic-ai/claude-agent-sdk, @anvio/core, @anvio/harness, @modelcontextprotocol/sdk (+24 more)
+Nodes (32): @anthropic-ai/claude-agent-sdk, @openai/codex, dependencies, @anthropic-ai/claude-agent-sdk, @anvio/core, @anvio/harness, @modelcontextprotocol/sdk, @openai/codex (+24 more)
 
 ### Community 49 - "package.json"
 Cohesion: 0.08
 Nodes (26): jsonwebtoken, dependencies, @anvio/core, jsonwebtoken, devDependencies, @types/jsonwebtoken, typescript, vitest (+18 more)
 
 ### Community 50 - "FilesystemAgentInbox"
-Cohesion: 0.09
+Cohesion: 0.08
 Nodes (6): FilesystemAgentInbox, ConfigLoader, StorageObject, StorageProvider, PersonaService, appendJsonl()
 
 ### Community 51 - "unified-gateway.ts"
@@ -865,60 +887,60 @@ Cohesion: 0.11
 Nodes (17): WebChatChannel, WebChatClient, ApiBinding, assertSafeBinding(), BindingEnv, InsecureBindingError, isLoopbackHost(), LOOPBACK_HOSTS (+9 more)
 
 ### Community 52 - "ChatMessage"
-Cohesion: 0.11
-Nodes (10): LongTermMemoryPort, MemoryContext, MemoryEntryType, MemoryStore, SearchOptions, SemanticMemoryPort, ShortTermMemoryPort, MemoryProviderHealth (+2 more)
+Cohesion: 0.15
+Nodes (10): buildCodexAgentEnv(), isCodexRuntimeConfigured(), parseCodexAuthJson(), prepareCodexAuthHome(), resolveCodexAuthJson(), ResolveCodexAuthOptions, CodexCommand, require (+2 more)
 
 ### Community 53 - "index.ts"
-Cohesion: 0.13
-Nodes (16): LocalRuntimeProvider, createRuntimeFactory(), RuntimeFactory, RuntimeFactoryDeps, AGENT_RUNTIME_PROVIDER_IDS, AgentRuntimeProviderId, buildAgentRuntimeChain(), dedupeRuntimeChain() (+8 more)
+Cohesion: 0.15
+Nodes (13): RuntimeFactory, AGENT_RUNTIME_PROVIDER_IDS, AgentRuntimeProviderId, buildAgentRuntimeChain(), dedupeRuntimeChain(), firstConfiguredRuntimeId(), isRuntimeFailoverRetryable(), isRuntimeFailoverRetryableMessage() (+5 more)
 
 ### Community 54 - "index.ts"
-Cohesion: 0.10
-Nodes (28): activeSkillStack, assertValidConditions(), buildTrace(), evaluateCondition(), executeSkill(), runSkill(), runStep(), SkillExecuteInput (+20 more)
+Cohesion: 0.12
+Nodes (21): evaluateConditionExpression(), parseCondition(), validateCondition(), activeSkillStack, assertValidConditions(), buildTrace(), evaluateCondition(), executeSkill() (+13 more)
 
 ### Community 55 - "package.json"
 Cohesion: 0.06
 Nodes (34): dependencies, @anvio/core, @anvio/storage, better-sqlite3, uuid, yaml, devDependencies, @types/better-sqlite3 (+26 more)
 
 ### Community 56 - "index.ts"
-Cohesion: 0.13
-Nodes (15): ChatRequest, ChatResponse, ModelProviderConfig, StreamChunk, RuntimeToolContext, RuntimeToolPort, BuiltinToolCall, BuiltinToolResult (+7 more)
+Cohesion: 0.20
+Nodes (15): gatewayPidPath(), resolveWorkspacePath(), cmdGateway(), cmdMcp(), cmdTrash(), cmdWorkspace(), loggedIfSkill(), cmdBatch() (+7 more)
 
 ### Community 57 - "Changelog"
 Cohesion: 0.05
-Nodes (37): [1.10.0] - 2026-06-19, [1.13.0] - 2026-06-19, [1.21.1] - 2026-07-02, [1.22.0] - 2026-07-04, [1.24.1] - 2026-07-04, [1.6.0] - 2026-06-19, [2.0.2] - 2026-08-31, [2.13.1] - 2026-11-30 (+29 more)
+Nodes (40): [1.21.1] - 2026-07-02, [1.24.1] - 2026-07-04, [1.25.0] - 2026-08-03, [1.5.0] - 2026-06-19, [2.0.2] - 2026-08-31, [2.13.1] - 2026-11-30, [2.15.1] - 2026-12-23, [2.16.0] - 2026-12-24 (+32 more)
 
 ### Community 58 - "12-executive-summary.md"
-Cohesion: 0.06
-Nodes (28): 03 — Plugin System Architecture, 1. Kesimpulan, 2. Penilaian kapabilitas plugin manager, 3. Mengapa ini penting, 4. Perbandingan referensi, 04 — Plugin Installation & Lifecycle, 1. Sepuluh skenario instalasi, 2. Lifecycle aktual (MCP, satu-satunya yang hot) (+20 more)
+Cohesion: 0.07
+Nodes (23): 02 — A2A Client/Server Interoperability (wire-level), 1. Metode, 2. Hasil, 3. Jawaban interoperabilitas, 4. Rencana test interop lanjutan (memerlukan persetujuan instalasi), 07 — Plugin & Extension Error Handling, Apakah satu ekstensi yang gagal dapat menjatuhkan runtime?, Rekomendasi (+15 more)
 
 ### Community 59 - "BlueprintCatalogRegistry"
 Cohesion: 0.11
 Nodes (12): BlueprintExecutionDeps, BlueprintExecutor, BlueprintRunOptions, BlueprintRunResult, BlueprintStepResult, callTool(), BlueprintCatalogRegistry, CatalogPaths (+4 more)
 
 ### Community 60 - "index.ts"
-Cohesion: 0.11
-Nodes (15): createMcpFirstCallGate(), formatMcpToolName(), mcpApprovalKey(), McpFirstCallGate, McpFirstCallGateOptions, parseMcpToolName(), createMcpToolPort(), loadMcpToolCatalog() (+7 more)
+Cohesion: 0.09
+Nodes (21): createMcpToolPort(), mapMcpStatus(), McpToolPort, McpToolPortOptions, pendingApprovalResult(), replaceOwn(), ROOT_COMBINATORS, ctx (+13 more)
 
 ### Community 61 - "registerPlatformExtras"
 Cohesion: 0.11
 Nodes (22): PendingMutation, PendingMutationAction, PendingMutationStore, PendingMutationStoreOptions, ADR-0025, errMsg(), extractFencedBody(), ExtrasOptions (+14 more)
 
 ### Community 62 - "index.ts"
-Cohesion: 0.14
-Nodes (20): DelegationEventPublisher, DelegationProgressSnapshot, backoffMs(), createOrchestrationPlan(), isRetryableRunError(), mapWithConcurrency(), sleep(), manager (+12 more)
+Cohesion: 0.11
+Nodes (21): DelegationEventPublisher, DelegationProgressSnapshot, DelegationProgressTracker, backoffMs(), createOrchestrationPlan(), isRetryableRunError(), mapWithConcurrency(), sleep() (+13 more)
 
 ### Community 63 - "batch.schema.ts"
 Cohesion: 0.09
 Nodes (20): BatchEngine, BatchRunOptions, BatchRunResult, BlueprintRunner, batchInputSchema, BatchItemRecord, batchItemRecordSchema, BatchItemStatus (+12 more)
 
 ### Community 64 - "SingularityRuntimeProvider"
-Cohesion: 0.10
-Nodes (8): execCommand(), ExecCommandResult, RemoteExecResult, RemoteRuntimeStubOptions, SingularityRuntimeOptions, SingularityRuntimeProvider, SshRuntimeOptions, SshRuntimeProvider
+Cohesion: 0.07
+Nodes (13): DockerRuntimeOptions, DockerRuntimeProvider, execCommand(), ExecCommandResult, LocalRuntimeProvider, RemoteExecResult, RemoteRuntimeStubOptions, createRuntimeFactory() (+5 more)
 
 ### Community 65 - "docs-generate.mjs"
-Cohesion: 0.07
-Nodes (43): decideToolCall(), escapeRegex(), isReadOnlyTool(), LayeredPolicy, matches(), matchesTool(), mergeToolPolicies(), POLICY_LAYER_ORDER (+35 more)
+Cohesion: 0.20
+Nodes (17): categorize(), CATEGORY_RULES, check, countChannels(), countProviders(), countSpecs(), defaults, esc() (+9 more)
 
 ### Community 66 - "browser-session.ts"
 Cohesion: 0.13
@@ -961,28 +983,28 @@ Cohesion: 0.07
 Nodes (28): dependencies, @anvio/core, @anvio/events, @anvio/voice, uuid, devDependencies, typescript, vitest (+20 more)
 
 ### Community 76 - "package.json"
-Cohesion: 0.07
-Nodes (28): dependencies, @anvio/core, @anvio/storage, yaml, devDependencies, @anvio/workspace, typescript, vitest (+20 more)
+Cohesion: 0.06
+Nodes (32): dependencies, @anvio/core, @anvio/storage, @modelcontextprotocol/sdk, yaml, zod, devDependencies, @anvio/workspace (+24 more)
 
 ### Community 77 - "package.json"
 Cohesion: 0.07
 Nodes (28): dependencies, @anvio/core, @anvio/events, @anvio/storage, yaml, devDependencies, typescript, vitest (+20 more)
 
 ### Community 78 - "index.ts"
-Cohesion: 0.13
-Nodes (23): appendMutationAudit(), DEFAULT_EXT, defaultExtension(), EditOptions, editPrimitive(), EditResult, MutationAction, MutationAuditRecord (+15 more)
+Cohesion: 0.12
+Nodes (28): appendMutationAudit(), MutationAction, MutationAuditRecord, MutationFile, readMutationAudit(), shortHash(), ADR-0025, ADR-0041 (+20 more)
 
 ### Community 79 - ".read"
-Cohesion: 0.15
-Nodes (3): FilesystemEngagementStore, FilesystemTaskStore, FilesystemSoulStore
+Cohesion: 0.14
+Nodes (3): FilesystemProgressStore, FilesystemEngagementStore, FilesystemTaskStore
 
 ### Community 80 - "KnowledgeBaseStore"
-Cohesion: 0.15
-Nodes (7): IngestResult, KnowledgeIngestEngine, KnowledgeBaseStore, WorkspaceManifest, WorkspaceManifestImporter, WorkspaceManifestImportResult, workspaceManifestSchema
+Cohesion: 0.14
+Nodes (8): cmdKb(), IngestResult, KnowledgeIngestEngine, KnowledgeBaseStore, WorkspaceManifest, WorkspaceManifestImporter, WorkspaceManifestImportResult, workspaceManifestSchema
 
 ### Community 81 - "devDependencies"
-Cohesion: 0.06
-Nodes (31): esbuild, eslint, @eslint/js, mermaid, devDependencies, esbuild, eslint, @eslint/js (+23 more)
+Cohesion: 0.11
+Nodes (19): eslint, devDependencies, eslint, prettier, turbo, typescript, typescript-eslint, @typescript-eslint/eslint-plugin (+11 more)
 
 ### Community 82 - "package.json"
 Cohesion: 0.08
@@ -1034,15 +1056,15 @@ Nodes (11): BatchEngineDeps, BatchEngineImpl, createBatchEngine(), sleep(), comp
 
 ### Community 94 - "WhatsAppChannel"
 Cohesion: 0.12
-Nodes (8): Sent, parseWhatsAppTarget(), threadKey(), WhatsAppChannel, WhatsAppChannelOptions, WhatsAppInboundMessage, WhatsAppTarget, WhatsAppWebhookBody
+Nodes (9): Sent, parseWhatsAppTarget(), threadKey(), WhatsAppChannel, WhatsAppChannelOptions, WhatsAppInboundMessage, whatsAppMedia(), WhatsAppTarget (+1 more)
 
 ### Community 95 - "runInProcessSandbox"
 Cohesion: 0.14
 Nodes (12): ExecutionAuditLog, CodeExecutorDeps, createCodeExecutor(), DefaultCodeExecutor, buildCommand(), CappedOutput, killTree(), ProcessSandboxOptions (+4 more)
 
 ### Community 96 - "mcp-bridge.ts"
-Cohesion: 0.21
-Nodes (18): defaultWorkspacePath(), ensureDefaultWorkspace(), getPlatform(), registerShutdownOnExit(), env, writeStarterAgent(), cmdApprove(), cmdChat() (+10 more)
+Cohesion: 0.39
+Nodes (6): defaultWorkspacePath(), ensureDefaultWorkspace(), registerShutdownOnExit(), env, writeStarterAgent(), cmdInit()
 
 ### Community 97 - "gemini.provider.ts"
 Cohesion: 0.14
@@ -1062,7 +1084,7 @@ Nodes (18): AnvioAuthGuard, bearerToken(), Public(), RequestWithAuth, Injectable
 
 ### Community 101 - "Channels — Channel Hub Architecture"
 Cohesion: 0.08
-Nodes (25): Adding a New Channel, Agent Artifacts, Agent Command Center (CLI), Agent Inbox, Agent Workspace Layout, Background / Detached Sessions, Channel Health Check, Channel Hub (+17 more)
+Nodes (26): Adding a New Channel, Agent Artifacts, Agent Command Center (CLI), Agent Inbox, Agent Workspace Layout, Background / Detached Sessions, Channel Health Check, Channel Hub (+18 more)
 
 ### Community 102 - "package.json"
 Cohesion: 0.08
@@ -1070,7 +1092,7 @@ Nodes (24): dependencies, @anvio/core, yaml, devDependencies, typescript, vitest
 
 ### Community 103 - "BaseChannelAdapter"
 Cohesion: 0.07
-Nodes (9): BaseChannelAdapter, chunk(), TestAdapter, TERMINAL_NOTIFICATIONS, MattermostChannel, MattermostChannelOptions, MattermostPost, MattermostWebSocketEvent (+1 more)
+Nodes (6): BaseChannelAdapter, chunk(), TestAdapter, TERMINAL_NOTIFICATIONS, adapter(), SocketAdapter
 
 ### Community 104 - "package.json"
 Cohesion: 0.08
@@ -1086,7 +1108,7 @@ Nodes (20): defaultRetryable(), FallbackResult, RouteAttempt, walkFallbackChain(
 
 ### Community 107 - "compilerOptions"
 Cohesion: 0.13
-Nodes (7): createSoulService(), preservedSections(), RENDERED_SECTIONS, renderSoulMd(), SoulEngineImpl, SoulService, uniqueFacts()
+Nodes (16): sha256(), assertSlug(), belongsTo(), diffOf(), FileState, FLAT_EXTENSIONS, formatSkillHistory(), ignoreMissing() (+8 more)
 
 ### Community 108 - "package.json"
 Cohesion: 0.08
@@ -1094,7 +1116,7 @@ Nodes (24): dependencies, @anvio/core, yaml, devDependencies, typescript, vitest
 
 ### Community 109 - "package.json"
 Cohesion: 0.13
-Nodes (10): SoulEngine, SoulStore, soulCommunicationStyleSchema, SoulDefinition, soulDefinitionSchema, soulEvolutionSchema, soulIdentitySchema, soulRelationshipMemorySchema (+2 more)
+Nodes (16): bullets(), field(), parseSoulDefinitionMd(), sectionBody(), SoulMdFrontmatter, SoulEngine, parseSoulDefinition(), soulCommunicationStyleSchema (+8 more)
 
 ### Community 110 - "package.json"
 Cohesion: 0.08
@@ -1121,24 +1143,24 @@ Cohesion: 0.08
 Nodes (26): body-parser@>=2.0.0 <2.4.0, brace-expansion, esbuild@<0.28.1, fast-uri@<3.1.5, fast-uri@>=4.0.0 <4.2.3, gaxios>rimraf, hono@<4.12.34, @hono/node-server@<2.0.5 (+18 more)
 
 ### Community 116 - "DefaultAgentRuntime"
-Cohesion: 0.13
-Nodes (13): harness(), AgentRuntimeDeps, DefaultAgentRuntime, explicitRoute(), iterationLimitNotice(), AGENT, collect(), deps() (+5 more)
+Cohesion: 0.15
+Nodes (7): harness(), AgentRuntimeDeps, DefaultAgentRuntime, explicitRoute(), SESSION, render(), patch()
 
 ### Community 117 - "RuntimeRoutingAgentRuntime"
 Cohesion: 0.12
 Nodes (8): RuntimeRoutingAgentRuntime, session, ADR-0024, AgentRuntimeOverride, applySessionOverrides(), readSessionOverrides(), SessionOverrides, ADR-0024
 
 ### Community 118 - "HarnessGateway"
-Cohesion: 0.10
-Nodes (5): HarnessGateway, createHarnessOutputPort(), runSimulationScenario(), SimulatedMessage, SimulationTransport
+Cohesion: 0.11
+Nodes (4): HarnessGateway, runSimulationScenario(), SimulatedMessage, SimulationTransport
 
 ### Community 119 - "hook-engine.ts"
-Cohesion: 0.18
-Nodes (14): collectTags(), parseSkillMd(), ParseSkillMdOptions, SkillMdFrontmatter, SkillDefinition, skillDefinitionSchema, SkillOutput, skillOutputSchema (+6 more)
+Cohesion: 0.08
+Nodes (33): parseAgentMd(), ParsedMarkdownDocument, parseFrontmatter(), parsePersonaMd(), PersonaMdFrontmatter, collectTags(), parseSkillMd(), ParseSkillMdOptions (+25 more)
 
 ### Community 120 - "condition-expression.ts"
-Cohesion: 0.15
-Nodes (20): ALLOWED_METHODS, callMethod(), ConditionEvaluationError, ConditionSyntaxError, ESCAPES, evaluate(), evaluateBinary(), evaluateConditionExpression() (+12 more)
+Cohesion: 0.16
+Nodes (17): ALLOWED_METHODS, callMethod(), ConditionEvaluationError, ConditionSyntaxError, ESCAPES, evaluate(), evaluateBinary(), FORBIDDEN_PROPERTIES (+9 more)
 
 ### Community 121 - "compilerOptions"
 Cohesion: 0.08
@@ -1157,8 +1179,8 @@ Cohesion: 0.09
 Nodes (22): dependencies, @anvio/core, devDependencies, typescript, vitest, exports, import, @anvio/core (+14 more)
 
 ### Community 125 - "acp-server.ts"
-Cohesion: 0.18
-Nodes (12): AcpServer, createAcpServer(), readJson(), AcpErrorResponse, AcpHealthResponse, AcpPromptRequest, AcpPromptResponse, AcpRunHandler (+4 more)
+Cohesion: 0.12
+Nodes (14): BlueprintDefinition, blueprintDefinitionSchema, blueprintInputSchema, BlueprintSpec, blueprintSpecSchema, BlueprintStep, blueprintStepSchema, workflowDefinitionSchema (+6 more)
 
 ### Community 126 - "model-router-pools.spec.ts"
 Cohesion: 0.10
@@ -1181,16 +1203,16 @@ Cohesion: 0.17
 Nodes (11): compilerOptions, outDir, rootDir, exclude, extends, include, src/**/*, ../../tsconfig.base.json (+3 more)
 
 ### Community 131 - "createPlatform"
-Cohesion: 0.12
-Nodes (6): cmdLearning(), parseDurationMs(), soul(), EpisodicMemory, hasCaptureMention(), LearningEngine
+Cohesion: 0.08
+Nodes (24): parseDurationMs(), runLearning(), soul(), EpisodicMemory, hasCaptureMention(), lastUserTurns(), LearningEngine, LearningEngineOptions (+16 more)
 
 ### Community 133 - "schema.ts"
-Cohesion: 0.12
-Nodes (20): parseSkillDefinition(), createDb(), Agent, agents, agentSkills, memoryEntries, Persona, personas (+12 more)
+Cohesion: 0.09
+Nodes (21): createDb(), Database, Agent, agents, agentSkills, memoryEntries, Persona, personas (+13 more)
 
 ### Community 134 - "McpHttpClient"
-Cohesion: 0.12
-Nodes (14): createMcpHttpClient(), HttpStatusError, JsonRpcMessage, McpHttpClient, parseJson(), readSseEvents(), safeText(), settle() (+6 more)
+Cohesion: 0.11
+Nodes (11): createMcpOAuthProvider(), listenForCallback(), loadState(), loginMcpServer(), loginRequired(), McpLoginOptions, McpOAuthStore, OAuthState (+3 more)
 
 ### Community 135 - "Decision"
 Cohesion: 0.10
@@ -1200,37 +1222,41 @@ Nodes (21): ADR 0009: Runtime OAuth Authentication (Vendor-Native Agents), Alter
 Cohesion: 0.27
 Nodes (20): BUILTIN_CHANNELS, incrementHealthSummary(), isEnabled(), OPTIONAL_CHANNELS, probeAllChannels(), probeBuiltin(), probeDiscord(), probeEmail() (+12 more)
 
+### Community 137 - "FilesystemMemoryProvider"
+Cohesion: 0.18
+Nodes (3): FilesystemMemoryProvider, makeHistory(), mkMsg()
+
 ### Community 138 - "MemoryRecallIndex"
-Cohesion: 0.24
-Nodes (4): openSqliteFtsRecall(), SqliteFtsDb, SqliteFtsRecall, RecallHit
+Cohesion: 0.16
+Nodes (7): openSqliteFtsRecall(), SqliteFtsDb, SqliteFtsRecall, MemoryRecallIndex, RecallHit, scoreOverlap(), tokenize()
 
 ### Community 139 - "anthropic.provider.ts"
 Cohesion: 0.16
 Nodes (13): createMock, streamMock, AnthropicMessage, ContentBlock, toAnthropicMessages(), AnthropicProvider, AnthropicProviderOptions, AnthropicUsage (+5 more)
 
 ### Community 140 - "SqliteSessionStore"
-Cohesion: 0.19
-Nodes (4): rowToSession(), SessionRow, SqliteSessionDb, SqliteSessionStore
+Cohesion: 0.12
+Nodes (10): pnpm, onlyBuiltDependencies, createSessionStore(), openSqliteSessionStore(), resolveSessionDbPath(), rowToSession(), SessionRow, SqliteSessionDb (+2 more)
 
 ### Community 141 - "scripts"
 Cohesion: 0.10
 Nodes (21): scripts, anvio, build, clean, cli, cli:bundle, db:generate, db:migrate (+13 more)
 
 ### Community 142 - "ChannelSessionBridge"
-Cohesion: 0.47
-Nodes (4): createMcpStdioClient(), JsonRpcMessage, resolveEnv(), resolvePlaceholders()
+Cohesion: 0.10
+Nodes (12): callResultSchema, Connection, describeError(), isTimeout(), McpClientToolDescriptor, McpSdkClient, McpToolError, toolPageSchema (+4 more)
 
 ### Community 143 - "soul-md-definition.ts"
-Cohesion: 0.20
-Nodes (9): config, docsDir, group(), here, item(), MERMAID_DEPS, expandEnvDeep(), expandEnvString() (+1 more)
+Cohesion: 0.13
+Nodes (16): config, docsDir, group(), here, item(), MERMAID_DEPS, expandEnvDeep(), expandEnvString() (+8 more)
 
 ### Community 144 - "skill-evolution-summarizer.spec.ts"
-Cohesion: 0.17
-Nodes (8): isUsableModelProvider(), parseLlmJson(), SessionSummarizerOptions, SessionSummaryResult, formatSessionExcerpt(), LlmSkillProposal, SkillEvolutionProposal, SkillEvolutionSummarizer
+Cohesion: 0.14
+Nodes (19): formatSessionExcerpt(), formatSkill(), formatSkills(), formatToolOutcomes(), FromSessionOptions, LlmSkillProposal, SkillEvolutionProposal, SkillEvolutionSummarizer (+11 more)
 
 ### Community 145 - "SkillEvolutionWriter"
-Cohesion: 0.16
-Nodes (6): DraftLineage, ProposeDraftOptions, renderSkillMd(), SkillDraftInput, SkillEvolutionWriter, unifiedDiff()
+Cohesion: 0.13
+Nodes (17): describeDraft(), draftBody(), DraftLineage, freeName(), ProposeDraftOptions, readOptional(), readSourceField(), renderSkillMd() (+9 more)
 
 ### Community 146 - "tsconfig.json"
 Cohesion: 0.20
@@ -1245,12 +1271,12 @@ Cohesion: 0.11
 Nodes (18): 10 — Refactoring Roadmap, Coverage check, Dependency graph between tasks, P0-1 Fail fast on missing JWT secret, P0-2 Egress policy for network tools, P0-3 Harden code execution and skill conditions, P0-4 Patch vulnerable dependencies, P0 — Immediate (security / production-critical) (+10 more)
 
 ### Community 149 - "index.ts"
-Cohesion: 0.20
-Nodes (10): Audit, Default: No Authentication, Optional Auth Plugin, RBAC (Level 3+), Secrets, Security, Soul-gated auto-evolution, Spend budget enforcement (since v1.27.0) (+2 more)
+Cohesion: 0.17
+Nodes (12): Approval by effect, Approval on the Claude Code runtime, Audit, Default: No Authentication, Optional Auth Plugin, RBAC (Level 3+), Secrets, Security (+4 more)
 
 ### Community 150 - "ApprovalGate"
-Cohesion: 0.19
-Nodes (3): ApprovalGate, ApprovalGateOptions, PendingApprovalRecord
+Cohesion: 0.13
+Nodes (8): ApprovalGate, ApprovalGateOptions, PendingApprovalRecord, approverMatchesSummary(), isAuthorizedApprover(), resolveApproversForSummary(), STOP_WORDS, tokenize()
 
 ### Community 151 - "dependencies"
 Cohesion: 0.11
@@ -1262,15 +1288,15 @@ Nodes (18): Agent Runtime Binding, Architecture, Claude Code OAuth (subscription
 
 ### Community 153 - "A2A Protocol Integration"
 Cohesion: 0.11
-Nodes (19): 1. A2A Server — Expose Anvio Agents, 2. A2A Client — Delegate to External Agents, A2A Protocol Integration, Agent Card Generation, Architecture Integration, Authentication (secure by default), Current limitations (verified 2026-10-25), Enabling A2A Server (+11 more)
+Nodes (19): 1. A2A Server — Expose Anvio Agents, 2. A2A Client — Delegate to External Agents, A2A Protocol Integration, Agent Card Generation, Architecture Integration, Authentication (secure by default), Current limitations (verified 2026-12-23), Enabling A2A Server (+11 more)
 
 ### Community 154 - "P1 — Fungsionalitas inti & kompatibilitas"
 Cohesion: 0.11
 Nodes (18): 11 — Implementation Roadmap, P0-1 Hentikan penghapusan history saat turn gagal (G-01), P0-2 Presedensi pemilihan provider (G-02, G-22), P0-3 Budget iterasi: penutup + configurable (G-03), P0-4 Checkpoint approval lengkap (G-04), P0-5 Tegakkan kebijakan tool (G-05) & scrub env sandbox (G-06), P0 — Correctness & arsitektur kritis, P1-1 Cancellation nyata (G-10) (+10 more)
 
 ### Community 155 - "Anvio"
-Cohesion: 0.12
-Nodes (24): defaultAnvioYaml(), defaultHarnessProfilesYaml(), defaultHarnessYaml(), defaultHooksYaml(), defaultMcpServersYaml(), defaultRoutingYaml(), defaultToolGatewayYaml(), WORKSPACE_DIRS (+16 more)
+Cohesion: 0.22
+Nodes (3): SkillNotFoundError, renderOneSkill(), SkillRegistry
 
 ### Community 156 - "Gap Register — Hermes + slaude → Anvio"
 Cohesion: 0.19
@@ -1281,20 +1307,28 @@ Cohesion: 0.20
 Nodes (13): abortable(), approvalSummary(), batchToolCalls(), executeToolRound(), resolveMaxParallelTools(), resolveMaxToolOutputChars(), call(), ro() (+5 more)
 
 ### Community 158 - "runtime.ts"
-Cohesion: 0.10
-Nodes (21): AgentRunCheckpoint, buildRunCheckpoint(), chatMessageSchema, CheckpointReadResult, checkpointSchema, readRunCheckpoint(), toolCallSchema, usageSchema (+13 more)
+Cohesion: 0.09
+Nodes (27): AgentRunCheckpoint, buildRunCheckpoint(), chatMessageSchema, CheckpointReadResult, checkpointSchema, readRunCheckpoint(), toolCallSchema, usageSchema (+19 more)
+
+### Community 159 - "SkillTriggerCache"
+Cohesion: 0.13
+Nodes (10): SkillExecuteResult, createSkillTestRunner(), SkillTestCall, SkillTestResult, SkillTestRunner, CacheEntry, SkillTriggerCache, matchTriggers() (+2 more)
 
 ### Community 160 - "skill-md.ts"
-Cohesion: 0.15
-Nodes (18): AgentMdFrontmatter, parseAgentMd(), ParsedMarkdownDocument, parseFrontmatter(), parsePersonaMd(), PersonaMdFrontmatter, parseWorkflowMd(), DEFAULT_MODELS (+10 more)
+Cohesion: 0.13
+Nodes (7): memory(), reviewed(), toolReview(), input, messages, setup(), ToolUseBuffer
 
 ### Community 161 - "workflow.schema.ts"
-Cohesion: 0.12
-Nodes (14): BlueprintDefinition, blueprintDefinitionSchema, blueprintInputSchema, BlueprintSpec, blueprintSpecSchema, BlueprintStep, blueprintStepSchema, workflowDefinitionSchema (+6 more)
+Cohesion: 0.10
+Nodes (16): CuratedMemoryPort, MemoryBlockEntries, MemoryBlockName, MemoryEdit, MemoryEditResult, ADR-0041, SessionLearningInput, formatConversation() (+8 more)
 
 ### Community 162 - "runtime-tool-port.ts"
-Cohesion: 0.18
+Cohesion: 0.20
 Nodes (6): harnessToolDefinitions(), createHarnessAwareToolPort(), filterForToolSurface(), HarnessAwareToolPort, HarnessBuiltinToolCaller, mcpAndChannelOnly()
+
+### Community 163 - "McpStdioClient"
+Cohesion: 0.14
+Nodes (20): RFC-2177, RFC-822, EmailChannel, awaitTaggedResponse(), dispatchNewMessages(), extractFetchBody(), hasIdleCapability(), idleWatchInbox() (+12 more)
 
 ### Community 164 - "remote-binding.ts"
 Cohesion: 0.16
@@ -1303,6 +1337,10 @@ Nodes (9): createRemoteBinding(), ForeignBindingTarget, readBinding(), RemoteBin
 ### Community 165 - "TailnetSshTarget"
 Cohesion: 0.22
 Nodes (6): defaultSpawn(), shellQuote(), SshSpawn, TailnetSshTarget, TailnetSshTargetOptions, ADR-0034
+
+### Community 166 - "FilesystemSessionStore"
+Cohesion: 0.13
+Nodes (3): FilesystemArtifactStore, FilesystemSessionStore, dirs
 
 ### Community 167 - "install.sh"
 Cohesion: 0.30
@@ -1325,20 +1363,24 @@ Cohesion: 0.12
 Nodes (17): ADR-0011: Model Provider Authentication and Runtime Switching, Consequences, Context, Current switching mechanism, D1 — Two-layer auth remains the canonical model, D2 — Provider selection order is fixed, D3 — `routing.yaml` is the operator's knob for provider switching, D4 — CLI surface for provider inspection (+9 more)
 
 ### Community 172 - "ADR-0016: Token accounting invariant, and one source for model ids"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (17): A duplicate price table shadowed the registry, ADR-0016: Token accounting invariant, and one source for model ids, Amendment — shipped config is guarded too (issue #26), Amendment — the default model, decided on its own terms (issue #25), Consequences, Context, Cross-references, D1 — State the invariant on the type, and enforce it in one function (+9 more)
 
 ### Community 173 - "ADR-0026: A2A Protocol Integration (Agent-to-Agent)"
 Cohesion: 0.12
 Nodes (17): Action Items, ADR-0026: A2A Protocol Integration (Agent-to-Agent), Consequences, Context, Decision, Dependency Graph, Forces, Option A: New `packages/a2a` (chosen) (+9 more)
 
+### Community 174 - "04 — Plugin Installation & Lifecycle"
+Cohesion: 0.20
+Nodes (3): GbrainMemoryProvider, isGbrainError(), sessionTimelineSlug()
+
 ### Community 175 - "SessionStore"
-Cohesion: 0.09
-Nodes (8): ChannelSessionBridge, ChannelSessionBridgeDefaults, SimulatedChannel, SimulatedChannelOptions, SimulatedInbound, SimulatedOutbound, ADR-0033, SessionStore
+Cohesion: 0.29
+Nodes (6): FenceState, fenceTransition(), safeCut(), splitLine(), splitMessage(), Unit
 
 ### Community 176 - "MattermostChannel"
-Cohesion: 0.20
-Nodes (8): ModelProvider, extractSoulData(), isUsableModelProvider(), LlmSoulData, mergeSoulData(), parseLlmJson(), preferArray(), preferString()
+Cohesion: 0.21
+Nodes (12): captureOptions(), mockRequest(), buildAnvioToolDefinitions(), createAnvioMcpServer(), createRefInliner(), jsonSchemaToZodShape(), leafSchema(), lookupPointer() (+4 more)
 
 ### Community 177 - "harness.schema.ts"
 Cohesion: 0.18
@@ -1361,20 +1403,20 @@ Cohesion: 0.17
 Nodes (5): createAuthProvider(), JwtAuthProvider, NoAuthProvider, OAuth2AuthProvider, requireJwtSecret()
 
 ### Community 182 - "agent.schema.ts"
-Cohesion: 0.14
-Nodes (13): agentApprovalsSchema, agentDefinitionSchema, agentMemorySchema, agentModelSchema, agentOrchestrationSchema, agentRuntimeBindingSchema, AgentSpec, agentSpecSchema (+5 more)
+Cohesion: 0.15
+Nodes (12): agentApprovalsSchema, agentDefinitionSchema, agentMemorySchema, agentModelSchema, agentOrchestrationSchema, agentRuntimeBindingSchema, AgentSpec, agentSpecSchema (+4 more)
 
 ### Community 183 - "output-port.ts"
-Cohesion: 0.25
-Nodes (8): formatForChannel(), markdownToDiscord(), markdownToPlain(), markdownToSlackMrkdwn(), markdownToTelegramMarkdown(), createHarnessToolHandlers(), HarnessOutputPortImpl, OutputPortDeps
+Cohesion: 0.20
+Nodes (9): isPrivatePath(), MIME_TYPES, PRIVATE_DIRS, readAttachmentFile(), createHarnessOutputPort(), createHarnessToolHandlers(), HarnessOutputPortImpl, OutputPortDeps (+1 more)
 
 ### Community 184 - "index.ts"
-Cohesion: 0.10
-Nodes (9): LearningEngineOptions, SessionLearningInput, SessionLearningResult, ADR-0035, ADR-0036, SessionSummarizer, SessionSummaryJob, SessionSummaryJobResult (+1 more)
+Cohesion: 0.13
+Nodes (8): isUsableModelProvider(), parseLlmJson(), SessionSummarizer, SessionSummarizerOptions, SessionSummaryResult, SessionSummaryJob, SessionSummaryJobResult, StaleSessionInput
 
 ### Community 185 - "run-completed.ts"
-Cohesion: 0.20
-Nodes (9): AgentRunCompletedEventData, CHAT_CHANNELS_FOR_DRAFT_PROMPT, createRunCompletedHandler(), RunCompletedHandlerDeps, usage, createTokenUsageAudit(), estimateTokenCostUsd(), TokenUsageAudit (+1 more)
+Cohesion: 0.09
+Nodes (16): AgentRunCompletedEventData, CHAT_CHANNELS_FOR_DRAFT_PROMPT, createRunCompletedHandler(), describeLearned(), formatDiff(), RunCompletedHandlerDeps, counted(), deps() (+8 more)
 
 ### Community 186 - "CursorRuntimeProvider"
 Cohesion: 0.24
@@ -1385,19 +1427,19 @@ Cohesion: 0.20
 Nodes (3): DaytonaRuntimeProvider, ModalRuntimeProvider, RemoteRuntimeStub
 
 ### Community 188 - "SkillCatalogResolver"
-Cohesion: 0.18
-Nodes (6): createSkillCatalogResolver(), SkillCatalogPaths, SkillCatalogResolver, SkillNotFoundError, createSkillInstaller(), InstalledSkillManifest
+Cohesion: 0.12
+Nodes (8): createSkillCatalogResolver(), SkillCatalogPaths, SkillCatalogResolver, ComposableSkillRegistry, createComposableSkillRegistry(), createSkillInstaller(), InstalledSkillManifest, SkillInstallSource
 
 ### Community 189 - "planner-engine.ts"
 Cohesion: 0.17
 Nodes (7): loadPlannerEngine(), PlanExecuteReviewEngine, PlannerConfig, PlannerPhase, PlannerPhaseResult, PlannerRunInput, PlannerRunner
 
 ### Community 190 - "Skills"
-Cohesion: 0.13
-Nodes (15): Attach skills to an agent, Bundled skills, Capture-on modes, CLI, Diff-mode promotion, Draft housekeeping, Force capture and offline transcripts, Learning loop (+7 more)
+Cohesion: 0.10
+Nodes (20): Attach skills to an agent, Bundled skills, Capture-on modes, Changes to existing skills, CLI, Diff-mode promotion, Draft housekeeping, Force capture and offline transcripts (+12 more)
 
 ### Community 191 - "MCP Architecture"
-Cohesion: 0.19
+Cohesion: 0.21
 Nodes (4): KeyedSerialQueue, Semaphore, delay(), ToolPolicyResolver
 
 ### Community 192 - "Credential Pools"
@@ -1416,9 +1458,17 @@ Nodes (14): 1. Disable Response Buffering for A2A Routes, 2. Connection Timeout 
 Cohesion: 0.13
 Nodes (15): 00 — Executive Summary: Audit Agent Core, Brain, ACP & Model Integration, 10. Apa yang harus diperbaiki pertama?, 1. Arsitektur apa yang sebenarnya diimplementasikan?, 2. Bagaimana agent brain bekerja?, 3. Apakah loop-nya sebanding dengan Hermes Agent?, 4. Kapabilitas OpenClaw mana yang diimplementasikan?, 5. Pola Orca mana yang relevan?, 6. Apakah ACP benar-benar kompatibel? (+7 more)
 
+### Community 196 - "Usage Guide"
+Cohesion: 0.19
+Nodes (3): LongTermMemoryPort, ShortTermMemoryPort, CompositeMemoryStore
+
 ### Community 198 - "ExternalRuntimeStub"
 Cohesion: 0.19
 Nodes (4): CodexRuntimeProvider, CursorRuntimeProvider, ExternalRuntimeOptions, ExternalRuntimeStub
+
+### Community 200 - "FilesystemStorageProvider"
+Cohesion: 0.15
+Nodes (3): FilesystemSoulStore, FilesystemStorageProvider, isMissing()
 
 ### Community 201 - "Added"
 Cohesion: 0.14
@@ -1457,8 +1507,8 @@ Cohesion: 0.14
 Nodes (13): 03 — Learning Loop Audit, 1. Titik masuk, 2. Lifecycle: konseptual vs aktual, 3. Mekanisme, 4. Kualitas pembelajaran, 5. Umpan balik & pengukuran, 6. Perbandingan, 7. Usulan loop pembelajaran yang aman (+5 more)
 
 ### Community 210 - "item"
-Cohesion: 0.36
-Nodes (7): arg(), builtins, main(), OPTIONAL, releaseVersion(), root, workspaceDependencyVersions()
+Cohesion: 0.21
+Nodes (13): archiveSkill(), findReferences(), ignoreMissing(), isRecord(), listUnusedSkills(), namesSkill(), queue, readOptional() (+5 more)
 
 ### Community 211 - "Soul System"
 Cohesion: 0.15
@@ -1493,28 +1543,24 @@ Cohesion: 0.15
 Nodes (10): 12 — Previous Findings Reconciliation, 1. Ringkasan status, 2. Temuan yang dikaitkan dengan pola Slaude (ID tidak diubah), 3. Koreksi dokumen internal Anvio, 13 — Adoption Recommendations, 14 — Prioritized Roadmap, 1. Task baru, 2. Perluasan acceptance (ID lama) (+2 more)
 
 ### Community 219 - "Phase P12 — Integration polish & slaude UX"
-Cohesion: 0.40
-Nodes (4): DAG Report Skill, Example, Output format, Procedure
+Cohesion: 0.11
+Nodes (17): ADR-0041: Learning loop fixes, skill ledger and skill patching, Alternatives considered, Consequences, Context, Current behavior, Decision, Limitations, Phase 1: fix defects (+9 more)
 
 ### Community 220 - "Post P11 Gap Register — v1.17.0 → Roadmap P12+"
 Cohesion: 0.18
 Nodes (11): 0. Prerequisites on the host, 1. Install from source, 2. Create the workspace, 3. Set the connection encryption key (required for OAuth), 4. Authenticate the Claude Code runtime (OAuth), 5. Point the agent at the claude-code runtime, 6. Configure the Telegram channel, 73 — Self-hosted Telegram bot (OAuth runtime) (+3 more)
 
 ### Community 221 - "README.md"
-Cohesion: 0.07
-Nodes (25): Credential pools, Deferred (see [ADR-0013](adr/0013-model-gateway-evolution.md)), Fallback + circuit breaker, Metrics, Model Router, ModelDescriptor registry, ModelProvider port, Routing (`workspace/providers/routing.yaml`) (+17 more)
+Cohesion: 0.06
+Nodes (29): Credential pools, Deferred (see [ADR-0013](adr/0013-model-gateway-evolution.md)), Fallback + circuit breaker, Metrics, Model Router, ModelDescriptor registry, ModelProvider port, Routing (`workspace/providers/routing.yaml`) (+21 more)
 
 ### Community 222 - "Anvio documentation"
-Cohesion: 0.15
-Nodes (13): Agent management and orchestration, Agent-to-agent and editor protocols, Anvio documentation, Architecture, Channels, Decisions, plans and audits, Getting started, Memory and learning (+5 more)
-
-### Community 223 - "Built-in tool catalog"
-Cohesion: 0.15
-Nodes (13): Agents & orchestration, Browser automation, Built-in tool catalog, Code execution & processes, Home Assistant, Integrations (niche), Kanban coordination, Media & vision (+5 more)
+Cohesion: 0.07
+Nodes (26): Agent management and orchestration, Agent-to-agent and editor protocols, Anvio documentation, Architecture, Channels, Decisions, plans and audits, Getting started, Memory and learning (+18 more)
 
 ### Community 225 - "IntegrationRegistry"
-Cohesion: 0.13
-Nodes (11): createIntegrationRegistry(), IntegrationRegistry, ADR-0036, createMcpBridge(), DEFAULT_STUB_TOOLS, LiveTransport, McpClient, McpServerHealth (+3 more)
+Cohesion: 0.10
+Nodes (18): createIntegrationRegistry(), IntegrationRegistry, ADR-0036, createMcpBridge(), DEFAULT_STUB_TOOLS, ADR-0037, LiveTransport, McpClient (+10 more)
 
 ### Community 228 - "Architect Soul — identity + harness policy"
 Cohesion: 0.15
@@ -1533,11 +1579,11 @@ Cohesion: 0.17
 Nodes (12): [1.1.0] - 2026-06-19, Added, Automation & workflows, Changed, CLI commands, Coordination, Core schemas & ports, Documentation (+4 more)
 
 ### Community 232 - "Goal System"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (12): Architecture, Extension Guide, File Layout, Goal System, Integration Points, Lifecycle, Operational Runbook, Operations (+4 more)
 
 ### Community 233 - "ADR-0014: Provider error classification — decide retryability at the wrap site"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (12): ADR-0014: Provider error classification — decide retryability at the wrap site, Consequences, Context, Cross-references, D1 — `ProviderErrorDetails` carries an explicit `retryable`, decided at the wrap site, D2 — Read the status before parsing the body, D3 — `defaultRetryable` reads details, and keeps the regex as a fallback, D4 — Streaming still yields an error chunk; it does not throw (+4 more)
 
 ### Community 234 - "ADR-0018: The API refuses to be both unauthenticated and reachable"
@@ -1545,11 +1591,11 @@ Cohesion: 0.17
 Nodes (12): ADR-0018: The API refuses to be both unauthenticated and reachable, Consequences, Context, Cross-references, D1 — Loopback by default; a reachable host is an explicit choice, D2 — Refuse to start on the dangerous combination, D3 — CORS reflects only loopback origins unless told otherwise, D4 — One global guard, not nine controllers (+4 more)
 
 ### Community 235 - "ADR-0020: A surface for pasting provider keys"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (12): ADR-0020: A surface for pasting provider keys, Consequences, Context, Cross-references, D1 — Server actions, so no secret and no token reaches the browser, D2 — The response shape is built field by field, D3 — Disabled is a 503 with the fix, not a 500, D4 — The CLI stops requiring a secret in argv (+4 more)
 
 ### Community 236 - "Decision"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (12): ADR-0025: Mutation surface (`/new`, `/edit`, `/rm`), session forking, batch/worktree/connections/setup-token, Alternatives considered, Batch (v2.3.0), Connections (v2.3.0), Consequences, Context, Decision, Mutation surface (v2.3.0) (+4 more)
 
 ### Community 237 - "ADR-0027: A2A End-to-End Integration Testing"
@@ -1565,12 +1611,12 @@ Cohesion: 0.17
 Nodes (12): 10. Limitations and follow-up actions, 1. Documents rewritten, 2. Documents updated (partial edits), 3. Documents moved, 4. Documents preserved unchanged, 5. ADRs superseded or deprecated, 6. Plans: status, 7. Remaining documentation gaps (+4 more)
 
 ### Community 240 - "package.json"
-Cohesion: 0.17
-Nodes (11): description, engines, node, pnpm, name, packageManager, pnpm, onlyBuiltDependencies (+3 more)
+Cohesion: 0.20
+Nodes (9): description, engines, node, pnpm, name, packageManager, private, type (+1 more)
 
 ### Community 241 - "Semaphore"
-Cohesion: 0.39
-Nodes (5): approverMatchesSummary(), isAuthorizedApprover(), resolveApproversForSummary(), STOP_WORDS, tokenize()
+Cohesion: 0.17
+Nodes (9): HarnessChannelProfile, harnessChannelProfileSchema, HarnessConfig, harnessConfigSchema, harnessDefaultsSchema, harnessEngageTriggerSchema, HarnessProfilesConfig, harnessProfilesSchema (+1 more)
 
 ### Community 242 - "ScriptedModelProvider"
 Cohesion: 0.18
@@ -1578,11 +1624,11 @@ Nodes (5): createScriptedModelProvider(), ScriptedModelProvider, ScriptedTurn, A
 
 ### Community 244 - "skill-import.ts"
 Cohesion: 0.29
-Nodes (10): execFileAsync, findSkillDirs(), gitClone(), hasSkillMd(), importSkills(), isGitSource(), SkillImportOptions, SKIP_DIRS (+2 more)
+Nodes (10): cloneGitSource(), execFileAsync, findSkillDirs(), hasSkillMd(), importSkills(), isGitSource(), SkillImportOptions, SKIP_DIRS (+2 more)
 
 ### Community 245 - ".init"
-Cohesion: 0.20
-Nodes (6): createSessionStore(), Workspace, openSqliteSessionStore(), resolveSessionDbPath(), dirs, better-sqlite3
+Cohesion: 0.09
+Nodes (29): createWorktreeManager(), defaultAnvioYaml(), defaultHarnessProfilesYaml(), defaultHarnessYaml(), defaultHooksYaml(), defaultMcpServersYaml(), defaultRoutingYaml(), defaultToolGatewayYaml() (+21 more)
 
 ### Community 246 - "CredentialsController"
 Cohesion: 0.13
@@ -1609,23 +1655,23 @@ Cohesion: 0.18
 Nodes (11): Architecture, Blueprint & Automation Integration, Channel vs Integration, Configuration, Extension Guide, Integration Architecture, Integration Port, MCP-First Policy (+3 more)
 
 ### Community 252 - "Skill Execution Engine (v2)"
-Cohesion: 0.18
-Nodes (11): Architecture, Error types, Files changed, Layer 1 — Parameter Validator (`packages/skills/src/param-validator.ts`), Layer 2 — Skill Executor (`packages/skills/src/executor.ts`), Layer 3 — Trigger Matcher (`packages/skills/src/trigger-matcher.ts`), Layer 4 — Composable Skills (`packages/skills/src/composable-registry.ts`), Layer 5 — `skill_call` Gateway Tool (`packages/tools/src/builtins/skill-call.ts`) (+3 more)
+Cohesion: 0.09
+Nodes (20): CLI, Components, Enable, Flow, Injection scanner, Learning Loop (Phase H → L6), LLM summarizer, Memory in the prompt (+12 more)
 
 ### Community 253 - "ADR-0010: Token Optimization Strategy"
-Cohesion: 0.18
-Nodes (11): ADR-0010: Token Optimization Strategy, Consequences, Context, Decision, Implementation Plan, Layer 1 — Sliding window + auto-summarize on overflow (highest impact), Layer 2 — Anthropic prompt caching (second highest impact), Layer 3 — Tool output truncation (lower impact, avoids tail bloat) (+3 more)
+Cohesion: 0.29
+Nodes (7): 02 — E2E Test Results, Gateway over real HTTP and WebSocket: `gateway-http.e2e.integration.spec.ts`, Live vs mocked, Load and failure suites, MCP with an official-SDK server over stdio: `mcp-approval.e2e.integration.spec.ts`, Scheduler: `scheduler.e2e.integration.spec.ts`, Workflows: `workflows.e2e.integration.spec.ts`
 
 ### Community 254 - "ADR-0017: Streaming provider failover, bounded by committed output"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (11): ADR-0017: Streaming provider failover, bounded by committed output, Consequences, Context, Cross-references, D1 — Failover is bounded by committed output, D2 — Candidates are primed, and the priming is replayed, D3 — Adapters classify; the router routes, D4 — No `routing.yaml`, no behaviour change (+3 more)
 
 ### Community 255 - "ADR-0019: Credential pools reach the request path"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (11): ADR-0019: Credential pools reach the request path, Amendment — same-id rotation (issue #33), Consequences, Context, Cross-references, D1 — The pool is the authority for its target's key, D2 — No passphrase means the feature is off, not weakly encrypted, D3 — The registry accepts writes (+3 more)
 
 ### Community 256 - "ADR-0022: One transport-security module for both HTTP surfaces"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (11): ADR-0022: One transport-security module for both HTTP surfaces, Consequences, Context, Cross-references, D1 — The shared pieces move to `packages/platform`, not a new package, D2 — `resolveAuth` returns null, and every caller handles it, D3 — The gateway binds loopback and refuses an insecure binding, D4 — Webhooks are verified with the same functions, not equivalent ones (+3 more)
 
 ### Community 257 - "06 — MCP & Tool Execution"
@@ -1637,8 +1683,8 @@ Cohesion: 0.18
 Nodes (11): 10 — Recommended Target Architecture, 1. Apa yang dipertahankan, 2. Konsep target (disesuaikan dengan codebase), 3.1 Agent loop (`packages/agents`), 3.2 Context (`packages/agents` + `packages/memory`), 3.3 Model selection (`packages/models`), 3.4 Tool layer, 3.5 Sesi (+3 more)
 
 ### Community 259 - "02 — A2A Client/Server Interoperability (wire-level)"
-Cohesion: 0.18
-Nodes (11): 1. Anvio Plugin Bundle, 2. Install flow — one transaction, then gate, 3. Marketplace index, 4. Cross-ecosystem compatibility, 5. CLI surface, 6. Phasing, ADR-0040: Plugin packaging + cross-ecosystem marketplace, Compatibility note (+3 more)
+Cohesion: 0.17
+Nodes (12): 1. Anvio Plugin Bundle, 2. Install flow — one transaction, then gate, 3. Marketplace index, 4. Cross-ecosystem compatibility, 5. CLI surface, 6. Phasing, 7. Phase 1 as implemented, ADR-0040: Plugin packaging + cross-ecosystem marketplace (+4 more)
 
 ### Community 260 - "00 — Executive Summary: Code Quality & Maintainability Audit"
 Cohesion: 0.18
@@ -1648,6 +1694,10 @@ Nodes (10): 00 — Executive Summary: Code Quality & Maintainability Audit, 1. O
 Cohesion: 0.18
 Nodes (10): 08 — Testing & Observability, 1. Test inventory (executed: `pnpm test` → 148 files, 800 tests, all passing, 15.1 s), 2. Missing scenarios (each maps to a finding), 3. Test design observations, 4. Logging, 5. Metrics and tracing, 6. Correlation and identifiers, 7. Can a production failure be diagnosed without reconstructing the flow? (+2 more)
 
+### Community 262 - "Phase K — Priority Pillars (2026)"
+Cohesion: 0.22
+Nodes (11): CuratedMemory, key(), newestThatFit(), oneLine(), ORDER, sameKey(), size(), from (+3 more)
+
 ### Community 263 - "runtime-lifecycle.spec.ts"
 Cohesion: 0.18
 Nodes (5): AGENT, deps(), memory(), Script, ModelIdleTimeoutError
@@ -1656,13 +1706,17 @@ Nodes (5): AGENT, deps(), memory(), Script, ModelIdleTimeoutError
 Cohesion: 0.18
 Nodes (9): ProviderRouting, providerRoutingSchema, providerRoutingSpecSchema, RouteDefinition, routeDefinitionSchema, RouteTarget, routeTargetSchema, RoutingStrategy (+1 more)
 
+### Community 265 - "ConnectionStore"
+Cohesion: 0.29
+Nodes (3): ConnectionStore, deriveKey(), openMcpOAuthStore()
+
 ### Community 266 - "createOneOnOneCommand"
 Cohesion: 0.29
 Nodes (5): createOneOnOneCommand(), mention(), ThreadOwnerPort, ADR-0032, UNSUPPORTED_CHANNELS
 
 ### Community 267 - "mcp-http-client.spec.ts"
-Cohesion: 0.22
-Nodes (6): Seen, spec(), applyMcpPreset(), listMcpPresets(), parsePresetServers(), presetPath()
+Cohesion: 0.15
+Nodes (11): open, Tool, createMcpHttpClient(), isLegacyServer(), McpHttpClient, McpHttpClientOptions, resolveHeaders(), ADR-0037 (+3 more)
 
 ### Community 268 - "tsconfig.json"
 Cohesion: 0.18
@@ -1677,8 +1731,8 @@ Cohesion: 0.18
 Nodes (10): compilerOptions, outDir, rootDir, exclude, extends, include, src/**/*, src/**/*.spec.ts (+2 more)
 
 ### Community 271 - "GitWorktreeManager"
-Cohesion: 0.30
-Nodes (4): createWorktreeManager(), exec, GitWorktreeManager, GitWorktreeManagerOptions
+Cohesion: 0.35
+Nodes (3): exec, GitWorktreeManager, GitWorktreeManagerOptions
 
 ### Community 274 - "identity.ts"
 Cohesion: 0.22
@@ -1693,8 +1747,8 @@ Cohesion: 0.20
 Nodes (10): Agent Inbox, Agent Runtime, Approval Workflow, Channel-Agnostic Execution, CLI Command Center, Detached / Background Sessions, Orchestration Patterns, Progress Streaming (+2 more)
 
 ### Community 277 - "Model Router"
-Cohesion: 0.43
-Nodes (6): bullets(), field(), parseSoulDefinitionMd(), sectionBody(), SoulMdFrontmatter, parseSoulDefinition()
+Cohesion: 0.20
+Nodes (8): callKey(), PendingCall, setup(), stableJson(), summarize(), ToolApprovalGate, createPolicyEnforcingToolPort(), ctx
 
 ### Community 279 - "ADR 0008: Channel Hub Architecture"
 Cohesion: 0.20
@@ -1736,13 +1790,9 @@ Nodes (6): drain(), HISTORY, OK, provider(), registry(), SESSION
 Cohesion: 0.20
 Nodes (10): 1. Current capabilities, 2. Priority gaps, 3. Not verified (needs live infrastructure), 4. Planned enhancements (plan of record), 5. Owner decisions pending, 6. Dependencies, P0: security and correctness, P1: reliability and interoperability (+2 more)
 
-### Community 289 - "split-message.ts"
-Cohesion: 0.29
-Nodes (6): FenceState, fenceTransition(), safeCut(), splitLine(), splitMessage(), Unit
-
 ### Community 291 - "slash-command.port.ts"
-Cohesion: 0.20
-Nodes (6): SlashCommand, SlashCommandContext, SlashCommandRegistry, SlashCommandResult, SlashCommandScope, ADR-0023
+Cohesion: 0.21
+Nodes (3): SessionStore, resetSession(), applySlashUpdate()
 
 ### Community 292 - "automation.schema.ts"
 Cohesion: 0.20
@@ -1780,8 +1830,12 @@ Nodes (8): compilerOptions, outDir, rootDir, extends, include, src/**/*, ../../t
 Cohesion: 0.22
 Nodes (9): [1.3.0] - 2026-06-19, Added, Authoring & workspace (Phase J), Automation & workflows, Changed, Documentation, Learning & memory, Runtime (+1 more)
 
+### Community 302 - "ADR-0013: Model Gateway — evolve `packages/models` instead of greenfield rewrite"
+Cohesion: 0.24
+Nodes (11): decideToolCall(), escapeRegex(), LayeredPolicy, matches(), matchesTool(), mergeToolPolicies(), POLICY_LAYER_ORDER, PolicyDecision (+3 more)
+
 ### Community 303 - "ADR-0024: Complete the slash-command surface — introspection, session control, per-thread overrides"
-Cohesion: 0.20
+Cohesion: 0.22
 Nodes (9): ADR-0024: Complete the slash-command surface — introspection, session control, per-thread overrides, Alternatives considered, Command surface (v2.2.0), Consequences, Context, Decision, Deferred (ADR-0025), What we deliberately do NOT do (+1 more)
 
 ### Community 304 - "02 — Agent Brain & Reasoning Loop"
@@ -1832,6 +1886,10 @@ Nodes (8): compilerOptions, outDir, rootDir, extends, include, src/**/*, ../../t
 Cohesion: 0.22
 Nodes (8): compilerOptions, outDir, rootDir, extends, include, src/**/*, ../../tsconfig.base.json, references
 
+### Community 316 - "DelegationProgressTracker"
+Cohesion: 0.21
+Nodes (13): p(), chromePath(), [cmd, arg], esc(), extract(), frame(), INDEX, markdownFiles() (+5 more)
+
 ### Community 317 - "tsconfig.json"
 Cohesion: 0.22
 Nodes (8): compilerOptions, outDir, rootDir, extends, include, src/**/*, ../../tsconfig.base.json, references
@@ -1857,8 +1915,8 @@ Cohesion: 0.22
 Nodes (8): compilerOptions, outDir, rootDir, extends, include, src/**/*, ../../tsconfig.base.json, references
 
 ### Community 323 - "hook.schema.ts"
-Cohesion: 0.43
-Nodes (3): MemoryRecallIndex, scoreOverlap(), tokenize()
+Cohesion: 0.15
+Nodes (11): 03 — Plugin System Architecture, 1. Kesimpulan, 2. Penilaian kapabilitas plugin manager, 3. Mengapa ini penting, 4. Perbandingan referensi, 04 — Plugin Installation & Lifecycle, 1. Sepuluh skenario instalasi, 2. Lifecycle aktual (MCP, satu-satunya yang hot) (+3 more)
 
 ### Community 324 - "tsconfig.json"
 Cohesion: 0.22
@@ -1893,12 +1951,8 @@ Cohesion: 0.22
 Nodes (8): compilerOptions, outDir, rootDir, extends, include, src/**/*, ../../tsconfig.base.json, references
 
 ### Community 332 - "SessionSummarizer"
-Cohesion: 0.29
-Nodes (7): 00 — Executive Summary: Post-Refactoring Verification, Conditions that remain, Headline results, Report index, The most serious defects found (all fixed), Verdict, What was done
-
-### Community 333 - "session-summary-job.spec.ts"
-Cohesion: 0.29
-Nodes (7): 02 — E2E Test Results, Gateway over real HTTP and WebSocket: `gateway-http.e2e.integration.spec.ts`, Live vs mocked, Load and failure suites, MCP with an official-SDK server over stdio: `mcp-approval.e2e.integration.spec.ts`, Scheduler: `scheduler.e2e.integration.spec.ts`, Workflows: `workflows.e2e.integration.spec.ts`
+Cohesion: 0.08
+Nodes (12): ChannelSessionBridge, ChannelSessionBridgeDefaults, MattermostChannel, MattermostChannelOptions, MattermostPost, MattermostWebSocketEvent, threadKey(), SimulatedChannel (+4 more)
 
 ### Community 334 - "tsconfig.json"
 Cohesion: 0.22
@@ -1977,11 +2031,11 @@ Cohesion: 0.25
 Nodes (8): Architecture, Channel Harness (Phase G), CLI, Enable Harness, Packages, Related, SOUL.md Authoring, What It Does
 
 ### Community 354 - "MCP setup guide"
-Cohesion: 0.25
-Nodes (8): First-call approval, Harness MCP-only surface, MCP setup guide, Per-server tool allowlist, Presets, Quick start, servers.yaml structure, Troubleshooting
+Cohesion: 0.22
+Nodes (9): First-call approval, Harness MCP-only surface, MCP setup guide, Per-server tool allowlist, Presets, Quick start, Servers that need a login, servers.yaml structure (+1 more)
 
 ### Community 355 - "ADR 0032: Channel-Agnostic Engagement State and `/1on1` Thread Lock"
-Cohesion: 0.25
+Cohesion: 0.29
 Nodes (7): ADR 0032: Channel-Agnostic Engagement State and `/1on1` Thread Lock, Alternatives considered, Consequences, Context, Decision, Reconciliation note (2026-10-25), Status
 
 ### Community 356 - "04 — Automatic Skill Creation & Update Lifecycle"
@@ -1989,8 +2043,8 @@ Cohesion: 0.25
 Nodes (8): 04 — Automatic Skill Creation & Update Lifecycle, 1. Arsitektur skill saat ini, 2. Pembuatan skill otomatis — 10 langkah, 3. Update skill otomatis, 4. Temuan, 5. Evaluasi arsitektur kandidat, 6. Metrik evaluasi, 7. Rencana bertahap
 
 ### Community 357 - "00-executive-summary.md"
-Cohesion: 0.29
-Nodes (4): 00 — Executive Summary (Phase 4: Slaude Comparison), Jawaban 15 pertanyaan, Ringkasan satu kalimat, 11 — Architecture Gap Matrix
+Cohesion: 0.18
+Nodes (7): 00 — Executive Summary (Phase 4: Slaude Comparison), Jawaban 15 pertanyaan, Ringkasan satu kalimat, 10 — Deployment & Reliability, Penilaian, Yang relevan untuk Anvio, 11 — Architecture Gap Matrix
 
 ### Community 358 - "03 — Soul & Persona Comparison"
 Cohesion: 0.25
@@ -2013,8 +2067,8 @@ Cohesion: 0.50
 Nodes (4): [2.8.1] - 2026-10-03, Dependencies, Fixed, Known limitations
 
 ### Community 363 - "Phase P6 — OpenAI native tools, memory recall, strict harness"
-Cohesion: 0.40
-Nodes (5): CLI, OpenAI Realtime STT (v1.20), Pipeline, Related, Voice Mode (Phase I → v1.20)
+Cohesion: 0.17
+Nodes (11): InstalledPlugin, installedPluginSchema, pluginLedgerSchema, PluginManifest, pluginManifestSchema, pluginMcpFileSchema, PluginMcpServer, pluginMcpServerSchema (+3 more)
 
 ### Community 364 - "Hermes vNext — Master Implementation Blueprint"
 Cohesion: 0.25
@@ -2025,12 +2079,16 @@ Cohesion: 0.25
 Nodes (8): Channels, Core platform, Environment variables, Gateway and API, Memory, observability, infrastructure, Model providers, Secrets at rest, Tools and sandbox
 
 ### Community 366 - "MCP reference"
-Cohesion: 0.25
-Nodes (8): Capabilities used, Configuration — `workspace/mcp/servers.yaml`, In-process server for the Claude Code runtime, Managing servers, MCP reference, Permissions and safety, Related, Server fields
+Cohesion: 0.20
+Nodes (10): Capabilities used, Configuration — `workspace/mcp/servers.yaml`, In-process server for the Claude Code runtime, Managing servers, MCP reference, OAuth, Permissions and safety, Related (+2 more)
 
 ### Community 367 - "artifact-store.port.ts"
-Cohesion: 0.13
-Nodes (12): AgentInbox, ArtifactStore, CreateArtifactInput, AgentArtifact, ArtifactKind, InboxMessage, InboxMessageType, NotificationType (+4 more)
+Cohesion: 0.08
+Nodes (23): AgentInbox, ApprovalRequest, ArtifactStore, CreateArtifactInput, SessionSearchHit, StoredSession, ADR-0041, latestSessions() (+15 more)
+
+### Community 368 - "SkillRegistry"
+Cohesion: 0.40
+Nodes (5): cmdLearning(), cmdSkill(), cmdTools(), GbrainOptions, ADR-0035
 
 ### Community 369 - "tool.port.ts"
 Cohesion: 0.25
@@ -2040,21 +2098,29 @@ Nodes (4): ToolAuditLogger, ToolExecutionInput, ToolExecutionResult, ToolExecuto
 Cohesion: 0.25
 Nodes (5): KnowledgeBaseDefinition, knowledgeBaseDefinitionSchema, knowledgeBaseSpecSchema, KnowledgeManifest, knowledgeManifestSchema
 
-### Community 371 - "mcp.schema.ts"
-Cohesion: 0.40
-Nodes (5): 02 — A2A Client/Server Interoperability (wire-level), 1. Metode, 2. Hasil, 3. Jawaban interoperabilitas, 4. Rencana test interop lanjutan (memerlukan persetujuan instalasi)
-
 ### Community 372 - "PostgresLongTermMemory"
 Cohesion: 0.60
 Nodes (4): drain(), handleMessage(), send(), TOOLS
 
 ### Community 374 - "MemoryNudgeEngine"
 Cohesion: 0.36
-Nodes (4): FACT_PATTERNS, MemoryNudgeEngine, MemoryNudgeResult, normalizeFact()
+Nodes (4): FACT_PATTERNS, MemoryNudgeEngine, normalizeFact(), ADR-0041
 
 ### Community 375 - "slash-commands.ts"
-Cohesion: 0.20
-Nodes (5): applySlashUpdate(), createSlashCommandRegistry(), SlashCommandFactoryOptions, baseCtx, ADR-0023
+Cohesion: 0.27
+Nodes (8): createSlashCommandRegistry(), cut(), describePromoteAll(), rollbackSkill(), shorten(), SlashCommandFactoryOptions, baseCtx, ADR-0023
+
+### Community 376 - "DockerRuntimeProvider"
+Cohesion: 0.50
+Nodes (4): [2.17.0] - 2026-12-24, Added, ⚠️ Behaviour changes, Fixed
+
+### Community 377 - "ComposableSkillRegistry"
+Cohesion: 0.33
+Nodes (3): SkillChange, SkillLedgerPort, ADR-0041
+
+### Community 378 - "homeassistant-tools.ts"
+Cohesion: 0.22
+Nodes (6): MemoryBlocks, MemoryBlocksInput, renderBlock(), Snapshot, TITLES, ADR-0041
 
 ### Community 379 - "workspace-tools.ts"
 Cohesion: 0.50
@@ -2076,28 +2142,24 @@ Nodes (7): scripts, build, clean, dev, lint, test, typecheck
 Cohesion: 0.50
 Nodes (4): [2.2.1] - 2026-09-01, Added, Docs, Notes
 
-### Community 384 - "Learning Loop (Phase H → L6)"
-Cohesion: 0.29
-Nodes (7): CLI, Components, Enable, Flow, Learning Loop (Phase H → L6), LLM summarizer, Related
-
 ### Community 385 - "Unified Gateway (Hermes-style)"
 Cohesion: 0.29
 Nodes (7): Migration from worker + API, OpenAI Realtime STT, Related, SQLite sessions (Hermes `state.db`), Start, Unified Gateway (Hermes-style), What runs in one process
 
 ### Community 386 - "ADR 0007: Local-First File-First Architecture"
-Cohesion: 0.29
-Nodes (7): ADR 0007: Local-First File-First Architecture, Alternatives Rejected, Consequences, Context, Decision, Reconciliation note (2026-10-25), Status
+Cohesion: 0.07
+Nodes (24): ADR 0001: Technology Stack, Alternatives, Decision, Rationale, Reconciliation note (2026-10-25), ADR 0003: PostgreSQL + Drizzle, Decision, Rationale (+16 more)
 
 ### Community 387 - "ADR 0033: End-to-End Gateway Simulator Without Live Channels"
-Cohesion: 0.25
+Cohesion: 0.29
 Nodes (7): ADR 0033: End-to-End Gateway Simulator Without Live Channels, Alternatives considered, Consequences, Context, Decision, Reconciliation note (2026-10-25), Status
 
 ### Community 388 - "ADR 0034: Remote Tool Execution on the User's Machine over a Tailnet"
-Cohesion: 0.25
+Cohesion: 0.29
 Nodes (7): ADR 0034: Remote Tool Execution on the User's Machine over a Tailnet, Alternatives considered, Consequences, Context, Decision, Reconciliation note (2026-10-25), Status
 
 ### Community 389 - "ADR 0035: gbrain Episodic Timeline and Learning-Loop Consolidation"
-Cohesion: 0.25
+Cohesion: 0.29
 Nodes (7): ADR 0035: gbrain Episodic Timeline and Learning-Loop Consolidation, Alternatives considered, Consequences, Context, Decision, Reconciliation note (2026-10-25), Status
 
 ### Community 390 - "01 — Arsitektur Aktual (Codebase-first)"
@@ -2117,7 +2179,7 @@ Cohesion: 0.29
 Nodes (7): 12 — Validation Results & Scorecard, 1. Apa yang dieksekusi, 2. 16 skenario wajib, 3. Scenario yang tidak dijalankan & rencana reproduksi, 4. Kode probe, 5. Scorecard, Kriteria
 
 ### Community 394 - "01 — A2A Protocol Compliance"
-Cohesion: 0.25
+Cohesion: 0.29
 Nodes (7): 01 — A2A Protocol Compliance, 1. Referensi & versi, 2. Arsitektur, 3. Kepatuhan server, 4. Kepatuhan klien, 5. Temuan, 6. Klasifikasi
 
 ### Community 395 - "01 — Analisis Arsitektur Slaude"
@@ -2129,19 +2191,23 @@ Cohesion: 0.29
 Nodes (6): 11 — Verification Results, Checks not executed, Commands executed, Coverage of manual inspection, Final quality gate (self-check), Verification gaps that affect conclusions
 
 ### Community 397 - "05 — Remaining Issues, Blockers and Accepted Risks"
-Cohesion: 0.29
-Nodes (6): 05 — Remaining Issues, Blockers and Accepted Risks, Accepted risks (documented, not fixed), Blocked (need a decision or a dedicated change), Needs approval (contract changes I did not make), Not verified, Partially fixed — follow-up work
+Cohesion: 0.10
+Nodes (16): Anvio Desktop (P14 scaffold), Build (future), Env, 05 — Remaining Issues, Blockers and Accepted Risks, Accepted risks (documented, not fixed), Blocked (need a decision or a dedicated change), Needs approval (contract changes I did not make), Not verified (+8 more)
 
 ### Community 398 - "Phase P3 — Tools, slaude import & scheduled learning (2026)"
 Cohesion: 0.33
 Nodes (6): 05 — A2A Plugin Integration, 1. Dapatkah A2A diinstal/dikelola sebagai plugin tanpa mengubah core?, 2. Kapabilitas yang ditanyakan, 3. A2A extension ≠ plugin, 4. Desain yang disarankan, 5. Acceptance criteria
+
+### Community 399 - "Phase P4 — Native tool_use & expanded gateway (2026)"
+Cohesion: 0.31
+Nodes (8): cmdConnect(), cmdHarness(), cmdSetupToken(), cmdSoul(), GbrainOptions, openConnectBroker(), runSoul(), ADR-0033
 
 ### Community 400 - "Phase P5 — Multi-channel approval loop (2026)"
 Cohesion: 0.40
 Nodes (5): [2.12.0] - 2026-11-29, ⚠️ Breaking changes, Fixed, Known limitations, Security
 
 ### Community 401 - "Phase P7 — Gemini native tools + MCP agent runtime"
-Cohesion: 0.33
+Cohesion: 0.40
 Nodes (5): 09 — Architecture Recommendations, 1. Penilaian kandidat dari brief, 2. Arsitektur target (adapter-based), 3. Perubahan minimal, berurutan, Kontrak plugin minimal
 
 ### Community 402 - "Phase P9 — Token usage, MCP reconnect, SMTP, Teams cards"
@@ -2157,8 +2223,8 @@ Cohesion: 0.50
 Nodes (4): [2.13.0] - 2026-11-30, Added, Changed, Performance
 
 ### Community 405 - "CLI Reference"
-Cohesion: 0.50
-Nodes (4): [2.14.0] - 2026-12-21, Added, Documentation, Fixed
+Cohesion: 0.33
+Nodes (6): [2.15.0] - 2026-12-23, Added, ⚠️ Behaviour changes, Documentation, Fixed, Known limitations
 
 ### Community 406 - "Project Management Artifacts"
 Cohesion: 0.29
@@ -2171,6 +2237,10 @@ Nodes (4): [2.14.3] - 2026-12-21, Fixed, Fixed, Fixed
 ### Community 408 - "LocalAgentInbox"
 Cohesion: 0.50
 Nodes (4): [2.7.0] - 2026-10-02, Added, Fixed, Known limitations
+
+### Community 409 - "MatrixChannel"
+Cohesion: 0.40
+Nodes (5): CLI, OpenAI Realtime STT (v1.20), Pipeline, Related, Voice Mode (Phase I → v1.20)
 
 ### Community 410 - "fs-paths.ts"
 Cohesion: 0.62
@@ -2185,24 +2255,24 @@ Cohesion: 0.29
 Nodes (5): CodeExecutionRequest, CodeExecutionResult, CodeExecutor, CodeRuntime, ExecutionAuditRecord
 
 ### Community 413 - "exec-target.port.ts"
-Cohesion: 0.29
-Nodes (5): ExecOptions, ExecResult, RemoteErrorCode, RemoteExecError, ADR-0034
+Cohesion: 0.13
+Nodes (11): ExecOptions, ExecResult, ExecTarget, RemoteErrorCode, RemoteExecError, ADR-0034, fail(), HOST_ONLY_TOOLS (+3 more)
 
 ### Community 415 - "approver-matcher.ts"
 Cohesion: 0.50
 Nodes (4): 09 — Gap Analysis, 1. Register gap, 2. Peta per dimensi (14), 3. Yang **bukan** gap (sengaja tidak direkomendasikan)
 
 ### Community 416 - "FilesystemShortTermMemory"
-Cohesion: 0.50
-Nodes (4): Import & validate, Related, Soul Gate (Phase G), Soul identity vs policy
+Cohesion: 0.67
+Nodes (3): [1.10.0] - 2026-06-19, Added, Docs
 
 ### Community 417 - "devDependencies"
 Cohesion: 0.29
 Nodes (7): devDependencies, @types/ws, typescript, vitest, @types/ws, typescript, vitest
 
 ### Community 418 - "remote-keys.ts"
-Cohesion: 0.38
-Nodes (5): ensureRemoteKey(), execFileAsync, RemoteKey, ADR-0034, userDir()
+Cohesion: 0.10
+Nodes (25): buildClaudeCodeAgentEnv(), extractOAuthTokenFromSetupOutput(), parseClaudeCodeConnectionPayload(), runClaudeSetupToken(), ClaudeCodeModelProvider, ClaudeCodeModelProviderOptions, request, toPrompt() (+17 more)
 
 ### Community 420 - "MetricsController"
 Cohesion: 0.33
@@ -2233,16 +2303,16 @@ Cohesion: 0.29
 Nodes (6): Blueprint Integration, CLI, DAG Semantics, Events, Layout, Workflow Engine (Phase I)
 
 ### Community 427 - "Workspace Artifacts — MD-first (Phase J)"
-Cohesion: 0.33
-Nodes (6): Examples, Learning loop drafts, Loader precedence, What stays YAML, What uses Markdown, Workspace Artifacts — MD-first (Phase J)
+Cohesion: 0.10
+Nodes (17): Examples, Learning loop drafts, Loader precedence, What stays YAML, What uses Markdown, Workspace Artifacts — MD-first (Phase J), Authoring checklist, CLI flow (+9 more)
 
 ### Community 428 - "Observability — Langfuse + OpenTelemetry"
 Cohesion: 0.33
 Nodes (6): Dashboard checklist, Langfuse self-hosted, Local dev stack (optional), Observability — Langfuse + OpenTelemetry, OTLP export (built-in), What gets traced
 
 ### Community 429 - "Workflow → Skill pattern"
-Cohesion: 0.33
-Nodes (6): Authoring checklist, CLI flow, Example mapping, Files in this repo, When to convert, Workflow → Skill pattern
+Cohesion: 0.22
+Nodes (9): Behaviour changes, Goal, Known limits, Open decisions, Reliability and security plan (December 2026), Stage 1: A2A and secrets (done), Stage 2: reliability and approvals (done), Stage 3: backlog cleanup (done) (+1 more)
 
 ### Community 430 - "07 — Backlog Terpadu (Phase 1 + Phase 2)"
 Cohesion: 0.33
@@ -2253,7 +2323,7 @@ Cohesion: 0.33
 Nodes (6): 00 — Rekonsiliasi Temuan Phase 1 & Phase 2, 1. Status ringkas, 2. Phase 2 — verifikasi M1 (PR #112), 3. Phase 1 — revalidasi area yang relevan dengan Phase 3, 4. Pekerjaan tersisa yang relevan Phase 3, Koreksi — klien MCP stdio tidak dapat berbicara dengan server MCP standar
 
 ### Community 432 - "06 — Plugin Security & Isolation"
-Cohesion: 0.29
+Cohesion: 0.33
 Nodes (6): 06 — Plugin Security & Isolation, 1. Kontrol, 2. Temuan spesifik, 3. Apa yang dapat dilakukan plugin/MCP berbahaya hari ini, 4. Kontrol yang direkomendasikan (urut prioritas), 5. Persetujuan yang disarankan
 
 ### Community 433 - "07 — Skills & Knowledge Comparison"
@@ -2268,21 +2338,17 @@ Nodes (5): 06 — Final Quality Review, Readiness assessment, Scores, Verificati
 Cohesion: 0.67
 Nodes (3): [1.15.0] - 2026-06-19, Added, Docs
 
-### Community 436 - "Phase P11a — Tool breadth, OTel wiring, planner CLI"
-Cohesion: 0.50
-Nodes (4): 10 — Remaining Gap Breakdown (backlog terpadu), 1. Perluasan task lama, 2. Task baru, 3. Urutan dependensi
-
 ### Community 437 - "Phase P11c — Hermes depth tools"
 Cohesion: 0.67
 Nodes (3): [1.12.0] - 2026-06-19, Added, Docs
 
 ### Community 438 - "Phase P11d — Platform integrations & Hermes niche tools"
 Cohesion: 0.50
-Nodes (3): 10 — Deployment & Reliability, Penilaian, Yang relevan untuk Anvio
+Nodes (4): [2.18.0] - 2026-12-24, Added, ⚠️ Behaviour changes, Fixed
 
 ### Community 440 - "Hermes + slaude Parity Audit"
-Cohesion: 0.50
-Nodes (4): 06 — Production Readiness, Deployment conditions (READY WITH CONDITIONS), Overall, Per area
+Cohesion: 0.22
+Nodes (7): hookBindingSchema, HookEventName, hookEventNameSchema, HookHandler, hookHandlerSchema, HookRegistry, hookRegistrySchema
 
 ### Community 441 - "Epic 1 — Runtime Engine"
 Cohesion: 0.33
@@ -2328,13 +2394,9 @@ Nodes (6): CLI reference, Core, Gateway and channels, Identity, planning, automa
 Cohesion: 0.53
 Nodes (5): expectCode(), readResponse(), sendLine(), sendSmtpMail(), SmtpSendOptions
 
-### Community 452 - "sandbox-env.ts"
-Cohesion: 0.53
-Nodes (4): buildChildEnv(), buildSandboxEnv(), pickEnv(), SAFE_ENV_KEYS
-
 ### Community 453 - "connection.schema.ts"
 Cohesion: 0.06
-Nodes (21): AnvioError, AnvioErrorCode, AuthContext, AuthProvider, ConnectionGrant, connectionGrantSchema, StoredConnection, storedConnectionSchema (+13 more)
+Nodes (18): AnvioError, AnvioErrorCode, AuthContext, AuthProvider, MemoryContext, MemoryEntryType, MemoryStore, SearchOptions (+10 more)
 
 ### Community 454 - "FilesystemLongTermMemory"
 Cohesion: 0.14
@@ -2397,15 +2459,15 @@ Cohesion: 0.33
 Nodes (5): Configuration, Daytona / Modal exec, Remote Runtimes (Phase I / P13), Singularity / Apptainer exec, SSH exec
 
 ### Community 469 - "Voice Mode (Phase I → v1.20)"
-Cohesion: 0.50
-Nodes (4): 07 — Remaining Risks, Carried over from the remediation (still open, revalidated against current code), New in this phase (found, not fixed), Not verified at all
+Cohesion: 0.22
+Nodes (7): McpConfig, mcpConfigSchema, McpServerSpec, mcpServerSpecSchema, ADR-0036, ADR-0037, ADR-0042
 
 ### Community 470 - "ADR 0001: Technology Stack"
-Cohesion: 0.40
-Nodes (5): ADR 0001: Technology Stack, Alternatives, Decision, Rationale, Reconciliation note (2026-10-25)
+Cohesion: 0.50
+Nodes (4): Import & validate, Related, Soul Gate (Phase G), Soul identity vs policy
 
 ### Community 471 - "ADR-0012: zod 3 → 4 migration — deferred"
-Cohesion: 0.29
+Cohesion: 0.33
 Nodes (6): ADR-0012: zod 3 → 4 migration — deferred, Consequences, Context, Decision, Reconciliation note (2026-12-23), Status
 
 ### Community 472 - "ADR-0036: Agent-managed skills and MCP servers"
@@ -2449,12 +2511,12 @@ Cohesion: 0.40
 Nodes (4): 06 — Tool & Approval Comparison, 1. Di mana otorisasi ditegakkan, 2. Keamanan yang hanya bergantung pada instruksi LLM (Anvio), 3. Rekomendasi deterministik
 
 ### Community 482 - "Phase P13 — Remote runtimes, voice streaming, email depth"
-Cohesion: 0.50
-Nodes (3): 08 — Final Verification Matrix, Completion gate, Gate results (final run)
+Cohesion: 0.31
+Nodes (8): BUILTIN_EFFECTS, isClassifiedBuiltin(), isReadOnlyTool(), NONE, READ_ONLY_BUILTIN_TOOLS, TOOL_EFFECTS, ToolEffect, toolEffects()
 
 ### Community 484 - "@typescript-eslint/eslint-plugin"
-Cohesion: 0.67
-Nodes (3): [1.5.0] - 2026-06-19, Added, Changed
+Cohesion: 0.50
+Nodes (4): 06 — Production Readiness, Deployment conditions (READY WITH CONDITIONS), Overall, Per area
 
 ### Community 485 - "Epic 9 — Dashboard"
 Cohesion: 0.40
@@ -2468,9 +2530,21 @@ Nodes (3): [2.0.1] - 2026-08-31, Fixed, Tests
 Cohesion: 0.67
 Nodes (3): [2.3.1] - 2026-09-08, Added, Fixed
 
+### Community 488 - "model-ids.ts"
+Cohesion: 0.29
+Nodes (7): Bundle, Commands, Not available yet, Plugin reference, Removing, Trust, What an install does
+
+### Community 489 - "@anvio/memory"
+Cohesion: 0.50
+Nodes (4): 07 — Remaining Risks, Carried over from the remediation (still open, revalidated against current code), New in this phase (found, not fixed), Not verified at all
+
 ### Community 490 - "05 — Regression Fixes"
-Cohesion: 0.67
-Nodes (3): 05 — Regression Fixes, Files changed in this phase, Untested parts of fixes
+Cohesion: 0.33
+Nodes (6): AGENT, collect(), deps(), INPUT, scriptedProvider(), SESSION
+
+### Community 491 - "sliding-window.spec.ts"
+Cohesion: 0.52
+Nodes (5): byCommonLines(), byPosition(), compareLines(), lineDiff(), toLines()
 
 ### Community 492 - "config-model-ids.spec.ts"
 Cohesion: 0.50
@@ -2481,8 +2555,8 @@ Cohesion: 0.67
 Nodes (3): Args, main(), parseArgs()
 
 ### Community 495 - "README.md"
-Cohesion: 0.50
-Nodes (3): Anvio Desktop (P14 scaffold), Build (future), Env
+Cohesion: 0.57
+Nodes (5): formatForChannel(), markdownToDiscord(), markdownToPlain(), markdownToSlackMrkdwn(), markdownToTelegramMarkdown()
 
 ### Community 496 - "[1.11.0] - 2026-06-19"
 Cohesion: 0.50
@@ -2516,6 +2590,10 @@ Nodes (4): [2.10.0] - 2026-10-23, Added, Changed, Fixed
 Cohesion: 0.50
 Nodes (4): [2.1.2] - 2026-08-31, Added, Docs, Tests
 
+### Community 505 - "[2.3.0] - 2026-09-01"
+Cohesion: 0.28
+Nodes (4): AskedCall, createRuntimeApprovalPort(), RuntimeApprovalPortDeps, setup()
+
 ### Community 506 - "[2.5.0] - 2026-09-09"
 Cohesion: 0.50
 Nodes (4): [2.5.0] - 2026-09-09, Added, Changed, Removed
@@ -2523,6 +2601,10 @@ Nodes (4): [2.5.0] - 2026-09-09, Added, Changed, Removed
 ### Community 507 - "[2.6.3] - 2026-09-14"
 Cohesion: 0.50
 Nodes (4): [2.6.3] - 2026-09-14, Added, Changed, Fixed
+
+### Community 508 - "learned-text-scan.ts"
+Cohesion: 0.47
+Nodes (4): LearnedTextFinding, PATTERNS, scanLearnedText(), ADR-0041
 
 ### Community 509 - "[2.9.0] - 2026-10-04"
 Cohesion: 0.40
@@ -2540,6 +2622,22 @@ Nodes (3): Categories, Features, Tool Runtime
 Cohesion: 0.50
 Nodes (3): Health Checks, Runbooks, Start Services
 
+### Community 513 - "agent-placeholder-policy.ts"
+Cohesion: 0.19
+Nodes (14): agentFields(), AgentMcpValues, assertAgentPlaceholdersAllowed(), unsetPlaceholders(), McpCatalogSyncOptions, setup(), ADR-0042, createMcpFirstCallGate() (+6 more)
+
+### Community 514 - "ADR-0042: Official SDK client behind `McpBridge`, live tool catalog and tool search"
+Cohesion: 0.40
+Nodes (5): ADR-0042: Official SDK client behind `McpBridge`, live tool catalog and tool search, Alternatives, Consequences, Context, Decision
+
+### Community 515 - "A2ATool"
+Cohesion: 0.50
+Nodes (3): 08 — Final Verification Matrix, Completion gate, Gate results (final run)
+
+### Community 517 - "skill-md-text.ts"
+Cohesion: 0.70
+Nodes (3): isLearnedSkill(), splitSkillMd(), ADR-0041
+
 ### Community 518 - "10 — Executive Summary (Phase 2)"
 Cohesion: 0.50
 Nodes (4): 10 — Executive Summary (Phase 2), Jawaban 13 pertanyaan, Penilaian keseluruhan, Scorecard Phase 2
@@ -2548,17 +2646,45 @@ Nodes (4): 10 — Executive Summary (Phase 2), Jawaban 13 pertanyaan, Penilaian 
 Cohesion: 0.50
 Nodes (3): 08 — Planning & Learning Comparison, Penilaian, Pola terpilih
 
-### Community 525 - "official-mcp-server.mjs"
+### Community 520 - "mcp-preset.ts"
+Cohesion: 0.14
+Nodes (11): text(), INITIALIZED, Seen, spec(), start(), applyMcpPreset(), listMcpPresets(), parsePresetServers() (+3 more)
+
+### Community 521 - "patchFile"
+Cohesion: 0.67
+Nodes (3): [1.13.0] - 2026-06-19, Added, Docs
+
+### Community 522 - "[2.14.0] - 2026-12-21"
 Cohesion: 0.50
-Nodes (3): here, sdk, server
+Nodes (4): [2.14.0] - 2026-12-21, Added, Documentation, Fixed
+
+### Community 523 - "[2.17.0] - 2026-12-24"
+Cohesion: 0.67
+Nodes (3): [1.17.0] - 2026-06-19, Added, Docs
+
+### Community 524 - "[2.18.0] - 2026-12-24"
+Cohesion: 0.50
+Nodes (4): [2.20.0] - 2026-12-26, Added, ⚠️ Behaviour changes, Fixed
+
+### Community 525 - "official-mcp-server.mjs"
+Cohesion: 0.40
+Nodes (4): fakeServer(), here, sdk, server
 
 ### Community 527 - "Architect Persona"
 Cohesion: 0.50
 Nodes (3): Architect Persona, Output style, Principles
 
+### Community 528 - "[2.3.0] - 2026-09-01"
+Cohesion: 0.50
+Nodes (4): [2.3.0] - 2026-09-01, Added, Changed, Deferred (documented, not shipped)
+
+### Community 529 - "MCP Architecture"
+Cohesion: 0.50
+Nodes (4): Behaviour, Components, Configuration, MCP Architecture
+
 ### Community 530 - "[1.17.0] - 2026-06-19"
 Cohesion: 0.67
-Nodes (3): [1.17.0] - 2026-06-19, Added, Docs
+Nodes (3): [1.21.0] - 2026-07-02, Added, Docs
 
 ### Community 531 - "[1.20.0] - 2026-06-20"
 Cohesion: 0.67
@@ -2566,7 +2692,11 @@ Nodes (3): [1.20.0] - 2026-06-20, Added, Docs
 
 ### Community 532 - "[1.21.0] - 2026-07-02"
 Cohesion: 0.67
-Nodes (3): [1.21.0] - 2026-07-02, Added, Docs
+Nodes (3): [1.22.0] - 2026-07-04, Added, Fixed
+
+### Community 533 - "ADR 0004: Qdrant for Semantic Memory"
+Cohesion: 0.67
+Nodes (3): [1.24.0] - 2026-07-04, Added, Changed
 
 ### Community 534 - "[1.23.0] - 2026-07-04"
 Cohesion: 0.67
@@ -2574,43 +2704,55 @@ Nodes (3): [1.23.0] - 2026-07-04, Added, Changed
 
 ### Community 535 - "[1.24.0] - 2026-07-04"
 Cohesion: 0.67
-Nodes (3): [1.24.0] - 2026-07-04, Added, Changed
+Nodes (3): [1.6.0] - 2026-06-19, Added, Changed
 
-### Community 536 - "[1.25.0] - 2026-08-03"
+### Community 537 - "ADR 0006: MCP Architecture"
 Cohesion: 0.67
-Nodes (3): [1.25.0] - 2026-08-03, Added, Fixed
+Nodes (3): [2.6.0] - 2026-09-13, Added, Changed
 
 ### Community 539 - "[1.8.0] - 2026-06-19"
 Cohesion: 0.67
 Nodes (3): [1.8.0] - 2026-06-19, Added, Docs
 
+### Community 540 - "09-plugin-and-protocol-comparison.md"
+Cohesion: 0.50
+Nodes (3): 09 — Plugin & Protocol Comparison, 1. Plugin & ekstensibilitas, 2. Protokol
+
+### Community 541 - "[1.10.0] - 2026-06-19"
+Cohesion: 0.67
+Nodes (3): 04 — Failure Injection, Failure cases in other suites, Not injected
+
 ### Community 542 - "[2.6.2] - 2026-09-14"
 Cohesion: 0.67
-Nodes (3): [2.6.2] - 2026-09-14, Fixed, Known limitations
+Nodes (3): 05 — Regression Fixes, Files changed in this phase, Untested parts of fixes
+
+### Community 543 - "16-database-schema.md"
+Cohesion: 0.27
+Nodes (4): Database Schema, Tables, Sequence Diagrams, Web Chat Flow
 
 ### Community 546 - "Expanded Channels (Phase I)"
 Cohesion: 0.50
 Nodes (3): Environment, Expanded Channels (Phase I), Health
 
 ## Knowledge Gaps
-- **3476 isolated node(s):** `name`, `version`, `private`, `type`, `build` (+3471 more)
+- **3652 isolated node(s):** `name`, `version`, `private`, `type`, `build` (+3647 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **126 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **118 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `buffer` connect `buffer` to `index.ts`, `index.ts`, `ConnectionStore`, `index.ts`, `claude-code-runtime.ts`, `index.ts`, `main.ts`, `telegram.ts`, `codex-runtime.ts`, `imap-client.ts`, `index.ts`, `McpStdioClient`, `TailnetSshTarget`, `niche-tools.ts`, `registerPlatformExtras`, `smtp-client.ts`, `DiscordChannel`, `runBuiltinTool`, `index.ts`, `egress.ts`, `WhatsAppChannel`, `runInProcessSandbox`, `PostgresLongTermMemory`, `acp-server.ts`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
-- **Why does `chunk()` connect `BaseChannelAdapter` to `openai-compatible.provider.ts`, `McpStdioClient`, `DiscordChannel`, `McpHttpClient`, `ModelRouter`, `index.ts`, `main.ts`, `telegram.ts`, `ProviderCircuitBreaker`, `WhatsAppChannel`, `slack.ts`, `acp-server.ts`, `runtime.ts`, `runInProcessSandbox`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
-- **Why does `registerPlatformExtras()` connect `registerPlatformExtras` to `buffer`, `channel-health.ts`, `ConnectionStore`, `KnowledgeBaseStore`, `index.ts`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `buffer` connect `buffer` to `index.ts`, `index.ts`, `ConnectionStore`, `index.ts`, `ChannelSessionBridge`, `index.ts`, `main.ts`, `telegram.ts`, `codex-runtime.ts`, `imap-client.ts`, `exec-target.port.ts`, `index.ts`, `remote-keys.ts`, `McpStdioClient`, `TailnetSshTarget`, `niche-tools.ts`, `registerPlatformExtras`, `smtp-client.ts`, `DiscordChannel`, `runBuiltinTool`, `index.ts`, `egress.ts`, `runInProcessSandbox`, `compilerOptions`, `PostgresLongTermMemory`?**
+  _High betweenness centrality (0.076) - this node is a cross-community bridge._
+- **Why does `createPlatform()` connect `index.ts` to `createPlatform`, `buffer`, `ConnectionStore`, `index.ts`, `Model Router`, `create-channels.ts`, `Implementation Units`, `skill-md.ts`, `split-message.ts`, `remote-binding.ts`, `unified-gateway.ts`, `index.ts`, `run-completed.ts`, `BlueprintCatalogRegistry`, `registerPlatformExtras`, `delegation-depth.ts`, `item`, `dag-executor.ts`, `RuntimeRoutingAgentRuntime`, `slash-commands.ts`, `[2.3.0] - 2026-09-01`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Why does `text()` connect `mcp-preset.ts` to `McpHttpClient`, `Phase K — Priority Pillars (2026)`, `mcp-http-client.spec.ts`, `harness.ts`, `api.ts`, `HarnessGateway`, `Implementation Units`?**
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
+- **Are the 3 inferred relationships involving `createPlatform()` (e.g. with `channel()` and `definition()`) actually correct?**
+  _`createPlatform()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `name`, `version`, `private` to the rest of the system?**
-  _3476 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _3652 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `README.md` be split into smaller, more focused modules?**
-  _Cohesion score 0.10651629072681704 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.12019566736547868 - nodes in this community are weakly interconnected._
 - **Should `index.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.05060882800608828 - nodes in this community are weakly interconnected._
-- **Should `ChannelType` be split into smaller, more focused modules?**
-  _Cohesion score 0.045068027210884355 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.050351721584598295 - nodes in this community are weakly interconnected._

@@ -12,8 +12,8 @@ vs API-key distinction see [30 — Runtime providers](./30-runtime-providers.md)
 
 | Requirement | Version | Install without sudo |
 | ----------- | ------- | -------------------- |
-| Node.js     | 20+     | `nvm install 20` (nvm is userspace) |
-| pnpm        | 9+      | `corepack enable && corepack prepare pnpm@9 --activate` |
+| Node.js     | 22.12+  | `nvm install 26` (nvm is userspace) |
+| pnpm        | 9+      | `npm install -g pnpm@9` |
 | git         | any     | preinstalled on most images |
 | `claude` CLI | latest | `npm i -g @anthropic-ai/claude-code` (needed for `--claude` OAuth) |
 

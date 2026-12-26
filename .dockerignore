@@ -1,0 +1,19 @@
+# Installed and built inside the image; host copies are for another platform.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/*.tsbuildinfo
+dist-cli
+
+# Never needed by a build, and may hold credentials or chat history.
+.git
+**/.env
+**/.env.*
+**/*.pem
+workspace
+Users
+
+.claude
+docs
+graphify-out

@@ -11,7 +11,7 @@ See [`scripts/install.sh`](../scripts/install.sh) for options (`--workspace`, `-
 
 ## Prerequisites (contributors)
 
-Node 20+, pnpm 9+. Docker/PostgreSQL are **optional** (Level 3+ only).
+Node 22.12+, pnpm 9+. Docker/PostgreSQL are **optional** (Level 3+ only).
 
 ## Setup (from source)
 

@@ -72,10 +72,10 @@ need_cmd() {
 
 check_node() {
   need_cmd node
-  local major
-  major="$(node -p "process.versions.node.split('.')[0]")"
-  if [[ "$major" -lt 20 ]]; then
-    err "Node.js 20+ required (found: $(node -v))"
+  local supported
+  supported="$(node -p "const [a, b] = process.versions.node.split('.').map(Number); a > 22 || (a === 22 && b >= 12)")"
+  if [[ "$supported" != "true" ]]; then
+    err "Node.js 22.12+ required (found: $(node -v))"
     err "Install from https://nodejs.org/ or use nvm/fnm"
     exit 1
   fi
@@ -87,10 +87,10 @@ ensure_pnpm() {
     log "pnpm $(pnpm -v) OK"
     return
   fi
-  log "Enabling pnpm via corepack..."
-  need_cmd corepack
-  corepack enable
-  corepack prepare pnpm@9.15.9 --activate
+  # Node 25+ no longer ships Corepack, so install pnpm with npm.
+  log "Installing pnpm via npm..."
+  need_cmd npm
+  npm install -g pnpm@9.15.9
   log "pnpm $(pnpm -v) ready"
 }
 

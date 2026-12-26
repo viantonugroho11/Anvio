@@ -4,11 +4,11 @@ From zero to a running agent in about five minutes. Every command here is checke
 
 ## Prerequisites
 
-| Requirement   | Version                 | Notes                                                           |
-| ------------- | ----------------------- | --------------------------------------------------------------- |
-| Node.js       | 20+ (CI runs 22 and 24) | Slack/Discord adapters need the global `WebSocket` from Node 22 |
-| pnpm, git     | source installs only    | The repo pins `pnpm@9.15.9`                                     |
-| Model API key | optional                | Without one, agents answer with a mock provider                 |
+| Requirement   | Version                     | Notes                                                           |
+| ------------- | --------------------------- | --------------------------------------------------------------- |
+| Node.js       | 22.12+ (CI runs 22, 24, 26) | Slack/Discord adapters need the global `WebSocket` from Node 22 |
+| pnpm, git     | source installs only        | The repo pins `pnpm@9.15.9`                                     |
+| Model API key | optional                    | Without one, agents answer with a mock provider                 |
 
 Docker, PostgreSQL, Redis and NATS are **not** needed for the default tier.
 

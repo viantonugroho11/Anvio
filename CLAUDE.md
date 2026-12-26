@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-pnpm install                     # install deps (Node 20+, pnpm 9+)
+pnpm install                     # install deps (Node 22.12+, pnpm 9+)
 pnpm build                       # turbo build all packages/apps (dependency-ordered)
 pnpm dev                         # turbo dev --parallel (all apps in watch mode)
 pnpm typecheck                   # turbo typecheck (needs build of deps first)

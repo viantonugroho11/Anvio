@@ -43,7 +43,7 @@ $ anvio gateway start --foreground   # channels + HTTP API + WebSocket + A2A on 
 | **Delegates to** | Sub-agents, mixture-of-agents, remote A2A agents, Claude Code / Cursor / Codex / Antigravity runtimes         |
 | **Remembers**    | Souls, filesystem / SQLite FTS5 / Honcho / gbrain memory, a learning loop                                     |
 | **Talks on**     | 15 channels: Slack, Discord, Telegram, WhatsApp, Teams, Matrix, Email, …                                      |
-| **Needs**        | Node 20+ and pnpm. No database, no Docker for the default tier                                                |
+| **Needs**        | Node 22.12+ and pnpm. No database, no Docker for the default tier                                             |
 
 <sub>Counts are generated from source — see [project metrics](docs/reference/project-metrics.md).</sub>
 
@@ -73,7 +73,7 @@ $ anvio gateway start --foreground   # channels + HTTP API + WebSocket + A2A on 
 
 ## Overview
 
-Anvio is a TypeScript monorepo (pnpm + Turborepo, Node 20+). It turns a directory of Markdown and YAML files, the **workspace**, into a running agent system. You can drive it from a CLI, from a single gateway daemon (channels + HTTP API + WebSocket), or from an optional REST API and web dashboard.
+Anvio is a TypeScript monorepo (pnpm + Turborepo, Node 22.12+). It turns a directory of Markdown and YAML files, the **workspace**, into a running agent system. You can drive it from a CLI, from a single gateway daemon (channels + HTTP API + WebSocket), or from an optional REST API and web dashboard.
 
 **What it solves.** Real agent work rarely fits one chatbot. One request may need:
 
@@ -218,7 +218,7 @@ The dependency rule is `apps → platform → packages → core`. See [docs/02-a
 
 ### Install
 
-Requires Node.js 20 or newer. No pnpm, git or build step:
+Requires Node.js 22.12 or newer. No pnpm, git or build step:
 
 ```bash
 npm install -g @viantech/anvio
@@ -462,7 +462,7 @@ Run one Anvio process per workspace directory. Shutdown does not drain in-flight
 
 | Layer            | Technologies                                                                                         |
 | ---------------- | ---------------------------------------------------------------------------------------------------- |
-| Language & build | TypeScript 5.8, Node.js 20+, pnpm workspaces, Turborepo                                              |
+| Language & build | TypeScript 5.8, Node.js 22.12+, pnpm workspaces, Turborepo                                           |
 | Agent runtime    | Own tool loop (`packages/agents`); Claude Agent SDK for the `claude-code` runtime                    |
 | MCP              | Own MCP client (`packages/integrations`) — stdio (NDJSON) and Streamable HTTP with HTTP+SSE fallback |
 | Models           | Anthropic and Gemini adapters, one OpenAI-compatible adapter for the other 15 providers + `custom`   |
@@ -490,7 +490,7 @@ pnpm cli:bundle                # bundle the publishable `@viantech/anvio` packag
 
 To try the packaged CLI locally: `pnpm build && pnpm cli:bundle && (cd dist-cli && npm pack)`, then `npm install -g ./viantech-anvio-<version>.tgz`. Tagged releases publish the same bundle to npm and attach the tarball to the GitHub Release.
 
-Unit tests sit next to the source as `*.spec.ts`. Integration and E2E tests live in `tests/integration/`. CI runs lint, build and typecheck, tests on Node 22 and 24, and a dependency audit. See [docs/21-development-guide.md](docs/21-development-guide.md).
+Unit tests sit next to the source as `*.spec.ts`. Integration and E2E tests live in `tests/integration/`. CI runs lint, build and typecheck, tests on Node 22, 24 and 26, and a dependency audit. See [docs/21-development-guide.md](docs/21-development-guide.md).
 
 ## Documentation
 
