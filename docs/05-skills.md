@@ -158,7 +158,7 @@ anvio skill list               # list installed
 
 ## Learning loop
 
-When a session has been quiet for `ANVIO_LEARNING_IDLE_MS` (default 5 minutes; one-shot CLI runs and `/capture` do not wait) and the soul's `evolution.allowAutoUpdate` is enabled, the learning loop (`packages/learning`) may auto-draft a skill from the session pattern. Drafts land in `workspace/skills/_drafts/`, named by their topic like the skill they become (`check-service-health.md`), with a number when the name is taken.
+A few seconds after the reply that makes a review due, or when a session has been quiet for `ANVIO_LEARNING_IDLE_MS` (default 5 minutes; one-shot CLI runs and `/capture` do not wait), and if the soul's `evolution.allowAutoUpdate` is enabled, the learning loop (`packages/learning`) may auto-draft a skill from the session pattern. Drafts land in `workspace/skills/_drafts/`, named by their topic like the skill they become (`check-service-health.md`), with a number when the name is taken.
 
 Each draft carries lineage under a `source:` key in its frontmatter — `sessionId`, `agentId`, `channel`, `userId`, `messages` (count), `capturedAt`, and `targetSlug` (the name it is published under). This survives the skill parser (which ignores unknown top-level keys) and stays grepable.
 

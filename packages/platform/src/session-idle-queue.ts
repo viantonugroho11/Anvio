@@ -7,6 +7,9 @@ export function resolveLearningIdleMs(env: NodeJS.ProcessEnv = process.env): num
   return Number.isInteger(parsed) && parsed >= 0 ? parsed : DEFAULT_LEARNING_IDLE_MS;
 }
 
+/** For work that is due: lets the reply arrive first, and a quick follow-up go before it. */
+export const LEARNING_DUE_DELAY_MS = 3_000;
+
 type Work = () => Promise<void>;
 
 /**
@@ -41,7 +44,11 @@ export class SessionIdleQueue {
   }
 
   /** Schedule `work`, replacing what this session had waiting. */
-  async touch(sessionId: string, work: Work, options: { now?: boolean } = {}): Promise<void> {
+  async touch(
+    sessionId: string,
+    work: Work,
+    options: { now?: boolean; due?: boolean } = {},
+  ): Promise<void> {
     const previous = this.waiting.get(sessionId);
     if (previous) clearTimeout(previous.timer);
     this.waiting.delete(sessionId);
@@ -49,14 +56,15 @@ export class SessionIdleQueue {
       await work();
       return;
     }
-    this.schedule(sessionId, work);
+    const delay = options.due ? Math.min(LEARNING_DUE_DELAY_MS, this.idleMs) : this.idleMs;
+    this.schedule(sessionId, work, delay);
   }
 
-  private schedule(sessionId: string, work: Work): void {
+  private schedule(sessionId: string, work: Work, delayMs: number): void {
     const timer = setTimeout(() => {
-      if (this.isBusy(sessionId)) this.schedule(sessionId, work);
+      if (this.isBusy(sessionId)) this.schedule(sessionId, work, delayMs);
       else void this.start(sessionId);
-    }, this.idleMs);
+    }, delayMs);
     timer.unref?.();
     this.waiting.set(sessionId, { timer, work });
   }

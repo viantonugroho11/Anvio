@@ -27,7 +27,7 @@ spec:
 
 Learning runs on `AGENT_RUN_COMPLETED` (worker, detached, `anvio chat`, inline `anvio run`).
 
-Tool calls are only counted during a turn. When a session reaches `skillReviewInterval` calls, one skill review covers the conversation and the recent tool results, after the reply is delivered. The count is kept in the session, so it carries over between runs.
+Tool calls are only counted during a turn. When a session reaches `skillReviewInterval` calls, one skill review covers the conversation and the recent tool results. It starts a few seconds after the reply, or after the next one if the user has already written again. Chats without a due review are summarized once they have been quiet for `ANVIO_LEARNING_IDLE_MS` (5 minutes). The count is kept in the session, so it carries over between runs.
 
 ```yaml
 # anvio.yaml

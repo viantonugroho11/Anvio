@@ -51,7 +51,7 @@ export interface RunCompletedHandlerDeps {
   learningEngine: Pick<LearningEngine, 'onSessionCompleted'>;
   /** Skills the session used, which a review prefers improving. */
   activeSkills?: (sessionId: string) => string[];
-  /** Delays the learning loop until the session is quiet; omitted, it runs per turn. */
+  /** Delays the learning loop until the session is quiet or a review is due; omitted, it runs per turn. */
   learningQueue?: Pick<SessionIdleQueue, 'touch'>;
   /** Counts tool use towards the next skill review; omitted, reviews never come due. */
   toolReview?: {
@@ -122,7 +122,9 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
     const learn = () => learnFromSession(stored.id);
     if (!deps.learningQueue) await learn();
     else {
-      await deps.learningQueue.touch(stored.id, learn, { now: hasCaptureMention(lastUserMessage) });
+      const now = hasCaptureMention(lastUserMessage);
+      const due = !now && (await isReviewDue(stored.id));
+      await deps.learningQueue.touch(stored.id, learn, { now, due });
     }
   };
 
@@ -137,6 +139,18 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
     } catch (error) {
       warn(`[platform] could not save the tool count of session ${stored.id}`, error);
     }
+  }
+
+  /** A review that came due starts right after the reply; a mere summary can wait. */
+  async function isReviewDue(sessionId: string): Promise<boolean> {
+    const stored = await deps.sessions.get(sessionId);
+    if (!stored) return false;
+    const { toolReview, memoryReview } = deps;
+    if (reached(readCount(stored, MEMORY_REVIEW_COUNT_KEY), memoryReview?.interval)) return true;
+    if (!reached(readCount(stored, SKILL_REVIEW_COUNT_KEY), toolReview?.interval)) return false;
+    // In the other modes the count is never used up, so every turn would look due.
+    const mode = (await deps.resolveLearningSoul(stored.agentName))?.spec.evolution?.captureOn;
+    return mode === undefined || mode === 'auto' || mode === 'always';
   }
 
   async function countTurn(stored: StoredSession): Promise<void> {
@@ -186,7 +200,11 @@ export function createRunCompletedHandler(deps: RunCompletedHandlerDeps) {
     }
     if (toolReview && learningResult.skillReviewed) {
       toolReview.buffer.clearOutcomes(stored.id);
-      if (toolCount > 0) await toolReview.saveCount(stored.id, 0);
+      if (toolCount > 0) {
+        const now = await deps.sessions.get(stored.id);
+        const current = now ? readCount(now, SKILL_REVIEW_COUNT_KEY) : toolCount;
+        await toolReview.saveCount(stored.id, Math.max(0, current - toolCount));
+      }
     }
 
     if (learningResult.publishError) {
@@ -264,6 +282,10 @@ const MAX_DIFF_CHARS = 1500;
 function formatDiff(diff: string): string {
   const shown = diff.length > MAX_DIFF_CHARS ? `${diff.slice(0, MAX_DIFF_CHARS)}\n…` : diff;
   return ['```diff', shown.replace(/```/g, "'''"), '```'].join('\n');
+}
+
+function reached(count: number, interval = 0): boolean {
+  return interval > 0 && count >= interval;
 }
 
 function readCount(stored: StoredSession, key: string): number {

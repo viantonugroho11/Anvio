@@ -8,17 +8,17 @@ Never set `ANTHROPIC_API_KEY` in the same environment as an agent using `runtime
 
 ## Core platform
 
-| Variable                      | Description                                                              | Required | Default                            | Example         |
-| ----------------------------- | ------------------------------------------------------------------------ | -------- | ---------------------------------- | --------------- |
-| `ANVIO_WORKSPACE`             | Path to the workspace directory                                          | No       | `<cwd>/workspace`                  | `~/my-agents`   |
-| `ANVIO_LOG_LEVEL`             | pino log level                                                           | No       | `info` in production, else `debug` | `warn`          |
-| `ANVIO_SERVICE_NAME`          | `service` field on every log line                                        | No       | `anvio`                            | `anvio-gateway` |
-| `ANVIO_MAX_CONCURRENT_RUNS`   | Global cap on concurrent agent turns                                     | No       | `8`                                | `4`             |
-| `ANVIO_LEARNING_IDLE_MS`      | Quiet time before a session's learning loop runs; `0` = after every turn | No       | `300000`                           | `60000`         |
-| `ANVIO_MAX_DELEGATION_DEPTH`  | Nesting limit for `delegate_task` / `mixture_of_agents`                  | No       | `3`                                | `2`             |
-| `ANVIO_MAX_TOOL_OUTPUT_CHARS` | Tool output clipped before it is fed back to the model                   | No       | `8000`                             | `16000`         |
-| `ANVIO_MODEL_IDLE_TIMEOUT_MS` | Abort a model stream idle for this long (`0` disables)                   | No       | `300000`                           | `120000`        |
-| `ANVIO_PROMPT_CACHING`        | Set `false` to disable provider prompt caching                           | No       | enabled                            | `false`         |
+| Variable                      | Description                                                                                 | Required | Default                            | Example         |
+| ----------------------------- | ------------------------------------------------------------------------------------------- | -------- | ---------------------------------- | --------------- |
+| `ANVIO_WORKSPACE`             | Path to the workspace directory                                                             | No       | `<cwd>/workspace`                  | `~/my-agents`   |
+| `ANVIO_LOG_LEVEL`             | pino log level                                                                              | No       | `info` in production, else `debug` | `warn`          |
+| `ANVIO_SERVICE_NAME`          | `service` field on every log line                                                           | No       | `anvio`                            | `anvio-gateway` |
+| `ANVIO_MAX_CONCURRENT_RUNS`   | Global cap on concurrent agent turns                                                        | No       | `8`                                | `4`             |
+| `ANVIO_LEARNING_IDLE_MS`      | Quiet time before a session is summarized; `0` = after every turn. Due reviews start sooner | No       | `300000`                           | `60000`         |
+| `ANVIO_MAX_DELEGATION_DEPTH`  | Nesting limit for `delegate_task` / `mixture_of_agents`                                     | No       | `3`                                | `2`             |
+| `ANVIO_MAX_TOOL_OUTPUT_CHARS` | Tool output clipped before it is fed back to the model                                      | No       | `8000`                             | `16000`         |
+| `ANVIO_MODEL_IDLE_TIMEOUT_MS` | Abort a model stream idle for this long (`0` disables)                                      | No       | `300000`                           | `120000`        |
+| `ANVIO_PROMPT_CACHING`        | Set `false` to disable provider prompt caching                                              | No       | enabled                            | `false`         |
 
 ## Gateway and API
 
