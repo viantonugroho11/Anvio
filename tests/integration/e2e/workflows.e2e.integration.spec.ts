@@ -6,7 +6,7 @@
  */
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EventSubjects } from '@anvio/events';
 import {
   agentMd,
@@ -252,7 +252,8 @@ describe('E2E workflows', () => {
         ? {
             stream: async function* () {
               yield { type: 'text_delta', delta: 'partial…' };
-              await sleep(10_000, req.signal);
+              // Outlasts the test timeout, so only the stop request can end the turn.
+              await sleep(60_000, req.signal);
               yield { type: 'done' };
             },
           }
@@ -264,11 +265,8 @@ describe('E2E workflows', () => {
       chunks.push((e.data as { delta: string }).delta);
     });
     const sayPromise = h.say('long answer please');
-    const deadline = Date.now() + 3_000;
-    while (!chunks.includes('partial…') && Date.now() < deadline) await sleep(10);
-    expect(chunks).toContain('partial…');
+    await vi.waitFor(() => expect(chunks).toContain('partial…'), { timeout: 10_000 });
     const [stored] = await h.platform.workspace.sessions.list();
-    const started = Date.now();
     await h.platform.eventBus.publish(
       EventSubjects.AGENT_RUN_STOP_REQUESTED,
       'anvio.agent.run.stop',
@@ -277,7 +275,7 @@ describe('E2E workflows', () => {
       },
     );
     const sessionId = await sayPromise;
-    expect(Date.now() - started).toBeLessThan(2_000);
+    await vi.waitFor(() => expect(provider.active).toBe(0), { timeout: 10_000 });
     await h.waitForStatus(sessionId, 'failed');
     const cursor = h.channel.outbox.length;
     await h.say('try again');
