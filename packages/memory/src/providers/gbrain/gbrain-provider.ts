@@ -7,6 +7,7 @@ import type {
   MemoryProviderHealth,
   SearchOptions,
 } from '@anvio/core';
+import { compactedMessageCount, isCompactionSummary } from '@anvio/core';
 
 /**
  * Minimal MCP tool-call surface. Injected by the composition root (platform wires
@@ -239,13 +240,17 @@ export class GbrainMemoryProvider implements MemoryProvider {
   }
 
   private async appendTimeline(sessionId: string, userId: string, messages: ChatMessage[]): Promise<void> {
-    const from = this.syncedTurns.get(sessionId) ?? 0;
+    // Positions count from the start of the chat, also when a compaction (ADR-0043)
+    // replaced its beginning with one summary; otherwise ids would repeat.
+    const shift = Math.max(0, compactedMessageCount(messages) - 1);
+    const from = Math.max(0, (this.syncedTurns.get(sessionId) ?? 0) - shift);
     const turns = messages.slice(from).filter((m) => m.role === 'user' || m.role === 'assistant');
     if (turns.length === 0 || !(await this.ensureTimelinePage(sessionId, userId))) return;
     const slug = sessionTimelineSlug(sessionId);
     const date = new Date().toISOString().slice(0, 10);
     for (const [offset, message] of messages.slice(from).entries()) {
       if (message.role !== 'user' && message.role !== 'assistant') continue;
+      if (isCompactionSummary(message)) continue;
       const text = message.content.trim();
       if (!text) continue;
       const firstLine = text.split('\n')[0]!;
@@ -256,12 +261,12 @@ export class GbrainMemoryProvider implements MemoryProvider {
         detail: text.length > firstLine.length || firstLine.length > SUMMARY_CHARS ? text.slice(0, DETAIL_CHARS) : undefined,
         source: `anvio:session/${sessionId}`,
         // Deterministic per turn: a replay after restart is a no-op in gbrain.
-        request_id: `anvio-${sessionId}-${from + offset}`,
+        request_id: `anvio-${sessionId}-${shift + from + offset}`,
       });
       if (ok == null) return; // stop at the first failure; the next call retries from here
-      this.syncedTurns.set(sessionId, from + offset + 1);
+      this.syncedTurns.set(sessionId, shift + from + offset + 1);
     }
-    this.syncedTurns.set(sessionId, messages.length);
+    this.syncedTurns.set(sessionId, shift + messages.length);
   }
 
   storeEntry(entry: MemoryEntry): Promise<void> {
