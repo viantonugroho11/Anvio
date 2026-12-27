@@ -21,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - uses: pnpm/action-setup@v4
 
@@ -51,6 +53,9 @@ jobs:
     name: Publish GitHub Release
     needs: validate
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.cli.outputs.version }}
+      sha256: ${{ steps.cli.outputs.sha256 }}
     env:
       # Optional: without this secret the release still ships the tarball,
       # only the npm publish step is skipped.
@@ -58,6 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
 
       - name: Resolve release tag
@@ -117,7 +123,11 @@ jobs:
           # scripts/install.sh downloads the release asset by this name.
           TGZ="anvio-${TAG#v}.tgz"
           mv "$PACKED" "$TGZ"
-          echo "tarball=$TGZ" >> "$GITHUB_OUTPUT"
+          {
+            echo "tarball=$TGZ"
+            echo "version=${TAG#v}"
+            echo "sha256=$(sha256sum "$TGZ" | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Smoke-test the packed CLI
         run: |
@@ -155,3 +165,49 @@ jobs:
           token: ${{ secrets.ANVIO_PAT }}
           repository: viantonugroho11/anvio-docs
           event-type: anvio-docs-updated
+
+  deploy:
+    name: Deploy to the server
+    needs: publish
+    # Off until the server and the secrets are set up; see scripts/deploy/README.md.
+    if: ${{ vars.DEPLOY_ENABLED == 'true' && !contains(needs.publish.outputs.version, '-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions: {}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      CLOUDFLARED_VERSION: 2026.12.2
+      CLOUDFLARED_SHA256: 758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2
+    steps:
+      - name: Install cloudflared
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/cloudflared" \
+            "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED_VERSION/cloudflared-linux-amd64"
+          echo "$CLOUDFLARED_SHA256  $RUNNER_TEMP/cloudflared" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/cloudflared"
+
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          VERSION: ${{ needs.publish.outputs.version }}
+          SHA256: ${{ needs.publish.outputs.sha256 }}
+        run: |
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          ssh -T -i "$RUNNER_TEMP/key" \
+            -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" \
+            -o ServerAliveInterval=20 -o ConnectTimeout=30 \
+            -o ProxyCommand="$RUNNER_TEMP/cloudflared access ssh --hostname %h" \
+            "$DEPLOY_USER@$DEPLOY_HOST" "deploy $VERSION $SHA256"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key"
