@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatMessage } from '@anvio/core';
+import { compactionSummaryMessage, type ChatMessage } from '@anvio/core';
 import { newConversationEntries } from './conversation-entries.js';
 
 const u = (content: string): ChatMessage => ({ role: 'user', content });
@@ -29,5 +29,11 @@ describe('newConversationEntries', () => {
       a('found it'),
     ];
     expect(newConversationEntries([], next)).toEqual([u('find it'), a('found it')]);
+  });
+
+  it('does not store kept messages or the summary again after a compaction', () => {
+    const history = [u('q1'), a('a1'), u('q2'), a('a2')];
+    const compacted = [compactionSummaryMessage(2, 'S'), u('q2'), a('a2'), u('q3'), a('a3')];
+    expect(newConversationEntries(history, compacted)).toEqual([u('q3'), a('a3')]);
   });
 });

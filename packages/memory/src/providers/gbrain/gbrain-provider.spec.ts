@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { compactionSummaryMessage } from '@anvio/core';
 import { FilesystemStorageProvider } from '@anvio/storage';
 import { createMemoryProvider, FilesystemMemoryProvider } from '../../provider-factory.js';
 import { GbrainMemoryProvider, type GbrainClient } from './gbrain-provider.js';
@@ -145,6 +146,26 @@ describe('GbrainMemoryProvider episodic timeline (ADR 0035)', () => {
     expect(vi.mocked(client.callTool).mock.calls.filter(([n]) => n === 'put_page')).toHaveLength(1);
     expect(entries.map((e) => e.summary)).toEqual(['user: deploy plan?', 'assistant: Use blue/green.', 'user: ok go']);
     expect(entries[1]).toMatchObject({ detail: 'Use blue/green.\nDetails follow.', request_id: 'anvio-S1-2' });
+  });
+
+  it('keeps appending with new ids after a compaction shortened the history (ADR-0043)', async () => {
+    const { client, entries } = brain();
+    const old = ['q1', 'a1', 'q2', 'a2'].map((content, i) => ({
+      role: i % 2 ? ('assistant' as const) : ('user' as const),
+      content,
+    }));
+    const compacted = [
+      compactionSummaryMessage(3, 'S'),
+      old[3]!,
+      { role: 'user' as const, content: 'q3' },
+    ];
+    const provider = new GbrainMemoryProvider(delegate, client, { episodic: true });
+    await provider.storeConversation('S9', 'u1', old);
+    await provider.storeConversation('S9', 'u1', compacted);
+    // After a restart the position is unknown; replayed ids must match the first ones.
+    await new GbrainMemoryProvider(delegate, client, { episodic: true }).storeConversation('S9', 'u1', compacted);
+    expect(entries.map((e) => e.request_id)).toEqual([0, 1, 2, 3, 4].map((i) => `anvio-S9-${i}`));
+    expect(entries.at(-1)!.summary).toBe('user: q3');
   });
 
   it('never overwrites an existing page and stays off unless episodic', async () => {

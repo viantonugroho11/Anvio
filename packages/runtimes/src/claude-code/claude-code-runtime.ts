@@ -1,5 +1,6 @@
 import { query, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import type {
+  CompactionConfig,
   RuntimeApprovalPort,
   RuntimeCapabilities,
   RuntimeProvider,
@@ -16,6 +17,7 @@ import {
   readVendorSessionId,
 } from '../shared/session-history.js';
 import { createAnvioMcpServer, mcpToolName } from './claude-code-tool-bridge.js';
+import { ClaudeCodeSessionCompactor, ContextGauge } from './claude-code-compaction.js';
 import { summarizeToolCall, VendorToolWatcher } from './claude-code-tool-watcher.js';
 import {
   buildClaudeCodeAgentEnv,
@@ -45,6 +47,8 @@ export interface ClaudeCodeRuntimeOptions extends ResolveClaudeCodeOAuthOptions 
   approvalPort?: RuntimeApprovalPort;
   /** Told about each tool the SDK ran itself; those of `toolPort` are left out. */
   onToolCompleted?: VendorToolCompletedHandler;
+  /** Compact long sessions after a reply (ADR-0043). Omitted: Claude Code decides on its own. */
+  compaction?: CompactionConfig;
 }
 
 function toolContext(request: RuntimeRequest) {
@@ -126,6 +130,7 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
   readonly runtimeId = 'claude-code' as const;
   private readonly options: ClaudeCodeRuntimeOptions;
   private readonly runQuery: (params: { prompt: string; options?: Options }) => AsyncIterable<SDKMessage>;
+  private readonly compactor: ClaudeCodeSessionCompactor | undefined;
   private configuredToken: string | null | undefined;
 
   constructor(options: ClaudeCodeRuntimeOptions = {}) {
@@ -133,6 +138,8 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
     this.runQuery =
       options.queryImpl ??
       ((params) => query({ prompt: params.prompt, options: params.options }));
+    this.compactor =
+      options.compaction && new ClaudeCodeSessionCompactor(options.compaction, this.runQuery);
   }
 
   capabilities(): RuntimeCapabilities {
@@ -303,6 +310,7 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
 
   async run(request: RuntimeRequest): Promise<RuntimeResult> {
     const oauthToken = await this.oauthTokenForRequest(request);
+    await this.compactor?.settle(request.session.id);
     const resume = readVendorSessionId(request, this.runtimeId);
 
     try {
@@ -313,6 +321,21 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
       // replayed as a prelude so the turn still has context.
       return await this.runOnce(request, oauthToken, undefined);
     }
+  }
+
+  /** A CLI run ends with its reply; a compaction would only hold it open. */
+  private compactLater(
+    request: RuntimeRequest,
+    oauthToken: string,
+    vendorSessionId: string | undefined,
+    gauge: ContextGauge,
+  ): void {
+    if (!this.compactor || !vendorSessionId || request.session.channel === 'cli') return;
+    this.compactor.startIfNeeded(
+      request.session.id,
+      gauge,
+      this.buildQueryOptions(request, oauthToken, vendorSessionId),
+    );
   }
 
   private watchTools(request: RuntimeRequest): VendorToolWatcher | undefined {
@@ -332,11 +355,13 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
     let vendorSessionId: string | undefined;
 
     const tools = this.watchTools(request);
+    const gauge = new ContextGauge();
     for await (const message of this.runQuery({
       prompt: escapeSdkSlashPrompt(buildResumeAwarePrompt(request, resume)),
       options: this.buildQueryOptions(request, oauthToken, resume),
     })) {
       await tools?.see(message);
+      gauge.see(message);
       if (message.type === 'result') {
         sessionId = message.session_id;
         vendorSessionId = message.session_id;
@@ -357,6 +382,7 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
       }
     }
 
+    if (status === 'completed') this.compactLater(request, oauthToken, vendorSessionId, gauge);
     return {
       sessionId,
       content,
@@ -370,6 +396,7 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
   async *stream(request: RuntimeRequest): AsyncIterable<RuntimeStreamEvent> {
     try {
       const oauthToken = await this.oauthTokenForRequest(request);
+      await this.compactor?.settle(request.session.id);
       const resume = readVendorSessionId(request, this.runtimeId);
 
       try {
@@ -399,6 +426,7 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
     let vendorSessionId: string | undefined;
     let emitted = false;
     const tools = this.watchTools(request);
+    const gauge = new ContextGauge();
 
     const iterator = this.runQuery({
       prompt: escapeSdkSlashPrompt(buildResumeAwarePrompt(request, resume)),
@@ -424,6 +452,7 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
       if (next.done) break;
       const message = next.value;
       await tools?.see(message);
+      gauge.see(message);
 
       const delta = extractStreamDelta(message);
       if (delta) {
@@ -444,6 +473,7 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
       }
     }
 
+    this.compactLater(request, oauthToken, vendorSessionId, gauge);
     yield { type: 'done', usage, vendorSessionId, runtimeId: this.runtimeId };
   }
 }

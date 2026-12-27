@@ -53,6 +53,7 @@ export class RuntimeFactory {
           toolPort: opts.runtimeToolPort,
           approvalPort: opts.runtimeApprovalPort,
           onToolCompleted: opts.onVendorToolCompleted,
+          compaction: opts.compaction,
         }),
       ],
       [

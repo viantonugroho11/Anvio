@@ -57,6 +57,19 @@ export const memoryConfigSchema = z.object({
   memoryCharLimit: z.number().int().min(0).default(2200),
 });
 
+/** Token-based summarizing of long chats (ADR-0043). */
+export const compactionConfigSchema = z.object({
+  enabled: z.boolean().default(true),
+  /** Share of the context window that starts a compaction; at least 0.75 below 512K windows. */
+  threshold: z.number().min(0.1).max(0.95).default(0.5),
+  /** Absolute cap on that trigger, in tokens. The lower of the two applies. */
+  thresholdTokens: z.number().int().min(1000).optional(),
+  /** Context window for models Anvio has no data on. */
+  defaultContextWindow: z.number().int().min(4000).default(128_000),
+  /** Write the summary after a reply, before it is needed, so nobody waits for it. */
+  prepareAhead: z.boolean().default(true),
+});
+
 export const learningConfigSchema = z.object({
   /** User turns in a session before its memory is reviewed (ADR-0041); 0 keeps to simple patterns. */
   memoryReviewInterval: z.number().int().min(0).default(10),
@@ -218,6 +231,7 @@ export const workspaceSpecSchema = z.object({
   auth: authConfigSchema.prefault({ enabled: false, provider: 'none' }),
   storage: storageConfigSchema.prefault({ provider: 'filesystem', basePath: '.' }),
   memory: memoryConfigSchema.prefault({ provider: 'filesystem', basePath: 'memory' }),
+  compaction: compactionConfigSchema.prefault({}),
   learning: learningConfigSchema.prefault({}),
   events: eventsConfigSchema.prefault({ provider: 'local' }),
   runtime: runtimeConfigSchema.prefault({ default: 'local' }),
@@ -249,6 +263,7 @@ export const workspaceDefinitionSchema = z.object({
 export type WorkspaceDefinition = z.infer<typeof workspaceDefinitionSchema>;
 export type AuthConfig = z.infer<typeof authConfigSchema>;
 export type StorageConfig = z.infer<typeof storageConfigSchema>;
+export type CompactionConfig = z.infer<typeof compactionConfigSchema>;
 export type MemoryConfig = z.infer<typeof memoryConfigSchema>;
 export type A2AConfig = z.infer<typeof a2aConfigSchema>;
 export type A2ARemoteConfig = z.infer<typeof a2aRemoteSchema>;

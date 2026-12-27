@@ -1,3 +1,4 @@
+import type { CompactionConfig } from '../schemas/workspace.schema.js';
 import type { AgentDefinition } from '../schemas/agent.schema.js';
 import type { BuiltinToolCall, BuiltinToolResult } from '../schemas/tool-gateway.schema.js';
 import type { AgentRunStatus, TokenUsage } from '../types/common.js';
@@ -95,6 +96,8 @@ export interface RuntimeFactoryOptions {
    * served by `runtimeToolPort` are reported by the port itself, not here.
    */
   onVendorToolCompleted?: VendorToolCompletedHandler;
+  /** Compact long vendor sessions between turns, where the runtime supports it (ADR-0043). */
+  compaction?: CompactionConfig;
   acpEndpoint?: string;
   claudeCodeBinary?: string;
   claudeCodeCwd?: string;

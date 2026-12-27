@@ -529,6 +529,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     modelProviders,
     modelRouter,
     toolPort,
+    compaction: spec.compaction,
     onSkillsUsed: (sessionId, slugs) => skillUsage.record(sessionId, slugs),
     activeGoalSkillsResolver: async () => {
       const activeGoals = await sharedGoalEngine.list('active');
@@ -576,6 +577,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       runtimeToolPort: toolPort,
       runtimeApprovalPort: harness.enabled ? runtimeApprovalPort : undefined,
       onVendorToolCompleted: recordToolUse,
+      compaction: spec.compaction,
       acpEndpoint: spec.acp.enabled
         ? `http://${spec.acp.host}:${spec.acp.port}`
         : process.env.ANVIO_ACP_ENDPOINT,

@@ -7,6 +7,7 @@ import type {
   ApprovalDecision,
   ApprovalRequest,
   ChatMessage,
+  CompactionConfig,
   MemoryEntry,
   ModelProvider,
   ModelToolCall,
@@ -39,6 +40,11 @@ import {
   type PendingToolApproval,
   type ToolCallFormat,
 } from './tool-round.js';
+import {
+  ContextCompactor,
+  isContextOverflowError,
+  type CompactionTarget,
+} from './context-compactor.js';
 import { buildRunCheckpoint, readRunCheckpoint } from './run-checkpoint.js';
 
 /**
@@ -130,6 +136,8 @@ export interface AgentRuntimeDeps {
   activeGoalSkillsResolver?: () => Promise<string[]>;
   /** Told which skills are in the prompt of a turn (ADR-0041). */
   onSkillsUsed?: (sessionId: string, slugs: string[]) => Promise<void>;
+  /** Summarize long chats by token count (ADR-0043). Without it history grows until the model refuses it. */
+  compaction?: CompactionConfig;
   maxToolIterations?: number;
   /** Milliseconds without a stream chunk before a model call is abandoned. 0 disables. */
   modelIdleTimeoutMs?: number;
@@ -170,8 +178,14 @@ export class DefaultAgentRuntime implements AgentRuntime {
   /** One controller per running session; `stop()` aborts it. */
   private readonly activeRuns = new Map<string, AbortController>();
   private triggerCache: SkillTriggerCache | undefined;
+  private readonly compactor: ContextCompactor | undefined;
 
   constructor(private readonly deps: AgentRuntimeDeps) {
+    if (deps.compaction?.enabled) {
+      this.compactor = new ContextCompactor(deps.compaction, (message, error) =>
+        this.warn(message, error),
+      );
+    }
     if (deps.skillCatalog) {
       this.triggerCache = SkillTriggerCache.fromResolver(deps.skillCatalog);
     }
@@ -242,6 +256,8 @@ export class DefaultAgentRuntime implements AgentRuntime {
       let messages: ChatMessage[];
       let startIteration = 0;
       let usage: TokenUsage = { ...ZERO_TOKEN_USAGE };
+      // Where this turn starts in `messages`; unknown after an approval pause.
+      let turnStart: number | undefined;
 
       if (resumeDecision) {
         const read = readRunCheckpoint(session.state.metadata);
@@ -272,6 +288,7 @@ export class DefaultAgentRuntime implements AgentRuntime {
       } else {
         const history = memoryContext?.shortTerm ?? [];
         messages = [...history, { role: 'user', content: input.content }];
+        turnStart = history.length;
         const recall = renderExternalRecall(memoryContext?.semantic ?? []);
         if (recall) turn.recall = { messageIndex: history.length, text: recall };
         // Persisted in `finally` only if the turn does not complete. Writing just the
@@ -279,6 +296,27 @@ export class DefaultAgentRuntime implements AgentRuntime {
         // stop or approval pause left the session with one message (audit G-01).
         unfinishedTurnHistory = [...messages];
       }
+
+      const target: CompactionTarget = {
+        sessionId: session.id,
+        provider: turn.modelProvider,
+        model: turn.requestModel,
+        maxOutputTokens: agent.spec.model.maxTokens,
+        systemPrompt: turn.systemPrompt,
+        tools: turn.nativeTools,
+      };
+      const compact = async (force = false): Promise<boolean> => {
+        if (!this.compactor || turnStart === undefined) return false;
+        const result = await this.compactor.compact(target, messages, turnStart, { signal, force });
+        if (!result) return false;
+        messages = result.messages;
+        turnStart -= result.removed;
+        if (turn.recall) turn.recall.messageIndex -= result.removed;
+        if (unfinishedTurnHistory) unfinishedTurnHistory = messages.slice(0, turnStart + 1);
+        usage = addTokenUsage(usage, result.usage);
+        return true;
+      };
+      let retriedOverflow = false;
 
       const maxIterations = this.deps.maxToolIterations ?? DEFAULT_MAX_TOOL_ITERATIONS;
       let finalContent: string | undefined;
@@ -288,19 +326,31 @@ export class DefaultAgentRuntime implements AgentRuntime {
 
       for (let iteration = startIteration; iteration < maxIterations; iteration++) {
         signal.throwIfAborted();
+        if (turnStart !== undefined && this.compactor?.needsCompaction(target, messages)) {
+          yield* this.progress(session.id, 'Summarizing earlier messages');
+          await compact();
+        }
         yield* this.progress(
           session.id,
           iteration === startIteration ? 'Calling model' : 'Calling model after tools',
         );
 
-        const modelCall = this.streamModelIteration(turn, messages, agent, input, signal);
-        let step = await modelCall.next();
-        while (!step.done) {
-          yield step.value;
-          step = await modelCall.next();
+        let result: IterationResult & { usage: TokenUsage };
+        try {
+          result = yield* this.streamModelIteration(turn, messages, agent, input, signal);
+        } catch (error) {
+          // Thrown only before any output, so the call can be repeated once with less history.
+          if (retriedOverflow || !isContextOverflowError(error)) throw error;
+          retriedOverflow = true;
+          yield* this.progress(session.id, 'Summarizing earlier messages');
+          if (!(await compact(true))) throw error;
+          result = yield* this.streamModelIteration(turn, messages, agent, input, signal);
         }
-        const result = step.value;
         usage = addTokenUsage(usage, result.usage);
+        // A route may have used another model, whose tokens say nothing about this one.
+        if (!result.provider || result.provider === turn.modelProvider.providerId) {
+          this.compactor?.observe(target, messages, result.usage.inputTokens);
+        }
         servedBy = { provider: result.provider ?? servedBy.provider, model: result.model ?? servedBy.model };
 
         if (result.interrupted) {
@@ -379,11 +429,11 @@ export class DefaultAgentRuntime implements AgentRuntime {
       }
 
       yield* this.progress(session.id, 'Storing memory');
-      await this.deps.memoryStore.storeConversation(session.id, session.userId, [
-        ...messages,
-        { role: 'assistant', content: finalContent },
-      ]);
+      const history: ChatMessage[] = [...messages, { role: 'assistant', content: finalContent }];
+      await this.deps.memoryStore.storeConversation(session.id, session.userId, history);
       unfinishedTurnHistory = undefined;
+      // A CLI run ends with this reply; work in the background would only hold it open.
+      if (session.channel !== 'cli') this.compactor?.prepare(target, history);
       yield { type: 'progress', phase: 'Completed', status: 'completed' };
       yield { type: 'done', usage, stopReason, ...servedBy };
     } catch (error) {
