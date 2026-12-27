@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventSubjects } from '@anvio/events';
 import { createPlatform } from '@anvio/platform';
 import {
@@ -212,9 +212,11 @@ describe('failure injection', () => {
     );
     const first = await bootE2E({ provider });
     void first.say('long job');
-    await sleep(200);
+    // The model call must have started: it is scripted by call index, so a crash before
+    // it would hand the hanging step to the restarted platform.
+    await vi.waitFor(() => expect(provider.active).toBe(1), { timeout: 10_000 });
     const [stuck] = await first.platform.workspace.sessions.list();
-    expect(stuck?.status).toBe('calling_model');
+    await first.waitForStatus(stuck!.id, 'calling_model');
     // Simulate a crash: no graceful stop of the run, just tear the platform down.
     await first.platform.channelHub.stopAll();
 
