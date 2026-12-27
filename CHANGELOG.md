@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.22.0] - 2026-12-27
+
+**Long chats are summarized in time, and nobody waits for it in the middle of a reply.**
+
 ### ⚠️ Behaviour changes
 
 - **Long chats are summarized before they fill the context window.** On the `local` runtime a chat used to grow until the model refused it. Now its older part becomes a summary at 50% of the context window, or 75% on models under 512K tokens. The latest messages stay unchanged and `session_search` still finds the full chat. Set `compaction.enabled: false` to turn it off.
