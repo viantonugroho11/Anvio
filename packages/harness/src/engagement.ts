@@ -10,6 +10,8 @@ export interface EngagementState {
   updatedAt: string;
   /** `/1on1` lock: only this user can steer the thread while set. */
   owner?: { userId: string; since: string };
+  /** `/mention-only`: answer only messages that mention the bot. */
+  mentionOnly?: boolean;
 }
 
 export interface EngagementStore {
@@ -63,11 +65,14 @@ export function evaluateEngagement(
   current: EngagementState | null,
   input: { mentionedBot?: boolean; mentionedOther?: boolean; senderId?: string },
 ): boolean {
+  if (current?.mentionOnly && !input.mentionedBot) return false;
+
   if (current?.owner) {
     // Locked thread: the owner is always engaged, everyone else is ignored
     // (their mentions of other people must not disengage the owner's thread).
     return input.senderId === current.owner.userId;
   }
+  if (current?.mentionOnly) return true;
 
   let engaged = current?.engaged ?? profile.engageOn === 'always';
 

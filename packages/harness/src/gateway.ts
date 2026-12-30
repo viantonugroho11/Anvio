@@ -109,15 +109,20 @@ export class HarnessGateway implements HarnessGatewayPort {
       return { decision: 'drop', reason: 'restricted_zone', envelope };
     }
 
-    const currentEngagement = await this.engagementStore.get(envelope.channel, envelope.threadId);
+    // Channel messages outside any thread share one id, so an earlier mention there
+    // must not make the bot answer everything that follows.
+    const topLevel = envelope.metadata?.topLevel === true;
+    const currentEngagement = topLevel
+      ? null
+      : await this.engagementStore.get(envelope.channel, envelope.threadId);
     const engaged = evaluateEngagement(profile, currentEngagement, {
       mentionedBot: envelope.mentionedBot,
       mentionedOther: envelope.mentionedOther,
       senderId: envelope.userId,
     });
 
-    // A locked thread's state is owned by /1on1; non-owner traffic must not rewrite it.
-    if (!currentEngagement?.owner) {
+    // /1on1 and /mention-only own the state of their threads; traffic must not rewrite it.
+    if (!topLevel && !currentEngagement?.owner && !currentEngagement?.mentionOnly) {
       await this.engagementStore.set({
         channel: envelope.channel,
         threadId: envelope.threadId,
@@ -126,7 +131,7 @@ export class HarnessGateway implements HarnessGatewayPort {
       });
     }
 
-    if (!engaged && profile.engageOn !== 'always') {
+    if (!engaged && (profile.engageOn !== 'always' || currentEngagement?.mentionOnly)) {
       debugDrop(envelope, 'not_engaged', {
         engageOn: profile.engageOn,
         mentionedBot: envelope.mentionedBot,
@@ -158,12 +163,30 @@ export class HarnessGateway implements HarnessGatewayPort {
       engaged: userId != null ? true : (current?.engaged ?? false),
       updatedAt: now,
       owner: userId != null ? { userId, since: now } : undefined,
+      mentionOnly: current?.mentionOnly,
     });
     return { previousOwner: current?.owner?.userId };
   }
 
   async getThreadOwner(channel: ChannelType, threadId: string): Promise<string | undefined> {
     return (await this.engagementStore.get(channel, threadId))?.owner?.userId;
+  }
+
+  /** `/mention-only`: while on, a message in this thread needs a mention to be answered. */
+  async setMentionOnly(channel: ChannelType, threadId: string, enabled: boolean): Promise<void> {
+    const current = await this.engagementStore.get(channel, threadId);
+    await this.engagementStore.set({
+      channel,
+      threadId,
+      engaged: true,
+      updatedAt: new Date().toISOString(),
+      owner: current?.owner,
+      mentionOnly: enabled || undefined,
+    });
+  }
+
+  async getMentionOnly(channel: ChannelType, threadId: string): Promise<boolean> {
+    return (await this.engagementStore.get(channel, threadId))?.mentionOnly === true;
   }
 
   shouldSuppressRawOutput(channel: ChannelType): boolean {
