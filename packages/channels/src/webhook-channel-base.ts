@@ -84,8 +84,9 @@ export abstract class WebhookChannelAdapter extends BaseChannelAdapter {
     userId: string,
     content: string,
     channel: ChannelType,
+    metadata?: Record<string, unknown>,
   ): Promise<void> {
-    await this.dispatchInbound({ sessionId, userId, content, channel });
+    await this.dispatchInbound({ sessionId, userId, content, channel, metadata });
   }
 
   async start(): Promise<void> {}

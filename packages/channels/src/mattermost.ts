@@ -5,6 +5,7 @@ import type {
   SessionStore,
 } from '@anvio/core';
 import { BaseChannelAdapter } from './base-channel-adapter.js';
+import { escapeRegExp, stripMentionBeforeCommand } from './mentions.js';
 import { ChannelSessionBridge } from './channel-session-bridge.js';
 
 export interface MattermostChannelOptions {
@@ -33,7 +34,7 @@ interface MattermostPost {
 
 interface MattermostWebSocketEvent {
   event?: string;
-  data?: { post?: string; channel_name?: string };
+  data?: { post?: string; channel_name?: string; channel_type?: string };
   broadcast?: { channel_id?: string };
 }
 
@@ -45,6 +46,8 @@ export class MattermostChannel extends BaseChannelAdapter {
   readonly channelType: ChannelType = 'mattermost';
   private ws: WebSocket | null = null;
   private botUserId: string | null = null;
+  /** Regex source for `@username`, not matching a longer name or an email address. */
+  private botMention: string | undefined;
   private readonly apiBase: string;
   private readonly wsUrl: string;
   /**
@@ -159,6 +162,9 @@ export class MattermostChannel extends BaseChannelAdapter {
   async start(): Promise<void> {
     const me = await this.rest<{ id: string; username?: string }>('GET', '/users/me');
     this.botUserId = me.id;
+    this.botMention = me.username
+      ? `(?<![\\w.-])@${escapeRegExp(me.username)}(?![\\w-]|\\.\\w)`
+      : undefined;
     this.ws = new WebSocket(this.wsUrl);
     this.ws.addEventListener('open', () => {
       this.ws?.send(
@@ -193,15 +199,20 @@ export class MattermostChannel extends BaseChannelAdapter {
     if (payload.seq_reply === 1 && payload.status === 'OK') return;
 
     if (payload.event === 'posted' && payload.data?.post) {
-      void this.handlePosted(payload.data.post);
+      void this.handlePosted(payload.data.post, payload.data.channel_type);
     }
   }
 
-  private async handlePosted(postJson: string): Promise<void> {
+  private async handlePosted(postJson: string, channelType?: string): Promise<void> {
     const post = JSON.parse(postJson) as MattermostPost;
     if (!post.message || post.user_id === this.botUserId) return;
 
-    const threadId = threadKey(post.channel_id, post.root_id);
+    const isDirect = channelType === 'D';
+    const mentionedBot = !!this.botMention && new RegExp(this.botMention, 'i').test(post.message);
+    // As on Slack: a mention in a channel is answered in a thread under that post, and
+    // the other channel posts share one session.
+    const rootId = post.root_id || (!isDirect && mentionedBot ? post.id : undefined);
+    const threadId = threadKey(post.channel_id, rootId);
     const userId = `mattermost:${post.user_id}`;
 
     const session = await this.options.sessionBridge.resolveOrCreate(
@@ -215,7 +226,7 @@ export class MattermostChannel extends BaseChannelAdapter {
       await this.options.sessions.update(session.id, {
         metadata: {
           ...session.metadata,
-          mattermost: { channelId: post.channel_id, rootId: post.root_id },
+          mattermost: { channelId: post.channel_id, rootId },
         },
       });
     }
@@ -232,9 +243,10 @@ export class MattermostChannel extends BaseChannelAdapter {
     await this.dispatchInbound({
       sessionId: session.id,
       userId,
-      content: post.message,
+      content: stripMentionBeforeCommand(post.message, this.botMention),
       channel: 'mattermost',
       channelThreadId: threadId,
+      metadata: { mentionedBot, topLevel: !isDirect && !rootId },
     });
   }
 }

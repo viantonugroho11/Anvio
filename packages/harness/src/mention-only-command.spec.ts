@@ -42,10 +42,19 @@ describe('/mention-only', () => {
 
   it('is refused where the bot could never be mentioned', async () => {
     const { run, enabled } = setup();
-    expect(await run([], { channel: 'discord' })).toContain('not supported on discord');
+    expect(await run([], { channel: 'whatsapp' })).toContain('not supported on whatsapp');
     expect(await run([], { isDm: true })).toContain('direct message');
     expect(enabled()).toBe(false);
   });
+
+  it.each(['slack', 'telegram', 'discord', 'mattermost', 'teams'])(
+    'works on %s',
+    async (channel) => {
+      const { run, enabled } = setup();
+      await run([], { channel });
+      expect(enabled()).toBe(true);
+    },
+  );
 
   it('leaves a /1on1 thread to its owner', async () => {
     const { run, enabled } = setup('slack:U1');

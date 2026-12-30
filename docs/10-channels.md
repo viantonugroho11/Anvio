@@ -390,7 +390,7 @@ Built-in commands, generated from workspace content at platform boot:
 | `/artifacts [--session <id>\|--global]` | recent artifacts from `FilesystemArtifactStore` (v2.2.1) |
 | `/harness` | `HarnessDefaults` + effective channel profile for this thread (v2.2.1) |
 | `/1on1 [on\|off\|status]` | lock the thread to you; others are ignored |
-| `/mention-only [on\|off\|status]` | in this thread, answer only messages that mention the bot (Slack, Telegram) |
+| `/mention-only [on\|off\|status]` | in this thread, answer only messages that mention the bot (Slack, Telegram, Discord, Mattermost, Teams) |
 | `/connections` | connection-broker entries (payloads never printed) (v2.2.1) |
 | `/worktree` | git worktrees created for isolated sessions (v2.2.1) |
 

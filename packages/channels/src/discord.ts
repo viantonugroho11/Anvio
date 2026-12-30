@@ -8,6 +8,7 @@ import type {
 import type { ChannelVoiceOptions, VoicePipeline } from '@anvio/voice';
 import { isChannelVoiceEnabled, transcribeInboundAudio, voiceInboundContent } from '@anvio/voice';
 import { BaseChannelAdapter } from './base-channel-adapter.js';
+import { stripMentionBeforeCommand } from './mentions.js';
 import { ReconnectScheduler, RecentIds } from './reconnect.js';
 import { ChannelSessionBridge } from './channel-session-bridge.js';
 
@@ -38,6 +39,8 @@ interface DiscordMessage {
   channel_id: string;
   content: string;
   author: { id: string; bot?: boolean };
+  /** Users mentioned in the message; a reply that pings the bot counts too. */
+  mentions?: Array<{ id: string }>;
   attachments?: Array<{
     id: string;
     filename: string;
@@ -71,6 +74,7 @@ export class DiscordChannel extends BaseChannelAdapter {
   private sequence: number | null = null;
   private sessionId: string | null = null;
   private resumeGatewayUrl: string | null = null;
+  private botUserId: string | undefined;
   private readonly reconnect = new ReconnectScheduler('Discord', () => this.connect());
   /** A RESUME replays events; message ids keep a replayed message from running twice. */
   private readonly seenMessages = new RecentIds();
@@ -261,7 +265,12 @@ export class DiscordChannel extends BaseChannelAdapter {
         break;
       case 0:
         if (payload.t === 'READY') {
-          const ready = payload.d as { session_id?: string; resume_gateway_url?: string };
+          const ready = payload.d as {
+            session_id?: string;
+            resume_gateway_url?: string;
+            user?: { id?: string };
+          };
+          this.botUserId = ready.user?.id;
           this.sessionId = ready.session_id ?? null;
           this.resumeGatewayUrl = ready.resume_gateway_url ?? null;
           this.reconnect.connected();
@@ -358,6 +367,8 @@ export class DiscordChannel extends BaseChannelAdapter {
 
     const threadId = threadKey(msg.channel_id);
     const userId = `discord:${msg.author.id}`;
+    const botUserId = this.botUserId;
+    const mentionedBot = !!botUserId && !!msg.mentions?.some((user) => user.id === botUserId);
 
     const session = await this.options.sessionBridge.resolveOrCreate(
       'discord',
@@ -380,7 +391,7 @@ export class DiscordChannel extends BaseChannelAdapter {
       : undefined;
 
     if (audioAttachment && this.options.voicePipeline) {
-      await this.handleAudioAttachment(session.id, userId, threadId, audioAttachment);
+      await this.handleAudioAttachment(session.id, userId, threadId, audioAttachment, mentionedBot);
       return;
     }
 
@@ -398,9 +409,10 @@ export class DiscordChannel extends BaseChannelAdapter {
     await this.dispatchInbound({
       sessionId: session.id,
       userId,
-      content: msg.content,
+      content: stripMentionBeforeCommand(msg.content, botUserId && `<@!?${botUserId}>`),
       channel: 'discord',
       channelThreadId: threadId,
+      metadata: { mentionedBot },
     });
   }
 
@@ -409,6 +421,7 @@ export class DiscordChannel extends BaseChannelAdapter {
     userId: string,
     threadId: string,
     attachment: NonNullable<DiscordMessage['attachments']>[number],
+    mentionedBot: boolean,
   ): Promise<void> {
     if (!this.options.voicePipeline) return;
     try {
@@ -425,7 +438,7 @@ export class DiscordChannel extends BaseChannelAdapter {
         content: voiceInboundContent(transcript),
         channel: 'discord',
         channelThreadId: threadId,
-        metadata: { voice: true, transcript, attachmentId: attachment.id },
+        metadata: { voice: true, transcript, attachmentId: attachment.id, mentionedBot },
       });
     } catch (error) {
       console.error(
@@ -438,7 +451,7 @@ export class DiscordChannel extends BaseChannelAdapter {
         content: '[voice] (transcription failed)',
         channel: 'discord',
         channelThreadId: threadId,
-        metadata: { voice: true, error: true },
+        metadata: { voice: true, error: true, mentionedBot },
       });
     }
   }
