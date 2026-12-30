@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.24.0] - 2026-12-30
+
 ### ⚠️ Behaviour changes
 
 - **The Mattermost bot answers a channel mention in a thread**, as the Slack bot does.
