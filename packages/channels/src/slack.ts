@@ -327,7 +327,17 @@ export class SlackChannel extends BaseChannelAdapter {
   private async handleMessage(event: SlackMessageEvent): Promise<void> {
     if (event.subtype || event.bot_id || !event.text || !event.user) return;
 
-    const threadId = threadKey(event.channel, event.thread_ts);
+    const isDm = event.channel_type === 'im' || event.channel.startsWith('D');
+    const botUserId = await this.resolveBotUserId();
+    const mentions = detectSlackMentions(event.text, botUserId);
+    const content = stripMentionBeforeCommand(event.text, botUserId);
+
+    // Addressed to the bot in a channel: answer in a thread under that message. Other
+    // channel messages share one session, so a busy channel does not create one each.
+    const addressed = mentions.mentionedBot || content.startsWith('/');
+    const threadTs = event.thread_ts ?? (!isDm && addressed ? event.ts : undefined);
+    const topLevel = !isDm && !threadTs;
+    const threadId = threadKey(event.channel, threadTs);
     const userId = `slack:${event.user}`;
 
     const session = await this.options.sessionBridge.resolveOrCreate(
@@ -341,7 +351,7 @@ export class SlackChannel extends BaseChannelAdapter {
       await this.options.sessions.update(session.id, {
         metadata: {
           ...session.metadata,
-          slack: { channelId: event.channel, threadTs: event.thread_ts },
+          slack: { channelId: event.channel, threadTs },
         },
       });
     }
@@ -355,17 +365,13 @@ export class SlackChannel extends BaseChannelAdapter {
       }
     }
 
-    const isDm = event.channel_type === 'im' || event.channel.startsWith('D');
-    const botUserId = await this.resolveBotUserId();
-    const mentions = detectSlackMentions(event.text, botUserId);
-
     await this.dispatchInbound({
       sessionId: session.id,
       userId,
-      content: stripMentionBeforeCommand(event.text, botUserId),
+      content,
       channel: 'slack',
       channelThreadId: threadId,
-      metadata: { isDm, ...mentions },
+      metadata: { isDm, topLevel, ...mentions },
     });
   }
 

@@ -70,3 +70,73 @@ describe('slash commands behind a bot mention', () => {
     },
   );
 });
+
+describe('where an answer goes', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function handle(event: Record<string, unknown>) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ ok: true, user_id: 'UBOT' }))),
+    );
+    const resolveOrCreate = vi.fn(async () => ({ id: 's1', metadata: {} }));
+    const update = vi.fn(async () => undefined);
+    const slack = new SlackChannel({
+      botToken: 'xoxb-test',
+      appToken: 'xapp-test',
+      defaultAgent: 'assistant',
+      sessionBridge: { resolveOrCreate },
+      sessions: { update },
+    } as unknown as ConstructorParameters<typeof SlackChannel>[0]);
+    const received: InboundMessage[] = [];
+    slack.onMessage(async (message) => {
+      received.push(message);
+    });
+    await (
+      slack as unknown as { handleSocketMessage(raw: string): Promise<void> }
+    ).handleSocketMessage(
+      JSON.stringify({
+        type: 'events_api',
+        payload: { event: { type: 'message', user: 'U1', channel: 'C1', ts: '10.1', ...event } },
+      }),
+    );
+    return {
+      thread: received[0]!.channelThreadId,
+      topLevel: received[0]!.metadata?.topLevel,
+      target: (update.mock.calls[0] as unknown as [string, { metadata: unknown }])[1].metadata,
+    };
+  }
+
+  it.each(['<@UBOT> hello', '<@UBOT> /1on1', '/help'])(
+    'opens a thread under a channel message addressed to the bot: %j',
+    async (text) => {
+      expect(await handle({ text })).toEqual({
+        thread: 'channel:C1:thread:10.1',
+        topLevel: false,
+        target: { slack: { channelId: 'C1', threadTs: '10.1' } },
+      });
+    },
+  );
+
+  it('reports other channel messages as top-level, in one shared session', async () => {
+    expect(await handle({ text: 'hello all' })).toMatchObject({
+      thread: 'channel:C1',
+      topLevel: true,
+    });
+  });
+
+  it('stays in the thread it is in', async () => {
+    expect(await handle({ text: '<@UBOT> hi', ts: '10.2', thread_ts: '10.1' })).toMatchObject({
+      thread: 'channel:C1:thread:10.1',
+      topLevel: false,
+    });
+  });
+
+  it('answers a direct message without a thread', async () => {
+    expect(await handle({ text: 'hi', channel: 'D1', channel_type: 'im' })).toEqual({
+      thread: 'channel:D1',
+      topLevel: false,
+      target: { slack: { channelId: 'D1' } },
+    });
+  });
+});

@@ -13,7 +13,7 @@ export interface ThreadOwnerPort {
 }
 
 /** Session user ids are `<channel>:<id>`; mentions need the bare platform id. */
-function mention(userId: string): string {
+export function mention(userId: string): string {
   return `<@${userId.includes(':') ? userId.slice(userId.indexOf(':') + 1) : userId}>`;
 }
 

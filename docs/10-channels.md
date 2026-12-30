@@ -240,6 +240,7 @@ Features:
 
 - **Socket Mode** — no public webhook URL required (local-first friendly)
 - Slack thread `thread_ts` maps to agent session
+- A mention or a slash command in a channel is answered in a thread under that message; other channel messages are not answered unless the profile has `engageOn: always`
 - Block Kit Approve/Reject buttons
 - File attachments, which need the `files:write` bot scope (reinstall the app after adding it)
 
@@ -388,6 +389,8 @@ Built-in commands, generated from workspace content at platform boot:
 | `/knowledge [<slug>]` | list bases or entries under one via `KnowledgeBaseStore` (v2.2.1) |
 | `/artifacts [--session <id>\|--global]` | recent artifacts from `FilesystemArtifactStore` (v2.2.1) |
 | `/harness` | `HarnessDefaults` + effective channel profile for this thread (v2.2.1) |
+| `/1on1 [on\|off\|status]` | lock the thread to you; others are ignored |
+| `/mention-only [on\|off\|status]` | in this thread, answer only messages that mention the bot (Slack, Telegram) |
 | `/connections` | connection-broker entries (payloads never printed) (v2.2.1) |
 | `/worktree` | git worktrees created for isolated sessions (v2.2.1) |
 
