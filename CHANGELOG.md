@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Slash commands work in Slack after a mention of the bot.** `@bot /1on1` went to the model as a normal message, because only text starting with `/` was read as a command.
+
 ## [2.22.0] - 2026-12-27
 
 **Long chats are summarized in time, and nobody waits for it in the middle of a reply.**
