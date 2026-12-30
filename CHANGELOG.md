@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-12-30
+
 ### ⚠️ Behaviour changes
 
 - **The Slack bot answers a channel mention in a thread.** The answer used to go to the channel itself, and after one mention the bot answered every message there. Now each mention opens a thread with its own session, and channel messages without a mention are not answered. Direct messages are unchanged, and so are channels whose profile has `engageOn: always`.
