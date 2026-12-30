@@ -6,6 +6,7 @@ import type {
   SessionStore,
 } from '@anvio/core';
 import { BaseChannelAdapter } from './base-channel-adapter.js';
+import { stripMentionBeforeCommand } from './mentions.js';
 import { ReconnectScheduler, RecentIds } from './reconnect.js';
 import { ChannelSessionBridge } from './channel-session-bridge.js';
 
@@ -66,15 +67,6 @@ export function detectSlackMentions(
   if (!botUserId) return { mentionedBot: false, mentionedOther: false };
   const ids = [...text.matchAll(/<@([UW][A-Z0-9]+)(?:\|[^>]*)?>/g)].map((m) => m[1]);
   return { mentionedBot: ids.includes(botUserId), mentionedOther: ids.some((id) => id !== botUserId) };
-}
-
-/**
- * `<@BOT> /cmd` → `/cmd`. In a channel people address the bot before a command, but the
- * slash router only looks at messages that start with `/`. Other text keeps the mention.
- */
-function stripMentionBeforeCommand(text: string, botUserId: string | undefined): string {
-  const match = /^\s*<@([UW][A-Z0-9]+)(?:\|[^>]*)?>\s*(\/[\s\S]*)$/.exec(text);
-  return match && match[1] === botUserId ? match[2]! : text;
 }
 
 const SLACK_API = 'https://slack.com/api';
@@ -330,7 +322,10 @@ export class SlackChannel extends BaseChannelAdapter {
     const isDm = event.channel_type === 'im' || event.channel.startsWith('D');
     const botUserId = await this.resolveBotUserId();
     const mentions = detectSlackMentions(event.text, botUserId);
-    const content = stripMentionBeforeCommand(event.text, botUserId);
+    const content = stripMentionBeforeCommand(
+      event.text,
+      botUserId && `<@${botUserId}(?:\\|[^>]*)?>`,
+    );
 
     // Addressed to the bot in a channel: answer in a thread under that message. Other
     // channel messages share one session, so a busy channel does not create one each.

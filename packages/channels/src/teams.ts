@@ -1,5 +1,6 @@
 import { fetchWithRetry } from './fetch-retry.js';
 import type { ApprovalRequestMessage, ChannelType, OutboundMessage } from '@anvio/core';
+import { escapeRegExp, stripMentionBeforeCommand } from './mentions.js';
 import { WebhookChannelAdapter, type WebhookChannelOptions } from './webhook-channel-base.js';
 
 export interface TeamsActivity {
@@ -7,6 +8,9 @@ export interface TeamsActivity {
   text?: string;
   serviceUrl?: string;
   from?: { id?: string; name?: string };
+  /** The bot itself. */
+  recipient?: { id?: string };
+  entities?: Array<{ type?: string; text?: string; mentioned?: { id?: string } }>;
   conversation?: { id?: string };
   channelData?: { tenant?: { id?: string } };
   value?: {
@@ -75,7 +79,15 @@ export class TeamsChannel extends WebhookChannelAdapter {
       },
     });
 
-    await this.handleInbound(session.id, userId, activity.text.trim(), 'teams');
+    const botId = activity.recipient?.id;
+    const mention = activity.entities?.find(
+      (entity) => entity.type === 'mention' && !!botId && entity.mentioned?.id === botId,
+    );
+    const content = stripMentionBeforeCommand(
+      activity.text.trim(),
+      mention?.text && escapeRegExp(mention.text),
+    );
+    await this.handleInbound(session.id, userId, content, 'teams', { mentionedBot: !!mention });
     return { sessionId: session.id, userId };
   }
 

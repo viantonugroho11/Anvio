@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ⚠️ Behaviour changes
+
+- **The Mattermost bot answers a channel mention in a thread**, as the Slack bot does.
+
+### Added
+
+- **`/mention-only` works on Discord, Mattermost and Teams** too, so it now covers every channel with threads.
+
+### Fixed
+
+- **Discord and Mattermost notice a mention of the bot.** Their default profile answers only after a mention, but the mention was never reported, so the harness dropped every message.
+- **`@bot /command` works on Discord, Mattermost and Teams**, as it does on Slack.
+
 ## [2.23.0] - 2026-12-30
 
 ### ⚠️ Behaviour changes

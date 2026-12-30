@@ -2,7 +2,7 @@ import type { ChannelType, SlashCommand } from '@anvio/core';
 import { mention } from './one-on-one-command.js';
 
 /** Channels whose adapters report `mentionedBot`; anywhere else the bot would go silent. */
-const SUPPORTED_CHANNELS = new Set(['slack', 'telegram']);
+const SUPPORTED_CHANNELS = new Set(['slack', 'telegram', 'discord', 'mattermost', 'teams']);
 
 export interface MentionOnlyPort {
   getThreadOwner(channel: ChannelType, threadId: string): Promise<string | undefined>;
@@ -28,7 +28,10 @@ export function createMentionOnlyCommand(harness: MentionOnlyPort): SlashCommand
 
       if (sub === 'status') {
         const enabled = await harness.getMentionOnly(channel, ctx.threadId);
-        return { swallow: true, reply: `Mention-only is ${enabled ? 'on' : 'off'} in this thread.` };
+        return {
+          swallow: true,
+          reply: `Mention-only is ${enabled ? 'on' : 'off'} in this thread.`,
+        };
       }
       if (sub !== 'on' && sub !== 'off') {
         return { swallow: true, reply: 'Usage: /mention-only [on|off|status]' };
