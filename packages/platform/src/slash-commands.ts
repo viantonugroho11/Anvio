@@ -20,7 +20,6 @@ import { resetSession } from '@anvio/core';
 import { draftBody, type LearningEngine, type PromoteAllResult } from '@anvio/learning';
 import type { GoalEngine } from '@anvio/core';
 import type { SoulService } from '@anvio/souls';
-import type { IntegrationRegistry, McpBridge } from '@anvio/integrations';
 import { formatSkillHistory, type SkillLedger } from '@anvio/workspace';
 
 export interface SlashCommandFactoryOptions {
@@ -39,8 +38,6 @@ export interface SlashCommandFactoryOptions {
    * invoked at command-dispatch time, well after wiring.
    */
   goalEngine?: () => GoalEngine | undefined;
-  mcpBridge?: McpBridge;
-  integrationRegistry?: IntegrationRegistry;
 }
 
 /** Chat surfaces choke on multi-KB replies. */
@@ -359,41 +356,6 @@ export function createSlashCommandRegistry(
             .filter((line): line is string => Boolean(line))
             .join('\n'),
         };
-      },
-    });
-  }
-
-  if (options.integrationRegistry) {
-    const integrations = options.integrationRegistry;
-    const bridge = options.mcpBridge;
-    register({
-      name: 'mcp',
-      description: 'MCP servers: /mcp [list|health]',
-      handler: async (ctx) => {
-        const sub = ctx.argsList[0] ?? 'list';
-        if (sub === 'list' || sub === undefined) {
-          const entries = await integrations.list();
-          if (entries.length === 0) {
-            return { swallow: true, reply: 'No MCP servers configured.' };
-          }
-          return {
-            swallow: true,
-            reply: entries
-              .map(
-                (e) =>
-                  `  ${e.id} [${e.enabled ? 'enabled' : 'disabled'}] ${e.server.command ?? e.server.url}`,
-              )
-              .join('\n'),
-          };
-        }
-        if (sub === 'health') {
-          if (!bridge) {
-            return { swallow: true, reply: 'MCP bridge not available.' };
-          }
-          const report = await bridge.getHealthReport();
-          return { swallow: true, reply: JSON.stringify(report, null, 2) };
-        }
-        return { swallow: true, reply: 'Usage: /mcp [list|health]' };
       },
     });
   }

@@ -57,7 +57,11 @@ import {
 import { PersonaService } from '@anvio/personas';
 import { createSoulService } from '@anvio/souls';
 import { SkillRegistry, createSkillCatalogResolver } from '@anvio/skills';
-import { createHarnessFromWorkspace, createHarnessAwareToolPort } from '@anvio/harness';
+import {
+  createHarnessFromWorkspace,
+  createHarnessAwareToolPort,
+  isManagerUser,
+} from '@anvio/harness';
 import {
   CLAUDE_CODE_CONNECTION_SERVICE,
   createRuntimeFactory,
@@ -80,6 +84,7 @@ import { bootstrapA2A } from './a2a-bootstrap.js';
 import { A2ATool, createAnvioUserBuilder } from '@anvio/a2a';
 import { renderLearningGuidance } from './learning-guidance.js';
 import { createSlashCommandRegistry } from './slash-commands.js';
+import { assertMcpServerId, createMcpCommand, parseRemoteMcpUrl } from './mcp-command.js';
 import { registerPlatformExtras } from './slash-commands-extras.js';
 import { createRemoteBinding } from './remote-binding.js';
 import { createRunCompletedHandler } from './handlers/run-completed.js';
@@ -276,14 +281,10 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     modelProvider: learningModelProvider,
   });
 
-  // MCP registry needs to exist before the slash-command registry, because
-  // /mcp reads from it. Loading the config here is idempotent — the later
-  // call at the tool-gateway wiring will hit the already-loaded value.
   const integrationRegistry = createIntegrationRegistry(workspace.storage);
   const mcpConfig = await integrationRegistry.load();
-  const mcpBridge = createMcpBridge(integrationRegistry, {
-    oauthStore: await openMcpOAuthStore(workspace.rootDir),
-  });
+  const mcpOAuthStore = await openMcpOAuthStore(workspace.rootDir);
+  const mcpBridge = createMcpBridge(integrationRegistry, { oauthStore: mcpOAuthStore });
 
   // Slash-command registry — ADR-0023. Composed from the workspace loader
   // (agents + skills) and the learning engine's draft list, plus the
@@ -302,8 +303,6 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
     skillLedger,
     workspacePath,
     soulService,
-    mcpBridge,
-    integrationRegistry,
     goalEngine: () => sharedGoalEngineRef,
   });
 
@@ -736,6 +735,15 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
   // its closure assigned now that sharedGoalEngine exists.
   sharedGoalEngineRef = sharedGoalEngine;
   if (remoteBinding) slashCommands.register(remoteBinding.command);
+  slashCommands.register(
+    createMcpCommand({
+      registry: integrationRegistry,
+      bridge: mcpBridge,
+      oauthStore: mcpOAuthStore,
+      reloadCatalog: reloadMcpCatalog,
+      mayManage: (channel, userId) => isManagerUser(harness.policy, channel, userId),
+    }),
+  );
   registerPlatformExtras({
     registry: slashCommands,
     workspace,
@@ -921,9 +929,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
           })),
         };
       }
-      if (!id || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) {
-        throw new Error('id must be lowercase a-z, 0-9, _ or -');
-      }
+      assertMcpServerId(id);
       if (action === 'remove') {
         const removed = await integrationRegistry.remove(id);
         mcpBridge.invalidate(id);
@@ -933,16 +939,7 @@ export async function createPlatform(options: PlatformOptions = {}): Promise<Pla
       const mcpSpec = (await integrationRegistry.load()).spec;
       assertAgentPlaceholdersAllowed({ url, args, env, headers }, mcpSpec.agentAllowedEnv);
       if (url) {
-        let parsed: URL;
-        try {
-          parsed = new URL(url);
-        } catch {
-          throw new Error(`invalid url: ${url}`);
-        }
-        const local = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
-        if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && local)) {
-          throw new Error('remote MCP url must be https (plain http only for localhost)');
-        }
+        parseRemoteMcpUrl(url);
         // Remote servers run nowhere locally, so the command allow-list does not apply.
         await integrationRegistry.upsert(id, {
           url,
