@@ -128,6 +128,7 @@ describe('claude-code harness wiring (issue #69)', () => {
     const append = (seen.options?.systemPrompt as { append: string }).append;
     expect(append).toContain('not an interactive Claude Code CLI session');
     expect(append).toContain('mcp__anvio__anvio_tools__<name>');
+    expect(append).toContain('/mcp register <name> <url>');
     expect(append.indexOf('PERSONA: use mcp_manage')).toBeLessThan(append.indexOf('HARNESS INSTRUCTIONS'));
   });
 

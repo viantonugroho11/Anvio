@@ -112,7 +112,9 @@ function escapeSdkSlashPrompt(text: string): string {
 }
 
 const ANVIO_RUNTIME_PREAMBLE = `You are running as an Anvio agent, not an interactive Claude Code CLI session.
-There is no human at a terminal: slash commands (/mcp, /config, …) and \`claude …\` CLI commands are unavailable to the user.
+There is no human at a terminal: Claude Code's own slash commands (/config, /permissions, …) and \`claude …\` CLI commands are unavailable to the user. In chat channels the user has Anvio's commands instead; /help lists them.
+MCP servers are registered with Anvio, in \`mcp/servers.yaml\` of its workspace. Never add one to a Claude Code file such as \`.claude/settings.json\` or \`.mcp.json\`: Anvio does not know servers from there. When a user wants to add one and you do not have the \`mcp_manage\` tool, tell them that the manager can send \`/mcp register <name> <url>\`; a server that needs an API key or a local command has to be added to \`mcp/servers.yaml\` by the operator, with the key in an environment variable. Never ask for a key in chat.
+Use an MCP server only through the tools you were given for it. If there are none, say that it is not connected (\`/mcp health\` shows why) instead of calling it with raw HTTP requests.
 Anvio tools are exposed over MCP as \`mcp__anvio__anvio_tools__<name>\` and channel tools as \`mcp__anvio__anvio_channel__<name>\`; call them by those exact names.
 Follow the agent persona and instructions below; they take precedence over generic Claude Code habits.`;
 
