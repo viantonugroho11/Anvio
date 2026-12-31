@@ -1,6 +1,8 @@
 import type {
+  AgentNotification,
   ApprovalRequestMessage,
   ChannelType,
+  InboundFile,
   OutboundAttachment,
   OutboundMessage,
   SessionStore,
@@ -9,6 +11,13 @@ import { BaseChannelAdapter } from './base-channel-adapter.js';
 import { stripMentionBeforeCommand } from './mentions.js';
 import { ReconnectScheduler, RecentIds } from './reconnect.js';
 import { ChannelSessionBridge } from './channel-session-bridge.js';
+import {
+  markdownToMrkdwn,
+  slackInboundContent,
+  slackMessageBody,
+  type SlackBlock,
+  type SlackMessageAttachment,
+} from './slack-format.js';
 
 export interface SlackChannelOptions {
   botToken: string;
@@ -52,7 +61,23 @@ interface SlackMessageEvent {
   ts?: string;
   bot_id?: string;
   channel_type?: string;
+  blocks?: SlackBlock[];
+  attachments?: SlackMessageAttachment[];
+  files?: SlackFile[];
 }
+
+interface SlackFile {
+  name?: string;
+  mimetype?: string;
+  size?: number;
+  is_external?: boolean;
+  url_private?: string;
+  url_private_download?: string;
+}
+
+/** Subtypes that are still a person writing; the others are edits, joins and the like. */
+const USER_SUBTYPES = new Set(['file_share', 'thread_broadcast']);
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 /**
  * Facts for the harness engagement gate (ADR 0032): did this message mention the bot,
@@ -99,16 +124,13 @@ export class SlackChannel extends BaseChannelAdapter {
   private readonly reconnect = new ReconnectScheduler('Slack', () => this.connect());
   private readonly seenEnvelopes = new RecentIds();
   private botUserId: Promise<string | undefined> | null = null;
-  /** chat.postMessage rejects anything past 40,000 chars with msg_too_long. */
-  protected readonly maxMessageLength = 40_000;
-  /**
-   * Slack has no typing indicator a normal bot can send. `users.setPresence`
-   * is unrelated, and `assistant.threads.setStatus` only accepts assistant
-   * threads — it rejects a regular channel outright and is itself being
-   * migrated to `agents.sessions.setStatus`. So progress on Slack is silent
-   * rather than a bubble per phase (issue #76).
-   */
+  private readonly userNames = new Map<string, string>();
+  /** What one `markdown` block takes; the text alone could be 40,000. */
+  protected readonly maxMessageLength = 12_000;
   protected readonly isLiveChatSurface = true;
+  protected readonly supportsNativeTyping = true;
+  /** Slack drops the status after two minutes without a message. */
+  protected readonly typingRefreshMs = 90_000;
 
   constructor(private readonly options: SlackChannelOptions) {
     super();
@@ -140,12 +162,44 @@ export class SlackChannel extends BaseChannelAdapter {
     // Slack had no chunking at all, so an over-limit reply threw and took the
     // whole run with it (issue #74).
     for (const chunk of this.chunkForDelivery(text)) {
-      await this.slackApi('chat.postMessage', {
-        channel: target.channelId,
-        thread_ts: target.threadTs,
-        text: chunk,
-      });
+      const { text: plain, blocks } = slackMessageBody(chunk);
+      const message = { channel: target.channelId, thread_ts: target.threadTs, text: plain };
+      try {
+        await this.slackApi('chat.postMessage', { ...message, blocks });
+      } catch (error) {
+        // For example a table with too many columns. Plainer text beats no answer.
+        if (!blocks || !/blocks/.test(String(error))) throw error;
+        await this.slackApi('chat.postMessage', message);
+      }
     }
+  }
+
+  async sendNotification(sessionId: string, notification: AgentNotification): Promise<void> {
+    // The base class writes the title as `*title*`, which is italic in Markdown.
+    await super.sendNotification(sessionId, { ...notification, title: `*${notification.title}*` });
+  }
+
+  async setTyping(sessionId: string, active: boolean): Promise<void> {
+    await super.setTyping(sessionId, active);
+    if (active) return;
+    // A message clears the status, but a turn can end without one.
+    await this.setThreadStatus(sessionId, '').catch(() => undefined);
+  }
+
+  protected async sendTypingSignal(sessionId: string): Promise<void> {
+    await this.setThreadStatus(sessionId, 'is thinking...');
+  }
+
+  /** Slack shows a status only inside a thread, as "<app name> <status>". */
+  private async setThreadStatus(sessionId: string, status: string): Promise<void> {
+    const session = await this.options.sessions.get(sessionId);
+    const target = session ? parseSlackTarget(session) : null;
+    if (!target?.threadTs) return;
+    await this.slackApi('assistant.threads.setStatus', {
+      channel_id: target.channelId,
+      thread_ts: target.threadTs,
+      status,
+    });
   }
 
   /** Needs the `files:write` bot scope; without it Slack answers `missing_scope`. */
@@ -184,7 +238,7 @@ export class SlackChannel extends BaseChannelAdapter {
       files: [{ id: ticket.file_id, title: attachment.filename }],
       channel_id: target.channelId,
       thread_ts: target.threadTs,
-      initial_comment: attachment.caption,
+      initial_comment: attachment.caption && markdownToMrkdwn(attachment.caption),
     });
   }
 
@@ -317,15 +371,20 @@ export class SlackChannel extends BaseChannelAdapter {
   }
 
   private async handleMessage(event: SlackMessageEvent): Promise<void> {
-    if (event.subtype || event.bot_id || !event.text || !event.user) return;
+    if (event.subtype && !USER_SUBTYPES.has(event.subtype)) return;
+    if (event.bot_id || !event.user) return;
+    const text = event.text ?? '';
+    const files = this.filesOf(event);
 
     const isDm = event.channel_type === 'im' || event.channel.startsWith('D');
     const botUserId = await this.resolveBotUserId();
-    const mentions = detectSlackMentions(event.text, botUserId);
-    const content = stripMentionBeforeCommand(
-      event.text,
-      botUserId && `<@${botUserId}(?:\\|[^>]*)?>`,
+    const mentions = detectSlackMentions(text, botUserId);
+    const content = slackInboundContent(
+      stripMentionBeforeCommand(text, botUserId && `<@${botUserId}(?:\\|[^>]*)?>`),
+      event.blocks,
+      event.attachments,
     );
+    if (!content && files.length === 0) return;
 
     // Addressed to the bot in a channel: answer in a thread under that message. Other
     // channel messages share one session, so a busy channel does not create one each.
@@ -351,7 +410,7 @@ export class SlackChannel extends BaseChannelAdapter {
       });
     }
 
-    const normalized = event.text.trim().toLowerCase();
+    const normalized = text.trim().toLowerCase();
     if (normalized === 'approve' || normalized === 'reject') {
       const pending = session.pendingApproval;
       if (pending && this.options.onApproval) {
@@ -366,8 +425,65 @@ export class SlackChannel extends BaseChannelAdapter {
       content,
       channel: 'slack',
       channelThreadId: threadId,
+      files,
+      ...(isDm ? {} : { describeSender: () => this.describeUser(event.user!) }),
       metadata: { isDm, topLevel, ...mentions },
     });
+  }
+
+  /** The name needs the `users:read` bot scope; the mention works without it. */
+  private async describeUser(id: string): Promise<string> {
+    let name = this.userNames.get(id);
+    if (!name) {
+      try {
+        // This method takes form encoding only, unlike the JSON ones in slackApi.
+        const res = await this.httpRequest(`${SLACK_API}/users.info`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${this.options.botToken}` },
+          body: new URLSearchParams({ user: id }),
+        });
+        const body = (await res.json()) as {
+          ok: boolean;
+          error?: string;
+          user?: { name?: string; profile?: { display_name?: string; real_name?: string } };
+        };
+        if (!body.ok) throw new Error(body.error ?? 'unknown');
+        const { name: handle, profile } = body.user ?? {};
+        name = profile?.display_name || profile?.real_name || handle;
+        if (name) this.userNames.set(id, name);
+      } catch (error) {
+        console.warn('[Slack] users.info failed:', error instanceof Error ? error.message : error);
+      }
+    }
+    // The id comes first, so a long or misleading name cannot hide it.
+    return name ? `<@${id}> ${name}` : `<@${id}>`;
+  }
+
+  private filesOf(event: SlackMessageEvent): InboundFile[] {
+    return (event.files ?? []).map((file) => ({
+      filename: file.name ?? 'file',
+      load: () => this.download(file),
+    }));
+  }
+
+  /** Needs the `files:read` bot scope. */
+  private async download(file: SlackFile): Promise<Uint8Array> {
+    const url = file.url_private_download ?? file.url_private;
+    // A remote file's URL is chosen by another app; the bot token must not go there.
+    if (!url || file.is_external || new URL(url).origin !== 'https://files.slack.com') {
+      throw new Error('Slack does not host this file');
+    }
+    if ((file.size ?? 0) > MAX_FILE_BYTES) throw new Error('Slack file is over 20 MB');
+    const res = await this.httpRequest(url, {
+      headers: { Authorization: `Bearer ${this.options.botToken}` },
+      redirect: 'manual',
+    });
+    // Without the scope, Slack answers with its sign-in page instead of the file.
+    const isPage = res.headers.get('content-type')?.startsWith('text/html');
+    if (!res.ok || (isPage && file.mimetype !== 'text/html')) {
+      throw new Error(`Slack file download failed: HTTP ${res.status}; check the files:read scope`);
+    }
+    return new Uint8Array(await res.arrayBuffer());
   }
 
   private async handleBlockActions(
