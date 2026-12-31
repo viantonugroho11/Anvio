@@ -38,7 +38,8 @@ export function createMentionOnlyCommand(harness: MentionOnlyPort): SlashCommand
       }
       const owner = await harness.getThreadOwner(channel, ctx.threadId);
       if (owner && owner !== ctx.userId) {
-        return { swallow: true, reply: `Thread is locked to ${mention(owner)}.` };
+        const who = mention(channel, owner, 'the person who started it');
+        return { swallow: true, reply: `Only ${who} can change this during their 1on1.` };
       }
       await harness.setMentionOnly(channel, ctx.threadId, sub === 'on');
       return {

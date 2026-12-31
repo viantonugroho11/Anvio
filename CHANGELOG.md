@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`/1on1` replies name the person** the thread is reserved for, and say how to end it. Channels that cannot show a name no longer get a raw id.
+
 ## [2.27.1] - 2026-12-31
 
 ### Fixed

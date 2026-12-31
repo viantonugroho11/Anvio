@@ -12,16 +12,22 @@ export interface ThreadOwnerPort {
   getThreadOwner(channel: ChannelType, threadId: string): Promise<string | undefined>;
 }
 
+/** Channels that show `<@id>` as a person's name; elsewhere it stays a raw id. */
+const MENTION_CHANNELS = new Set(['slack', 'discord']);
+
 /** Session user ids are `<channel>:<id>`; mentions need the bare platform id. */
-export function mention(userId: string): string {
+export function mention(channel: string, userId: string, fallback = 'someone else'): string {
+  if (!MENTION_CHANNELS.has(channel)) return fallback;
   return `<@${userId.includes(':') ? userId.slice(userId.indexOf(':') + 1) : userId}>`;
 }
+
+const NOT_ACTIVE = 'There is no 1on1 in this thread.';
 
 /** `/1on1 [on|off|status]` — lock a thread to the caller (ADR 0032). */
 export function createOneOnOneCommand(harness: ThreadOwnerPort): SlashCommand {
   return {
     name: '1on1',
-    description: 'Lock this thread to you: /1on1 [on|off|status]',
+    description: 'Talk to me alone in this thread: /1on1 [on|off|status]',
     scope: 'group',
     handler: async (ctx) => {
       if (UNSUPPORTED_CHANNELS.has(ctx.channel)) {
@@ -32,24 +38,38 @@ export function createOneOnOneCommand(harness: ThreadOwnerPort): SlashCommand {
       const owner = await harness.getThreadOwner(channel, ctx.threadId);
 
       if (sub === 'status') {
-        return { swallow: true, reply: owner ? `Thread locked to ${mention(owner)}.` : 'Thread is not locked.' };
+        if (!owner) return { swallow: true, reply: NOT_ACTIVE };
+        const who = mention(channel, owner, owner === ctx.userId ? 'you' : undefined);
+        return { swallow: true, reply: `🔒 1on1 with ${who}.` };
       }
       if (sub === 'off') {
-        if (!owner) return { swallow: true, reply: 'Thread is not locked.' };
+        if (!owner) return { swallow: true, reply: NOT_ACTIVE };
         if (owner !== ctx.userId) {
-          return { swallow: true, reply: `Only ${mention(owner)} can release this thread.` };
+          const who = mention(channel, owner, 'the person who started it');
+          return { swallow: true, reply: `Only ${who} can end this 1on1.` };
         }
         await harness.setThreadOwner(channel, ctx.threadId, null);
-        return { swallow: true, reply: 'Thread unlocked. Normal engagement rules apply.' };
+        const by = mention(channel, ctx.userId, '');
+        return {
+          swallow: true,
+          reply: `🔓 1on1 ended${by && ` by ${by}`}. Anyone can talk to me in this thread again.`,
+        };
       }
       if (sub !== 'on') {
         return { swallow: true, reply: 'Usage: /1on1 [on|off|status]' };
       }
       if (owner && owner !== ctx.userId) {
-        return { swallow: true, reply: `Thread already locked to ${mention(owner)}.` };
+        const who = mention(channel, owner);
+        return { swallow: true, reply: `This thread is already a 1on1 with ${who}.` };
       }
       await harness.setThreadOwner(channel, ctx.threadId, ctx.userId);
-      return { swallow: true, reply: 'Thread locked to you. Others are ignored until `/1on1 off`.' };
+      const who = mention(channel, ctx.userId, 'you');
+      // Slack keeps a message that starts with `/` for itself.
+      const end = channel === 'slack' ? 'mention me with `/1on1 off`' : 'send `/1on1 off`';
+      return {
+        swallow: true,
+        reply: `🔒 1on1 with ${who}. I won't answer anyone else in this thread. To end it, ${end}.`,
+      };
     },
   };
 }
