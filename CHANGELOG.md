@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.26.1] - 2026-12-31
+
 ### Security
 
 - **Typing `approve` in Slack follows the approver policy.** It was applied without checking who wrote it.
