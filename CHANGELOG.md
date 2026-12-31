@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.27.0] - 2026-12-31
+
 ### Added
 
 - **`/mcp register <name> <url>` and `/mcp connect <name>`** let the manager add remote MCP servers and turn them on from chat, with an OAuth login where the server needs one. No restart.
