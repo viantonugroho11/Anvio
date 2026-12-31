@@ -326,6 +326,9 @@ export async function registerGatewayWorker(
             await channelHub.setTyping?.(channel as ChannelType, sessionId, true);
             try {
               for await (const chunk of runtime.stream(session, agent, input)) {
+                if (chunk.type === 'activity') {
+                  channelHub.setActivity?.(channel as ChannelType, sessionId, chunk.activity);
+                }
                 if (chunk.type === 'progress') {
                   await eventBus.publishCore(
                     EventSubjects.AGENT_RUN_PROGRESS,

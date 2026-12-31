@@ -64,6 +64,8 @@ export interface HarnessGatewayPort {
   readonly policy: SoulPolicy;
 
   handleInbound(envelope: InboundEnvelope): Promise<InboundGateResult>;
+  /** Who locked the thread with `/1on1`. */
+  getThreadOwner?(channel: ChannelType, threadId: string): Promise<string | undefined>;
   shouldSuppressRawOutput(channel: ChannelType): boolean;
   createOutputPort(sessionId: string, channel: ChannelType): HarnessOutputPort;
   authorizeApproval(sessionId: string, requestId: string, userId: string): Promise<ApprovalResolveOutcome>;

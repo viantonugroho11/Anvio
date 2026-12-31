@@ -86,6 +86,11 @@ export interface ChannelAdapter {
    */
   setTyping?(sessionId: string, active: boolean): Promise<void>;
   /**
+   * Say what the agent does while the indicator shows, or that it thinks when
+   * `activity` is undefined. Must return at once: the turn waits for it.
+   */
+  setActivity?(sessionId: string, activity: string | undefined): void;
+  /**
    * Upload a file into the conversation. Optional — adapters without file support
    * omit it. Must throw when the file was not delivered, so the agent never tells
    * the user about an attachment that is not there.
@@ -113,6 +118,8 @@ export interface ChannelHubPort {
   ): Promise<void>;
   /** Forwards to the adapter's `setTyping` when it has one; no-op otherwise. */
   setTyping?(channel: ChannelType, sessionId: string, active: boolean): Promise<void>;
+  /** Forwards to the adapter's `setActivity` when it has one; no-op otherwise. */
+  setActivity?(channel: ChannelType, sessionId: string, activity: string | undefined): void;
   /** Unlike the other sends, throws when the channel cannot deliver files. */
   sendAttachment?(
     channel: ChannelType,

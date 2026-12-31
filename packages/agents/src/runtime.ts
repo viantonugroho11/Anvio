@@ -397,8 +397,10 @@ export class DefaultAgentRuntime implements AgentRuntime {
         let roundStep = await round.next();
         while (!roundStep.done) {
           yield* this.progress(session.id, roundStep.value.phase);
+          yield { type: 'activity', activity: roundStep.value.activity };
           roundStep = await round.next();
         }
+        yield { type: 'activity' };
         const { toolMessages, pendingApproval } = roundStep.value;
         messages.push(assistantTurn, ...toolMessages);
 

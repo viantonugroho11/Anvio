@@ -82,6 +82,10 @@ export class ChannelHub implements ChannelHubPort {
     await adapter.setTyping(sessionId, active);
   }
 
+  setActivity(channel: ChannelType, sessionId: string, activity: string | undefined): void {
+    this.adapters.get(channel)?.setActivity?.(sessionId, activity);
+  }
+
   async sendAttachment(
     channel: ChannelType,
     sessionId: string,

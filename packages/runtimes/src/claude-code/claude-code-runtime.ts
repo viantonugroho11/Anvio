@@ -18,6 +18,7 @@ import {
 } from '../shared/session-history.js';
 import { createAnvioMcpServer, mcpToolName } from './claude-code-tool-bridge.js';
 import { ClaudeCodeSessionCompactor, ContextGauge } from './claude-code-compaction.js';
+import { ActivityTracker } from './claude-code-activity.js';
 import { summarizeToolCall, VendorToolWatcher } from './claude-code-tool-watcher.js';
 import {
   buildClaudeCodeAgentEnv,
@@ -427,6 +428,7 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
     let emitted = false;
     const tools = this.watchTools(request);
     const gauge = new ContextGauge();
+    const activities = new ActivityTracker();
 
     const iterator = this.runQuery({
       prompt: escapeSdkSlashPrompt(buildResumeAwarePrompt(request, resume)),
@@ -453,6 +455,8 @@ export class ClaudeCodeRuntimeProvider implements RuntimeProvider {
       const message = next.value;
       await tools?.see(message);
       gauge.see(message);
+      const activity = activities.see(message);
+      if (activity) yield activity;
 
       const delta = extractStreamDelta(message);
       if (delta) {

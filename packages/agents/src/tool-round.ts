@@ -1,4 +1,5 @@
 import {
+  describeToolActivity,
   isReadOnlyTool,
   type BuiltinToolResult,
   type ChatMessage,
@@ -82,7 +83,7 @@ export interface ToolRoundResult {
   pendingApproval?: PendingToolApproval;
 }
 
-export type ToolRoundEvent = { type: 'progress'; phase: string };
+export type ToolRoundEvent = { type: 'progress'; phase: string; activity?: string };
 
 /**
  * Run one round of tool calls: side-effecting calls one at a time in order,
@@ -110,7 +111,11 @@ export async function* executeToolRound(
   let index = 0;
   for (const batch of batches) {
     signal?.throwIfAborted();
-    yield { type: 'progress', phase: `Running ${batch.map((c) => c.name).join(', ')}` };
+    yield {
+      type: 'progress',
+      phase: `Running ${batch.map((c) => c.name).join(', ')}`,
+      activity: describeToolActivity(batch[0]!.name, batch[0]!.arguments),
+    };
     // Read-only batches run concurrently; results are still consumed in call
     // order so messages, approval handling and skips match the sequential loop.
     const results = await Promise.all(
