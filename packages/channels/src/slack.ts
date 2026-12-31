@@ -1,6 +1,7 @@
 import type {
   AgentNotification,
   ApprovalRequestMessage,
+  ApprovalResolveOutcome,
   ChannelType,
   InboundFile,
   OutboundAttachment,
@@ -12,6 +13,7 @@ import { stripMentionBeforeCommand } from './mentions.js';
 import { ReconnectScheduler, RecentIds } from './reconnect.js';
 import { ChannelSessionBridge } from './channel-session-bridge.js';
 import {
+  escapeText,
   markdownToMrkdwn,
   slackInboundContent,
   slackMessageBody,
@@ -33,7 +35,7 @@ export interface SlackChannelOptions {
     requestId: string,
     approved: boolean,
     userId?: string,
-  ) => Promise<import('@anvio/core').ApprovalResolveOutcome>;
+  ) => Promise<ApprovalResolveOutcome>;
 }
 
 interface SlackTarget {
@@ -49,7 +51,7 @@ interface SlackSocketEnvelope {
     event?: SlackMessageEvent;
     actions?: Array<{ action_id: string }>;
     channel?: { id: string };
-    message?: { thread_ts?: string; ts?: string };
+    message?: { thread_ts?: string; ts?: string; text?: string; blocks?: Array<{ type?: string }> };
     user?: { id?: string };
   };
 }
@@ -101,6 +103,25 @@ export function detectSlackMentions(
 }
 
 const SLACK_API = 'https://slack.com/api';
+
+function approvalResult(
+  status: ApprovalResolveOutcome['status'],
+  approved: boolean,
+  user: string,
+): string {
+  switch (status) {
+    case 'resolved':
+      return approved ? `✅ Approved by <@${user}>` : `🚫 Rejected by <@${user}>`;
+    case 'not_authorized':
+      return '⛔ You are not an approver for this action.';
+    case 'already_resolved':
+      return '☑️ Already decided.';
+    case 'expired':
+      return '⏰ Expired.';
+    default:
+      return '⚠️ No longer pending.';
+  }
+}
 
 function threadKey(channelId: string, threadTs?: string): string {
   return threadTs ? `channel:${channelId}:thread:${threadTs}` : `channel:${channelId}`;
@@ -320,7 +341,7 @@ export class SlackChannel extends BaseChannelAdapter {
           type: 'section',
           text: {
             type: 'mrkdwn',
-            text: `⚠️ *Approval required*\nTool: \`${request.toolName}\`\n${request.reason}`,
+            text: `⚠️ *Approval required*\nTool: \`${request.toolName}\`\n${escapeText(request.reason)}`,
           },
         },
         {
@@ -410,11 +431,13 @@ export class SlackChannel extends BaseChannelAdapter {
       if (!this.seenEnvelopes.add(envelope.envelope_id)) return;
     }
 
+    // Button clicks have an envelope type of their own; as `events_api` they never arrive.
+    if (envelope.type === 'interactive' && envelope.payload?.type === 'block_actions') {
+      await this.handleBlockActions(envelope.payload);
+      return;
+    }
+
     if (envelope.type === 'events_api' && envelope.payload) {
-      if (envelope.payload.type === 'block_actions') {
-        await this.handleBlockActions(envelope.payload);
-        return;
-      }
       const event = envelope.payload.event;
       if (event?.type === 'message') {
         await this.handleMessage(event);
@@ -474,7 +497,14 @@ export class SlackChannel extends BaseChannelAdapter {
     if (normalized === 'approve' || normalized === 'reject') {
       const pending = session.pendingApproval;
       if (pending && this.options.onApproval) {
-        await this.options.onApproval(session.id, pending.id, normalized === 'approve');
+        const approved = normalized === 'approve';
+        // With the sender, or the approver policy is not applied at all.
+        const outcome = await this.options.onApproval(session.id, pending.id, approved, userId);
+        await this.slackApi('chat.postMessage', {
+          channel: event.channel,
+          thread_ts: threadTs,
+          text: approvalResult(outcome.status, approved, event.user),
+        });
         return;
       }
     }
@@ -553,14 +583,44 @@ export class SlackChannel extends BaseChannelAdapter {
     if (!action?.action_id || !this.options.onApproval) return;
 
     const [verb, requestId] = action.action_id.split(':');
-    if (!requestId) return;
+    if (!requestId || (verb !== 'approve' && verb !== 'reject')) return;
 
     const channelId = payload.channel?.id;
-    if (!channelId) return;
+    const user = payload.user?.id;
+    // Without a user the approver policy could not be applied.
+    if (!channelId || !user) return;
 
-    const threadId = threadKey(channelId, payload.message?.thread_ts);
+    const { message } = payload;
+    const threadId = threadKey(channelId, message?.thread_ts);
     const session = await this.options.sessionBridge.resolveOrCreate('slack', threadId);
-    const slackUser = payload.user?.id ? `slack:${payload.user.id}` : undefined;
-    await this.options.onApproval(session.id, requestId, verb === 'approve', slackUser);
+    const approved = verb === 'approve';
+    const { status } = await this.options.onApproval(
+      session.id,
+      requestId,
+      approved,
+      `slack:${user}`,
+    );
+    const result = approvalResult(status, approved, user);
+
+    // Someone else may still approve, so the buttons stay and only the clicker is told.
+    if (status === 'not_authorized') {
+      await this.slackApi('chat.postEphemeral', {
+        channel: channelId,
+        thread_ts: message?.thread_ts,
+        user,
+        text: result,
+      });
+      return;
+    }
+    if (!message?.ts) return;
+    await this.slackApi('chat.update', {
+      channel: channelId,
+      ts: message.ts,
+      text: `${message.text ?? ''}\n${result}`.trim(),
+      blocks: [
+        ...(message.blocks ?? []).filter((block) => block.type !== 'actions'),
+        { type: 'context', elements: [{ type: 'mrkdwn', text: result }] },
+      ],
+    });
   }
 }

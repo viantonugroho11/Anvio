@@ -163,7 +163,7 @@ export interface CreateChannelHubOptions {
  * fallback must NOT also fire for them — otherwise the user sees it twice.
  * Everything else gets the thread message below.
  */
-export const CHANNELS_WITH_NATIVE_APPROVAL_FEEDBACK = new Set<ChannelType>(['telegram']);
+export const CHANNELS_WITH_NATIVE_APPROVAL_FEEDBACK = new Set<ChannelType>(['telegram', 'slack']);
 
 /**
  * Human-readable reason posted back to the channel when an approval tap cannot

@@ -19,7 +19,7 @@ const INLINE = new RegExp(
 );
 
 /** `&`, `<` and `>` are control characters in mrkdwn; unescaped, `<!channel>` pings everyone. */
-function escapeText(text: string): string {
+export function escapeText(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 

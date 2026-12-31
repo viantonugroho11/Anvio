@@ -108,4 +108,32 @@ describe('RuntimeRoutingAgentRuntime', () => {
 
     expect(seen).toEqual(['PERSONA PROMPT', undefined]);
   });
+
+  it('tells a vendor runtime what the human decided, which has no checkpoint to resume', async () => {
+    const seen: string[] = [];
+    const factory = {
+      get: () => ({
+        isConfigured: () => true,
+        async *stream(request: { input: { content: string } }) {
+          seen.push(request.input.content);
+          yield { type: 'done' };
+        },
+      }),
+    };
+    const local = { ...createMockLocalRuntime(), buildSystemPrompt: async () => '' };
+    const runtime = new RuntimeRoutingAgentRuntime(local as never, factory as never);
+    for (const provider of ['claude-code', 'local'] as const) {
+      for (const approved of [true, false]) {
+        const input = { content: '', metadata: { resumeDecision: { requestId: 'r1', approved } } };
+        const events = runtime.stream(session, mockAgent({ provider, fallbacks: [] }), input);
+        for await (const event of events) expect(event.type).toBe('done');
+      }
+    }
+    expect(seen).toEqual([
+      expect.stringMatching(/granted .*r1/),
+      expect.stringMatching(/denied .*r1/),
+      '',
+      '',
+    ]);
+  });
 });

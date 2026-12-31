@@ -15,6 +15,8 @@ function setup(
     slack?: Record<string, unknown>;
     reply?: (call: Call) => Response | undefined;
     threadOwner?: (threadId: string) => Promise<string | undefined>;
+    onApproval?: (...args: unknown[]) => Promise<{ status: string }>;
+    pendingApproval?: { id: string };
   } = {},
 ) {
   const calls: Call[] = [];
@@ -33,6 +35,7 @@ function setup(
   const session = {
     id: 's1',
     metadata: { slack: options.slack ?? { channelId: 'C1', threadTs: '1.2' } },
+    pendingApproval: options.pendingApproval,
   };
   const slack = new SlackChannel({
     botToken: 'xoxb-test',
@@ -40,6 +43,7 @@ function setup(
     sessionBridge: { resolveOrCreate: async () => session },
     sessions: { get: async () => session, update: async () => session },
     threadOwner: options.threadOwner,
+    onApproval: options.onApproval,
   } as unknown as ConstructorParameters<typeof SlackChannel>[0]);
   const received: InboundMessage[] = [];
   slack.onMessage(async (message) => {
@@ -310,5 +314,58 @@ describe('Slack files', () => {
     const { received, receive } = setup();
     await receive({ subtype, text: 'hi' });
     expect(received).toEqual([]);
+  });
+});
+
+describe('Slack approvals', () => {
+  const section = { type: 'section', text: { type: 'mrkdwn', text: 'Tool' } };
+  const click = (slack: SlackChannel, action = 'approve:r1') =>
+    (slack as unknown as { handleSocketMessage(raw: string): Promise<void> }).handleSocketMessage(
+      JSON.stringify({
+        type: 'interactive',
+        payload: {
+          type: 'block_actions',
+          user: { id: 'U1' },
+          channel: { id: 'C1' },
+          message: {
+            ts: '9.0',
+            thread_ts: '1.2',
+            text: 'Ask',
+            blocks: [section, { type: 'actions' }],
+          },
+          actions: [{ action_id: action }],
+        },
+      }),
+    );
+
+  it.each([
+    ['approve:r1', true, '✅ Approved by <@U1>'],
+    ['reject:r1', false, '🚫 Rejected by <@U1>'],
+  ])('%s decides it and replaces the buttons', async (action, approved, text) => {
+    const onApproval = vi.fn(async () => ({ status: 'resolved' }));
+    const { slack, calls } = setup({ onApproval });
+    await click(slack, action);
+    expect(onApproval).toHaveBeenCalledExactlyOnceWith('s1', 'r1', approved, 'slack:U1');
+    expect(calls.map((c) => [c.method, c.body])).toEqual([
+      [
+        'chat.update',
+        { channel: 'C1', ts: '9.0', text: `Ask\n${text}`, blocks: [section, mark(text)] },
+      ],
+    ]);
+  });
+
+  it('keeps the buttons and tells only the clicker when they may not decide', async () => {
+    const { slack, calls } = setup({ onApproval: async () => ({ status: 'not_authorized' }) });
+    await click(slack);
+    expect(calls.map((c) => c.method)).toEqual(['chat.postEphemeral']);
+    expect(calls[0]!.body).toMatchObject({ user: 'U1', thread_ts: '1.2' });
+  });
+
+  it('applies the approver policy to a typed decision', async () => {
+    const onApproval = vi.fn(async () => ({ status: 'not_authorized' }));
+    const { calls, receive } = setup({ onApproval, pendingApproval: { id: 'r1' } });
+    await receive({ text: 'approve', thread_ts: '1.2' });
+    expect(onApproval).toHaveBeenCalledExactlyOnceWith('s1', 'r1', true, 'slack:U1');
+    expect(calls.at(-1)!.body.text).toMatch(/not an approver/);
   });
 });
