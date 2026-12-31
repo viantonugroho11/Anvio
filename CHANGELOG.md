@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.26.0] - 2026-12-31
+
 ### Added
 
 - **The Slack status says what the agent does**, such as "is running curl to api.github.com..." or "is using search from jira (MCP)...", instead of only "is thinking...". It never shows the full command.
