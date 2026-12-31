@@ -374,6 +374,7 @@ Built-in commands, generated from workspace content at platform boot:
 | `/souls`, `/soul <slug>` | `workspace/souls/*.md` (via SoulService) |
 | `/goals [--status active\|completed\|paused]`, `/goal <slug>` | goal engine |
 | `/mcp [list\|health]` | MCP integration registry + bridge |
+| `/mcp register <name> <url>`, `/mcp connect <name>` | Add a remote MCP server, or turn one on, from chat; only for the manager in SOUL.md. A server with an OAuth login answers with a link to open. Local commands and API keys still go in `mcp/servers.yaml` |
 | `/sessions` | recent sessions from the session store |
 | `/channels` | live channel adapter health probe |
 | `/automations` | automation/cron engine |

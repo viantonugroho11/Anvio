@@ -57,6 +57,14 @@ export class IntegrationRegistry {
     });
   }
 
+  /** Change single settings of a registered server and keep the rest of its entry as written. */
+  async patch(id: string, change: Partial<Pick<McpServerSpec, 'enabled' | 'auth'>>): Promise<void> {
+    await this.editRaw((servers) => {
+      if (!servers[id]) throw new Error(`Unknown server: ${id}`);
+      servers[id] = { ...servers[id], ...change };
+    });
+  }
+
   /** Remove a server; returns false when it was not registered. */
   async remove(id: string): Promise<boolean> {
     const config = this.config ?? (await this.load());
