@@ -36,7 +36,7 @@ function setup(opts: {
 
 describe('createApprovalHandler — channel-agnostic approval feedback', () => {
   it('posts the reason to the originating channel for an unauthorized tap (any channel)', async () => {
-    for (const channel of ['discord', 'slack', 'whatsapp', 'teams', 'matrix'] as const) {
+    for (const channel of ['discord', 'whatsapp', 'teams', 'matrix'] as const) {
       const { handler, sendMessage } = setup({ harnessOutcome: { status: 'not_authorized' }, channel });
       const outcome = await handler('s1', 'r1', true, `${channel}:9`);
 

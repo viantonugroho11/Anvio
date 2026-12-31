@@ -241,7 +241,7 @@ Features:
 - **Socket Mode** — no public webhook URL required (local-first friendly)
 - Slack thread `thread_ts` maps to agent session
 - A mention or a slash command in a channel is answered in a thread under that message; other channel messages are not answered unless the profile has `engageOn: always`
-- Block Kit Approve/Reject buttons
+- Block Kit Approve/Reject buttons, for the people under `## Approvers` in the SOUL.md; turn on Interactivity in the Slack app settings
 - Answers keep their Markdown formatting, including headings, lists, code and tables
 - A status in the thread while the agent works: "is thinking...", or what it does, such as "is running curl to api.github.com..." or "is using search from jira (MCP)...". It shows the program, host, file or tool name, never the full command. Slack has no status outside a thread, so a direct message shows none
 - In a channel the agent sees who wrote each message

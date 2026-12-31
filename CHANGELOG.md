@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Typing `approve` in Slack follows the approver policy.** It was applied without checking who wrote it.
+
+### Fixed
+
+- **The Approve and Reject buttons work in Slack.** Clicks were received and dropped. The message now shows who decided and loses its buttons.
+- **Agents on vendor runtimes, such as Claude Code, learn the decision** on an approval they asked for. They got an empty message.
+
 ## [2.26.0] - 2026-12-31
 
 ### Added

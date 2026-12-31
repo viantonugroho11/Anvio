@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LearningEngine } from '@anvio/learning';
-import { ToolGateway } from '@anvio/tools';
+import { DEFAULT_TOOL_GATEWAY_YAML, ToolGateway } from '@anvio/tools';
 import { KnowledgeBaseStore, KnowledgeIngestEngine } from '@anvio/knowledge';
 import { createMemoryProvider } from '@anvio/memory';
 import { FilesystemStorageProvider } from '@anvio/storage';
@@ -8,6 +8,8 @@ import { Workspace } from '@anvio/workspace';
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs/promises';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 
 describe('Phase H — Learning, Tools, Knowledge', () => {
   async function learningEngine(prefix: string) {
@@ -59,13 +61,22 @@ describe('Phase H — Learning, Tools, Knowledge', () => {
   it('tool gateway lists and runs web_fetch', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'anvio-h-tools-'));
     await Workspace.init(tmp);
-    const gateway = await ToolGateway.load(tmp);
-    expect(gateway.listTools()).toContain('anvio_tools__web_fetch');
-    const result = await gateway.call({
-      name: 'anvio_tools__web_fetch',
-      arguments: { url: 'https://example.com' },
-    });
-    expect(result.status).toBe('completed');
+    // A local page: a real one made a release fail when the network did.
+    const config = DEFAULT_TOOL_GATEWAY_YAML.replace('allowHosts: []', "allowHosts: ['127.0.0.1']");
+    await fs.mkdir(path.join(tmp, 'tools'), { recursive: true });
+    await fs.writeFile(path.join(tmp, 'tools/gateway.yaml'), config);
+    const server = http.createServer((_req, res) => res.end('<p>hello</p>'));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const gateway = await ToolGateway.load(tmp);
+      expect(gateway.listTools()).toContain('anvio_tools__web_fetch');
+      const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+      const result = await gateway.call({ name: 'anvio_tools__web_fetch', arguments: { url } });
+      expect(result).toMatchObject({ status: 'completed', output: { url, content: ' hello ' } });
+    } finally {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 
   it('knowledge ingest synthesizes wiki from raw', async () => {
@@ -77,7 +88,10 @@ describe('Phase H — Learning, Tools, Knowledge', () => {
     const result = await ingest.ingest('playbook');
     expect(result.rawCount).toBe(1);
     expect(result.wikiFiles).toHaveLength(1);
-    const wiki = await fs.readFile(path.join(store.wikiDir('playbook'), result.wikiFiles[0]!), 'utf-8');
+    const wiki = await fs.readFile(
+      path.join(store.wikiDir('playbook'), result.wikiFiles[0]!),
+      'utf-8',
+    );
     expect(wiki).toContain('Deployment');
   });
 

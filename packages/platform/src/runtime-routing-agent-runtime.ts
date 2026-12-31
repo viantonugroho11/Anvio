@@ -69,11 +69,22 @@ export class RuntimeRoutingAgentRuntime implements AgentRuntime {
     const request: RuntimeRequest = { session, agent, input };
     const primary = agent.spec.runtime?.provider ?? this.defaultRuntime;
     if (primary === 'local') return request;
+    const decision = input.metadata?.resumeDecision as ApprovalDecision | undefined;
+    if (decision && !input.content) {
+      // The local runtime resumes from its checkpoint. A vendor runtime has none: it got
+      // an empty prompt and never learned what the human decided.
+      request.input = {
+        ...input,
+        content: decision.approved
+          ? `Human approval granted for your approval request ${decision.requestId}. Proceed with it.`
+          : `Human approval denied for your approval request ${decision.requestId}. Do not proceed with it.`,
+      };
+    }
     try {
       request.systemPrompt = await this.local.buildSystemPrompt(
         agent,
         session.userId,
-        input.content,
+        request.input.content,
         session.id,
       );
     } catch {
