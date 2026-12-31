@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-12-31
+
 ### Added
 
 - **Slack shows "is thinking..." in the thread** while the agent works.
