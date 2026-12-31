@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Agents on Claude Code point users to `/mcp`** to add an MCP server. They wrote it to a Claude Code settings file, called it registered, and then tried to reach it with raw HTTP requests.
+
 ## [2.27.0] - 2026-12-31
 
 ### Added
