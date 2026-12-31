@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The Slack status says what the agent does**, such as "is running curl to api.github.com..." or "is using search from jira (MCP)...", instead of only "is thinking...". It never shows the full command.
+- **Slack answers in a thread carry a mark:** `🤖 Agent identity`, or `🔒 1on1 with @person` while `/1on1` locks the thread.
+
 ## [2.25.0] - 2026-12-31
 
 ### Added

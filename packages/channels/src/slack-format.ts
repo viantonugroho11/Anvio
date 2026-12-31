@@ -120,10 +120,18 @@ export function markdownToMrkdwn(markdown: string): string {
   return out.join('\n');
 }
 
+type SlackOutboundBlock =
+  | { type: 'markdown'; text: string }
+  | { type: 'section'; expand: true; text: { type: 'mrkdwn'; text: string } }
+  | { type: 'context'; elements: Array<{ type: 'mrkdwn'; text: string }> };
+
 export interface SlackMessageBody {
   text: string;
-  blocks?: Array<{ type: 'markdown'; text: string }>;
+  blocks?: SlackOutboundBlock[];
 }
+
+/** What one `section` block takes. */
+const MAX_SECTION_LENGTH = 3000;
 
 /**
  * The `markdown` block renders headings, lists, code and tables natively. Slack does not
@@ -134,6 +142,22 @@ export function slackMessageBody(markdown: string): SlackMessageBody {
   const prose = markdown.replace(/(`{3,}|~{3,})[\s\S]*?\1/g, '').replace(/`[^`\n]*`/g, '');
   if (/<[@#][A-Z0-9]+(\|[^>]*)?>/.test(prose)) return { text };
   return { text, blocks: [{ type: 'markdown', text: markdown }] };
+}
+
+/** Adds a small grey line under the message. */
+export function withFootnote(body: SlackMessageBody, footnote: string): SlackMessageBody {
+  const context = {
+    type: 'context' as const,
+    elements: [{ type: 'mrkdwn' as const, text: footnote }],
+  };
+  if (body.blocks) return { ...body, blocks: [...body.blocks, context] };
+  if (body.text.length > MAX_SECTION_LENGTH) return { text: `${body.text}\n\n${footnote}` };
+  const section = {
+    type: 'section' as const,
+    expand: true as const,
+    text: { type: 'mrkdwn' as const, text: body.text },
+  };
+  return { text: body.text, blocks: [section, context] };
 }
 
 export interface SlackElement {

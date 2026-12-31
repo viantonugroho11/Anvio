@@ -80,3 +80,22 @@ describe('tools that Claude Code runs itself', () => {
     error.mockRestore();
   });
 });
+
+describe('what Claude Code does right now', () => {
+  it('follows its tools, sub-agents included, and goes back to thinking', async () => {
+    const { stream } = setup([
+      use('1', 'Task'),
+      use('2', 'Read', { file_path: '/a/b.ts' }, '1'),
+      result('2', 'text', false, '1'),
+      result('1', 'report'),
+      use('3', 'mcp__anvio__anvio_channel__reply', { text: 'hi' }),
+    ]);
+    const events = (await stream()).filter((e) => e.type === 'activity');
+    expect(events.map((e) => e.activity)).toEqual([
+      'working with another agent',
+      'reading b.ts',
+      'working with another agent',
+      undefined,
+    ]);
+  });
+});

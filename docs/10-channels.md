@@ -243,8 +243,9 @@ Features:
 - A mention or a slash command in a channel is answered in a thread under that message; other channel messages are not answered unless the profile has `engageOn: always`
 - Block Kit Approve/Reject buttons
 - Answers keep their Markdown formatting, including headings, lists, code and tables
-- An "is thinking..." status in the thread while the agent works. Slack has no status outside a thread, so a direct message shows none
+- A status in the thread while the agent works: "is thinking...", or what it does, such as "is running curl to api.github.com..." or "is using search from jira (MCP)...". It shows the program, host, file or tool name, never the full command. Slack has no status outside a thread, so a direct message shows none
 - In a channel the agent sees who wrote each message
+- Each answer in a thread ends with a small mark: `🤖 Agent identity`, or `🔒 1on1 with @person` while `/1on1` locks the thread
 - The agent reads tables, shared messages and attached files
 
 Optional bot scopes (reinstall the app after adding one):

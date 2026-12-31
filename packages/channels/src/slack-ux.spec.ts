@@ -11,7 +11,11 @@ interface Call {
 }
 
 function setup(
-  options: { slack?: Record<string, unknown>; reply?: (call: Call) => Response | undefined } = {},
+  options: {
+    slack?: Record<string, unknown>;
+    reply?: (call: Call) => Response | undefined;
+    threadOwner?: (threadId: string) => Promise<string | undefined>;
+  } = {},
 ) {
   const calls: Call[] = [];
   vi.stubGlobal(
@@ -35,6 +39,7 @@ function setup(
     appToken: 'xapp-test',
     sessionBridge: { resolveOrCreate: async () => session },
     sessions: { get: async () => session, update: async () => session },
+    threadOwner: options.threadOwner,
   } as unknown as ConstructorParameters<typeof SlackChannel>[0]);
   const received: InboundMessage[] = [];
   slack.onMessage(async (message) => {
@@ -57,6 +62,58 @@ afterEach(() => {
 
 const done = (content: string) => ({ sessionId: 's1', type: 'done' as const, content });
 
+const mark = (text: string) => ({ type: 'context', elements: [{ type: 'mrkdwn', text }] });
+
+describe('Slack identity mark', () => {
+  it('names the owner of a locked thread', async () => {
+    const threadOwner = vi.fn(async () => 'slack:U9');
+    const { slack, calls } = setup({ threadOwner });
+    await slack.sendMessage('s1', done('Hi'));
+    expect(threadOwner).toHaveBeenCalledWith('channel:C1:thread:1.2');
+    expect(calls[0]!.body.blocks).toEqual([
+      { type: 'markdown', text: 'Hi' },
+      mark(':lock: 1on1 with <@U9>'),
+    ]);
+    expect(calls[0]!.body.text).toBe('Hi');
+  });
+
+  it('keeps mentions working in the answer', async () => {
+    const { slack, calls } = setup();
+    await slack.sendMessage('s1', done('Hi <@U2>'));
+    expect(calls[0]!.body.blocks).toEqual([
+      { type: 'section', expand: true, text: { type: 'mrkdwn', text: 'Hi <@U2>' } },
+      mark(':robot_face: Agent identity'),
+    ]);
+  });
+
+  it('is a last line when the text is too long for a section', async () => {
+    const { slack, calls } = setup();
+    await slack.sendMessage('s1', done(`<@U2> ${'a'.repeat(3000)}`));
+    expect(calls[0]!.body.blocks).toBeUndefined();
+    expect(calls[0]!.body.text).toMatch(/a\n\n:robot_face: Agent identity$/);
+  });
+
+  it('marks only the last part of a long answer', async () => {
+    const { slack, calls } = setup();
+    await slack.sendMessage('s1', done('word '.repeat(4000)));
+    const marked = calls.map((c) => JSON.stringify(c.body.blocks).includes('Agent identity'));
+    expect(marked).toEqual([false, true]);
+  });
+
+  it('is left out outside a thread', async () => {
+    const { slack, calls } = setup({ slack: { channelId: 'D1' } });
+    await slack.sendMessage('s1', done('Hi'));
+    expect(calls[0]!.body.blocks).toEqual([{ type: 'markdown', text: 'Hi' }]);
+  });
+
+  it('is left out, not wrong, when the lock cannot be read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { slack, calls } = setup({ threadOwner: () => Promise.reject(new Error('disk')) });
+    await slack.sendMessage('s1', done('Hi'));
+    expect(calls[0]!.body.blocks).toEqual([{ type: 'markdown', text: 'Hi' }]);
+  });
+});
+
 describe('Slack answers', () => {
   it('sends a Markdown block into the thread', async () => {
     const { slack, calls } = setup();
@@ -66,7 +123,7 @@ describe('Slack answers', () => {
         channel: 'C1',
         thread_ts: '1.2',
         text: '*Hi*',
-        blocks: [{ type: 'markdown', text: '**Hi**' }],
+        blocks: [{ type: 'markdown', text: '**Hi**' }, mark(':robot_face: Agent identity')],
       },
     ]);
   });
@@ -108,6 +165,40 @@ describe('Slack status', () => {
     expect(calls[0]!.body).toMatchObject({ channel_id: 'C1', thread_ts: '1.2' });
   });
 
+  it('says what the agent does, then that it thinks again', async () => {
+    const { slack, calls } = setup();
+    await slack.setTyping('s1', true);
+    for (const activity of ['running curl to api.github.com', undefined]) {
+      slack.setActivity('s1', activity);
+      await vi.waitFor(() =>
+        expect(calls.at(-1)!.body.status).toBe(`is ${activity ?? 'thinking'}...`),
+      );
+    }
+    expect(calls).toHaveLength(3);
+    expect(calls[1]!.body.loading_messages).toEqual(['is running curl to api.github.com...']);
+  });
+
+  it('skips statuses that are already outdated and clears last', async () => {
+    let release = () => {};
+    const blocked = new Promise<void>((resolve) => (release = resolve));
+    const { slack, calls } = setup();
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+      const response = await answer(...args);
+      await blocked;
+      return response;
+    });
+    const started = slack.setTyping('s1', true);
+    slack.setActivity('s1', 'reading a.ts');
+    slack.setActivity('s1', 'reading b.ts');
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    const stopped = slack.setTyping('s1', false);
+    release();
+    await Promise.all([started, stopped]);
+    expect(calls.at(-1)!.body.status).toBe('');
+    expect(calls).toHaveLength(2);
+  });
+
   it('does nothing outside a thread', async () => {
     const { slack, calls } = setup({ slack: { channelId: 'D1' } });
     await slack.setTyping('s1', true);
@@ -116,7 +207,7 @@ describe('Slack status', () => {
   });
 
   it('never fails a turn', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { slack } = setup({ reply: () => Response.json({ ok: false, error: 'nope' }) });
     await expect(slack.setTyping('s1', true)).resolves.toBeUndefined();
     await expect(slack.setTyping('s1', false)).resolves.toBeUndefined();

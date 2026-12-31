@@ -311,6 +311,7 @@ export function createChannelHub(options: CreateChannelHubOptions): ChannelHubBu
         sessionBridge: bridge,
         sessions: options.sessions,
         defaultAgent: options.channels.slack.defaultAgent ?? options.defaultAgent,
+        threadOwner: async (threadId) => options.harness?.getThreadOwner?.('slack', threadId),
         onApproval,
       }),
       onInbound,

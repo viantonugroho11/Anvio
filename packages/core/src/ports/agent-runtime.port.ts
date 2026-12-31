@@ -55,6 +55,8 @@ export type AgentStopReason = 'end_turn' | 'iteration_limit' | 'interrupted';
 export type AgentStreamEvent =
   | { type: 'chunk'; delta?: string }
   | { type: 'progress'; phase: string; status: 'running' | 'completed' | 'failed' }
+  /** What the agent does right now, such as "running npm"; without `activity` it thinks. */
+  | { type: 'activity'; activity?: string }
   /**
    * `vendorSessionId` is the transcript handle a vendor runtime (Claude
    * Code, Codex, …) keeps on its own side. The gateway persists it per

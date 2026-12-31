@@ -15,6 +15,7 @@ import {
   markdownToMrkdwn,
   slackInboundContent,
   slackMessageBody,
+  withFootnote,
   type SlackBlock,
   type SlackMessageAttachment,
 } from './slack-format.js';
@@ -25,6 +26,8 @@ export interface SlackChannelOptions {
   sessionBridge: ChannelSessionBridge;
   sessions: SessionStore;
   defaultAgent?: string;
+  /** Who locked the thread with `/1on1`, as `slack:<id>`. */
+  threadOwner?: (threadId: string) => Promise<string | undefined>;
   onApproval?: (
     sessionId: string,
     requestId: string,
@@ -91,7 +94,10 @@ export function detectSlackMentions(
   // rather than risk a bot mention being read as mention_other and disengaging.
   if (!botUserId) return { mentionedBot: false, mentionedOther: false };
   const ids = [...text.matchAll(/<@([UW][A-Z0-9]+)(?:\|[^>]*)?>/g)].map((m) => m[1]);
-  return { mentionedBot: ids.includes(botUserId), mentionedOther: ids.some((id) => id !== botUserId) };
+  return {
+    mentionedBot: ids.includes(botUserId),
+    mentionedOther: ids.some((id) => id !== botUserId),
+  };
 }
 
 const SLACK_API = 'https://slack.com/api';
@@ -125,6 +131,9 @@ export class SlackChannel extends BaseChannelAdapter {
   private readonly seenEnvelopes = new RecentIds();
   private botUserId: Promise<string | undefined> | null = null;
   private readonly userNames = new Map<string, string>();
+  private readonly activities = new Map<string, string>();
+  /** The last status call per session; the next one waits for it, so they arrive in order. */
+  private readonly statusCalls = new Map<string, Promise<void>>();
   /** What one `markdown` block takes; the text alone could be 40,000. */
   protected readonly maxMessageLength = 12_000;
   protected readonly isLiveChatSurface = true;
@@ -161,8 +170,12 @@ export class SlackChannel extends BaseChannelAdapter {
 
     // Slack had no chunking at all, so an over-limit reply threw and took the
     // whole run with it (issue #74).
-    for (const chunk of this.chunkForDelivery(text)) {
-      const { text: plain, blocks } = slackMessageBody(chunk);
+    const chunks = this.chunkForDelivery(text);
+    const footnote = await this.identityFootnote(target);
+    for (const [index, chunk] of chunks.entries()) {
+      const body = slackMessageBody(chunk);
+      const isLast = index === chunks.length - 1;
+      const { text: plain, blocks } = footnote && isLast ? withFootnote(body, footnote) : body;
       const message = { channel: target.channelId, thread_ts: target.threadTs, text: plain };
       try {
         await this.slackApi('chat.postMessage', { ...message, blocks });
@@ -174,20 +187,65 @@ export class SlackChannel extends BaseChannelAdapter {
     }
   }
 
+  /** Says whom the agent answers in this thread: everyone, or the owner of a `/1on1` lock. */
+  private async identityFootnote(target: SlackTarget): Promise<string | undefined> {
+    if (!target.threadTs) return undefined;
+    try {
+      const owner = await this.options.threadOwner?.(threadKey(target.channelId, target.threadTs));
+      return owner
+        ? `:lock: 1on1 with <@${owner.replace(/^slack:/, '')}>`
+        : ':robot_face: Agent identity';
+    } catch (error) {
+      // Better no mark than a wrong one, and never a lost answer.
+      console.warn('[Slack] thread owner lookup failed:', error);
+      return undefined;
+    }
+  }
+
   async sendNotification(sessionId: string, notification: AgentNotification): Promise<void> {
     // The base class writes the title as `*title*`, which is italic in Markdown.
     await super.sendNotification(sessionId, { ...notification, title: `*${notification.title}*` });
   }
 
   async setTyping(sessionId: string, active: boolean): Promise<void> {
+    if (!active) this.activities.delete(sessionId);
     await super.setTyping(sessionId, active);
-    if (active) return;
     // A message clears the status, but a turn can end without one.
-    await this.setThreadStatus(sessionId, '').catch(() => undefined);
+    if (!active) await this.updateStatus(sessionId, () => '');
+  }
+
+  setActivity(sessionId: string, activity: string | undefined): void {
+    if (activity === this.activities.get(sessionId)) return;
+    if (activity) this.activities.set(sessionId, activity);
+    else this.activities.delete(sessionId);
+    void this.sendTypingSignal(sessionId);
   }
 
   protected async sendTypingSignal(sessionId: string): Promise<void> {
-    await this.setThreadStatus(sessionId, 'is thinking...');
+    await this.updateStatus(
+      sessionId,
+      () => `is ${this.activities.get(sessionId) ?? 'thinking'}...`,
+    );
+  }
+
+  /**
+   * One call at a time per session. A slow one must not overwrite a newer status, and
+   * those still waiting are dropped when another follows, which keeps a turn with many
+   * quick tools from queueing up. The status is cosmetic, so a failure is only logged.
+   */
+  private async updateStatus(sessionId: string, status: () => string): Promise<void> {
+    const previous = this.statusCalls.get(sessionId) ?? Promise.resolve();
+    const call: Promise<void> = previous.then(async () => {
+      if (this.statusCalls.get(sessionId) !== call) return;
+      try {
+        await this.setThreadStatus(sessionId, status());
+      } catch (error) {
+        console.warn('[Slack] status failed:', error instanceof Error ? error.message : error);
+      }
+    });
+    this.statusCalls.set(sessionId, call);
+    await call;
+    if (this.statusCalls.get(sessionId) === call) this.statusCalls.delete(sessionId);
   }
 
   /** Slack shows a status only inside a thread, as "<app name> <status>". */
@@ -199,6 +257,8 @@ export class SlackChannel extends BaseChannelAdapter {
       channel_id: target.channelId,
       thread_ts: target.threadTs,
       status,
+      // Without its own text here, Slack rotates through generic ones.
+      ...(status && { loading_messages: [status] }),
     });
   }
 
