@@ -242,7 +242,16 @@ Features:
 - Slack thread `thread_ts` maps to agent session
 - A mention or a slash command in a channel is answered in a thread under that message; other channel messages are not answered unless the profile has `engageOn: always`
 - Block Kit Approve/Reject buttons
-- File attachments, which need the `files:write` bot scope (reinstall the app after adding it)
+- Answers keep their Markdown formatting, including headings, lists, code and tables
+- An "is thinking..." status in the thread while the agent works. Slack has no status outside a thread, so a direct message shows none
+- In a channel the agent sees who wrote each message
+- The agent reads tables, shared messages and attached files
+
+Optional bot scopes (reinstall the app after adding one):
+
+- `users:read` — the sender's name; without it the agent sees only their mention
+- `files:read` — files people attach, up to 20 MB
+- `files:write` — files the agent sends
 
 Enable Socket Mode in Slack app settings and subscribe to `message.channels`, `message.im`, `message.groups`.
 

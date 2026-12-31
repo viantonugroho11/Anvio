@@ -9,7 +9,7 @@ const MAX_NAME_CHARS = 80;
 const MAX_QUOTE_CHARS = 4000;
 
 /**
- * What the agent reads for a message: the quoted message, the text, and one line per
+ * What the agent reads for a message: who sent it, the quoted message, the text, and one line per
  * attached file. Files are fetched and saved here, so call this only once the sender
  * has passed the harness gate.
  */
@@ -18,6 +18,9 @@ export async function composeInboundContent(
   workspaceRoot?: string,
 ): Promise<string> {
   const parts: string[] = [];
+  const sender = await message.describeSender?.();
+  // People choose their own names; one must not be able to add lines or close the bracket.
+  if (sender) parts.push(`[From ${sender.replace(/[[\]\s]+/g, ' ').slice(0, MAX_NAME_CHARS)}]`);
   if (message.quoted) {
     const { from, text } = message.quoted;
     const shown = text.length > MAX_QUOTE_CHARS ? `${text.slice(0, MAX_QUOTE_CHARS)}…` : text;

@@ -4,8 +4,8 @@ import { formatForChannel } from '@anvio/harness';
 describe('Harness channel format snapshots', () => {
   const sample = '**Hello** `code` [link](https://example.com)';
 
-  it('snapshots slack mrkdwn formatting', () => {
-    expect(formatForChannel('slack', sample)).toMatchSnapshot();
+  it('leaves Slack Markdown to the adapter', () => {
+    expect(formatForChannel('slack', sample)).toBe(sample);
   });
 
   it('snapshots telegram Markdown formatting', () => {

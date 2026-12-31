@@ -105,7 +105,7 @@ export {
   createHarnessToolHandlers,
   harnessToolDefinitions,
 } from './output-port.js';
-export { formatForChannel, markdownToPlain, markdownToSlackMrkdwn } from './format/index.js';
+export { formatForChannel, markdownToPlain } from './format/index.js';
 export { SessionResumeTracker } from './session-resume.js';
 export { ConnectionBroker, ConnectionStore } from './connect/broker.js';
 export { startLoginHost, type LoginHostSession } from './connect/login-host.js';

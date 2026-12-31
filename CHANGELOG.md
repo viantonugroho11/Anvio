@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Slack shows "is thinking..." in the thread** while the agent works.
+- **The agent knows who wrote each Slack channel message.** The name needs the `users:read` scope; without it the agent sees the mention.
+- **The agent reads tables, shared messages and attached files from Slack.** Files need the `files:read` scope.
+
+### Fixed
+
+- **Slack answers keep their formatting.** Most answers were sent as raw Markdown, so `**bold**` showed its asterisks. Headings, lists, code, links and tables now render as well.
+
 ## [2.24.0] - 2026-12-30
 
 ### ⚠️ Behaviour changes

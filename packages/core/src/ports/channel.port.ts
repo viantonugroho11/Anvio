@@ -12,6 +12,11 @@ export interface InboundMessage {
   channel: ChannelType;
   /** Maps external thread/topic to agent session */
   channelThreadId?: string;
+  /**
+   * Who wrote it, for a conversation with several people. Called only after the harness
+   * gate lets the sender through.
+   */
+  describeSender?(): Promise<string>;
   /** The message this one replies to. */
   quoted?: { from: string; text: string };
   /** Loaded only after the harness gate lets the sender through. */
